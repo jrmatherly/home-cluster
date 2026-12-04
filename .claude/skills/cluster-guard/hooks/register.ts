@@ -44,7 +44,11 @@ const COMMIT_HEREDOCS = new RegExp(HEREDOC_ARG.source, "g");
 // Anything that can build or run a command the segments do not show whole: expansion,
 // substitution, here-strings and heredocs, process substitution, aliases and functions.
 const INDIRECT = /[$`]|<<|[<>]\(|\balias\b|\(\s*\)/;
-const FEEDS = new Set([...SHELLS, "source", ".", "xargs", "parallel"]);
+// Commands that never run text handed to them, so a line made only of these cannot assemble an
+// operation its segments do not show. Anything else fails closed.
+const INERT = new Set(
+  "git cat echo printf grep rg ls jq head tail wc talosctl kubectl flux".split(" "),
+);
 
 // The raw match is the gate. A command passes on segments alone only when no segment holds the
 // operation and nothing assembles one, so `talosctl version; git reset` or a commit message that
@@ -59,9 +63,12 @@ function runsNodeOp(cmd: string, parts: Word[][]): boolean {
   const rest = cmd.replace(COMMIT_HEREDOCS, (m, delim: string, body: string) =>
     body.split("\n").some((l) => l.trim() === delim) ? m : "",
   );
-  // A pipe or a later shell can run text an exempt segment printed or stored.
-  const feeds = rest.includes("|") || parts.some((ws) => FEEDS.has(command(ws).base));
-  return inSegment || ((feeds || INDIRECT.test(rest)) && NODE_OPS.test(rest));
+  if (inSegment || !NODE_OPS.test(rest)) return inSegment;
+  const inert = (ws: Word[]) =>
+    INERT.has(command(ws).base) &&
+    !ASSIGNMENT.test(ws[0].text) &&
+    !ws.some((w) => w.op && WRITE_OP.test(w.text));
+  return INDIRECT.test(rest) || !parts.every(inert);
 }
 
 function inWindow(ms: number): boolean {
