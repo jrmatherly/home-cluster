@@ -40,39 +40,15 @@ const VALUE_FLAG =
 // by a NUL, which no filename holds, so only bare globbing can match a secret's name.
 type Word = { text: string; pattern: string; expands: boolean; op: boolean };
 
-const COMMIT_HEREDOCS = new RegExp(HEREDOC_ARG.source, "g");
-// Anything that can build or run a command the segments do not show whole: expansion,
-// substitution, here-strings and heredocs, process substitution, aliases and functions.
-const INDIRECT = /[$`]|<<|[<>]\(|\balias\b|\(\s*\)/;
-// Commands that never run text handed to them, so a line made only of these cannot assemble an
-// operation its segments do not show. Anything else fails closed.
-const INERT = new Set(
-  "git cat echo printf grep rg ls jq head tail wc talosctl kubectl flux".split(" "),
-);
-const INERT_ESCAPE = /^(?:-c|--config-env|--exec-path|--pre|--pre-glob|--output)(?:=|$)/;
-
-// The raw match is the gate. A command passes on segments alone only when no segment holds the
-// operation and nothing assembles one, so `talosctl version; git reset` or a commit message that
-// names one runs; echo stays refused, as it can pipe into a shell.
+// Any command whose text names a node operation is refused in the window, except a line that is
+// one plain `git commit` (no VAR=value prefix, no redirect, nothing before the subcommand), whose
+// message is text. parse() splits off any substitution, so such a message is never one segment.
 function runsNodeOp(cmd: string, parts: Word[][]): boolean {
-  const inSegment = parts.some(
-    (ws) =>
-      !(storesText(ws) && !ASSIGNMENT.test(ws[0].text)) &&
-      NODE_OPS.test(ws.map((w) => w.text).join(" ")),
-  );
-  // A quoted commit heredoc is text, as in parse(), unless a delimiter line ends it early.
-  const rest = cmd.replace(COMMIT_HEREDOCS, (m, delim: string, body: string) =>
-    body.split("\n").some((l) => l.trim() === delim) ? m : "",
-  );
-  if (inSegment || !NODE_OPS.test(rest)) return inSegment;
-  const inert = (ws: Word[]) =>
-    INERT.has(command(ws).base) &&
-    !ASSIGNMENT.test(ws[0].text) &&
-    !ws.some((w) => w.op && !/^\d*<&?$/.test(w.text)) &&
-    // Flags that make these tools run a program or write a file: git -c (aliases, pagers) and
-    // --output, rg --pre. A `!` is a git shell alias.
-    !ws.some((w) => INERT_ESCAPE.test(w.text) || w.text.includes("!"));
-  return INDIRECT.test(rest) || !parts.every(inert);
+  if (!NODE_OPS.test(cmd)) return false;
+  const [ws, ...more] = parts;
+  if (!ws || more.length > 0 || ASSIGNMENT.test(ws[0].text) || ws.some((w) => w.op)) return true;
+  const { base, args } = command(ws);
+  return !(base === "git" && args[0]?.text === "commit");
 }
 
 function inWindow(ms: number): boolean {

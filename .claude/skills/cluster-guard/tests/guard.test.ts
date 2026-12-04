@@ -31,17 +31,24 @@ test("node maintenance is refused inside the UniFi window", async ($, on) => {
     /02:45 to 03:30/,
   );
 });
-test("node maintenance is matched per command, not across separators", async ($, on) => {
+test("in the window only a lone git commit may name node maintenance", async ($, on) => {
   world(on, at(3, 0));
   await allowed($, [
-    "talosctl version; git reset --soft HEAD~1",
-    "kubectl get nodes && echo drain later",
     'git commit -m "docs: when to kubectl drain a node"',
     "git commit -m \"$(cat <<'EOF'\ndocs: when to kubectl drain a node\nEOF\n)\"",
+    'rtk git commit -m "docs: when to kubectl drain a node"',
+    "kubectl get nodes",
   ]);
   await denied(
     $,
     [
+      "talosctl version; git reset --soft HEAD~1",
+      "kubectl get nodes && echo drain later",
+      'git commit -m "kubectl drain k8s-cp-2" && git push',
+      'git commit -m "$(kubectl drain k8s-cp-2)"',
+      "git commit -m \"$(cat <<'EOF'\nx\nEOF\nkubectl drain k8s-cp-2\nEOF\n)\"",
+      'git -C ../other commit -m "kubectl drain k8s-cp-2"',
+      'git commit -m "kubectl drain k8s-cp-2" > x.sh',
       "talosctl version; talosctl -n 192.0.2.22 reboot",
       'echo "$(kubectl drain k8s-cp-2)"',
       "bash -c 'kubectl drain k8s-cp-2'",
@@ -69,6 +76,9 @@ test("node maintenance is matched per command, not across separators", async ($,
       'git commit -m "kubectl drain k8s-cp-2"; git log -1 --format=%B 1<> ~/.profile',
       'git commit -m "kubectl drain k8s-cp-2"; git log -1 --format=%B --output=x.sh; rg --pre ./x.sh . .',
       'git commit -m "kubectl drain k8s-cp-2"; git -c core.pager=sh log -1 --format=%B',
+      'git commit -m "kubectl drain k8s-cp-2"; git log -1 --format=%B --output=x.sh; git rebase -x "sh x.sh" HEAD~1',
+      'git commit -m "kubectl drain k8s-cp-2"; git -C ../other commit --allow-empty -m x',
+      'git commit -m "kubectl drain k8s-cp-2"; git diff --ext-diff',
     ],
     /02:45 to 03:30/,
   );
