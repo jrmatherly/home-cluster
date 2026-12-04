@@ -124,6 +124,9 @@ spec:
       # fails the release and the old pods keep serving.
       migrate:
         type: job
+        # A pre-install hook runs before the chart creates its own ServiceAccount.
+        serviceAccount:
+          name: default
         annotations:
           helm.sh/hook: pre-install,pre-upgrade
           helm.sh/hook-delete-policy: before-hook-creation
