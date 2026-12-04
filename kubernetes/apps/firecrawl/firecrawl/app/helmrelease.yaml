@@ -89,7 +89,7 @@ spec:
                 custom: true
                 spec:
                   httpGet:
-                    path: /v0/health/readiness
+                    path: /health/readiness
                     port: *apiPort
                   periodSeconds: 10
                   timeoutSeconds: 5
@@ -99,7 +99,7 @@ spec:
                 custom: true
                 spec:
                   httpGet:
-                    path: /v0/health/readiness
+                    path: /health/readiness
                     port: *apiPort
                   periodSeconds: 5
                   failureThreshold: 24

@@ -364,7 +364,9 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   read the diff of `docker-compose.yaml` between the two tags for a new required variable or service, not
   each release. The Playwright and queue Postgres images publish `latest` only, so their digest is a new
   build. The Playwright command is overridden to `node dist/api.js`; check `package.json`'s `start` script
-  still names that file. The Postgres image runs `nuq.sql` at initdb only, and the pod's `emptyDir` is new on
+  still names that file. The API probes use `/health/readiness`: 2.11.900 removed the `/v0/health/*`
+  aliases (a 404 failed the startup probe and Flux rolled back, 2026-12-04), so check `apps/api/src/index.ts`
+  and `routes/v0.ts` for health-route changes. The Postgres image runs `nuq.sql` at initdb only, and the pod's `emptyDir` is new on
   every restart, so a schema change needs nothing by hand. Post-deploy: the scrape below returns
   `"success":true`.
 - **reactive-resume (image)** v6.0.5 and later refuse to start in production when `AUTH_SECRET` is under 32
