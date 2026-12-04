@@ -1,0 +1,24 @@
+---
+# The gateways and Assay's own CronJobs. The rate limits key on cf-connecting-ip,
+# which a client that reaches the pod another way could set itself.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: assay
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: assay
+      app.kubernetes.io/controller: assay
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+        - podSelector:
+            matchLabels:
+              assay.io/role: cron
+      ports:
+        - protocol: TCP
+          port: 3000

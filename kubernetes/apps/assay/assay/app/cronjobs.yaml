@@ -1,0 +1,592 @@
+---
+# Fires in local time. windowEnd is the hour's start, so a retry, which picks up what a
+# failed run deferred, covers the same window.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: job-alerts-morning
+spec:
+  schedule: "0 8 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1200
+      template:
+        metadata:
+          labels:
+            assay.io/role: cron
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: call
+              image: docker.io/curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+              env:
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: assay-secret
+                      key: CRON_SECRET
+              command:
+                - sh
+                - -c
+                - |
+                  end=$(date -u +%Y-%m-%dT%H:00:00Z)
+                  body='{"frequencies":["daily","twice_daily"],"windowEnd":"'"$end"'"}'
+                  status=$(curl -sS -m 290 -o /tmp/out -w '%{http_code}' \
+                    -X POST http://assay.assay.svc.cluster.local:3000/api/cron/job-alerts \
+                    -H "Authorization: Bearer $CRON_SECRET" \
+                    -H 'Content-Type: application/json' \
+                    -d "$body")
+                  rc=$?
+                  cat /tmp/out 2>/dev/null; echo
+                  echo "HTTP $status, curl exit $rc"
+                  case "$rc:$status" in
+                    0:2??) ;;
+                    *) exit 1 ;;
+                  esac
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
+---
+# Fires in local time. windowEnd is the hour's start, so a retry, which picks up what a
+# failed run deferred, covers the same window.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: job-alerts-evening
+spec:
+  schedule: "0 18 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1200
+      template:
+        metadata:
+          labels:
+            assay.io/role: cron
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: call
+              image: docker.io/curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+              env:
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: assay-secret
+                      key: CRON_SECRET
+              command:
+                - sh
+                - -c
+                - |
+                  end=$(date -u +%Y-%m-%dT%H:00:00Z)
+                  body='{"frequencies":["twice_daily"],"windowEnd":"'"$end"'"}'
+                  status=$(curl -sS -m 290 -o /tmp/out -w '%{http_code}' \
+                    -X POST http://assay.assay.svc.cluster.local:3000/api/cron/job-alerts \
+                    -H "Authorization: Bearer $CRON_SECRET" \
+                    -H 'Content-Type: application/json' \
+                    -d "$body")
+                  rc=$?
+                  cat /tmp/out 2>/dev/null; echo
+                  echo "HTTP $status, curl exit $rc"
+                  case "$rc:$status" in
+                    0:2??) ;;
+                    *) exit 1 ;;
+                  esac
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
+---
+# Fires in local time. windowEnd is the hour's start, so a retry, which picks up what a
+# failed run deferred, covers the same window.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: job-alerts-weekly
+spec:
+  schedule: "0 8 * * 1"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1200
+      template:
+        metadata:
+          labels:
+            assay.io/role: cron
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: call
+              image: docker.io/curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+              env:
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: assay-secret
+                      key: CRON_SECRET
+              command:
+                - sh
+                - -c
+                - |
+                  end=$(date -u +%Y-%m-%dT%H:00:00Z)
+                  body='{"frequencies":["weekly"],"windowEnd":"'"$end"'"}'
+                  status=$(curl -sS -m 290 -o /tmp/out -w '%{http_code}' \
+                    -X POST http://assay.assay.svc.cluster.local:3000/api/cron/job-alerts \
+                    -H "Authorization: Bearer $CRON_SECRET" \
+                    -H 'Content-Type: application/json' \
+                    -d "$body")
+                  rc=$?
+                  cat /tmp/out 2>/dev/null; echo
+                  echo "HTTP $status, curl exit $rc"
+                  case "$rc:$status" in
+                    0:2??) ;;
+                    *) exit 1 ;;
+                  esac
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cleanup
+spec:
+  schedule: "0 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            assay.io/role: cron
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: call
+              image: docker.io/curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+              env:
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: assay-secret
+                      key: CRON_SECRET
+              command:
+                - sh
+                - -c
+                - |
+                  body='{}'
+                  status=$(curl -sS -m 290 -o /tmp/out -w '%{http_code}' \
+                    -X POST http://assay.assay.svc.cluster.local:3000/api/cron/cleanup \
+                    -H "Authorization: Bearer $CRON_SECRET" \
+                    -H 'Content-Type: application/json' \
+                    -d "$body")
+                  rc=$?
+                  cat /tmp/out 2>/dev/null; echo
+                  echo "HTTP $status, curl exit $rc"
+                  case "$rc:$status" in
+                    0:2??) ;;
+                    *) exit 1 ;;
+                  esac
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: funnel-snapshots
+spec:
+  schedule: "0 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            assay.io/role: cron
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: call
+              image: docker.io/curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+              env:
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: assay-secret
+                      key: CRON_SECRET
+              command:
+                - sh
+                - -c
+                - |
+                  body='{}'
+                  status=$(curl -sS -m 290 -o /tmp/out -w '%{http_code}' \
+                    -X POST http://assay.assay.svc.cluster.local:3000/api/cron/funnel-snapshots \
+                    -H "Authorization: Bearer $CRON_SECRET" \
+                    -H 'Content-Type: application/json' \
+                    -d "$body")
+                  rc=$?
+                  cat /tmp/out 2>/dev/null; echo
+                  echo "HTTP $status, curl exit $rc"
+                  case "$rc:$status" in
+                    0:2??) ;;
+                    *) exit 1 ;;
+                  esac
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: inbox-sync
+spec:
+  schedule: "0 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            assay.io/role: cron
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: call
+              image: docker.io/curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+              env:
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: assay-secret
+                      key: CRON_SECRET
+              command:
+                - sh
+                - -c
+                - |
+                  body='{}'
+                  status=$(curl -sS -m 290 -o /tmp/out -w '%{http_code}' \
+                    -X POST http://assay.assay.svc.cluster.local:3000/api/inbox/cron-sync \
+                    -H "Authorization: Bearer $CRON_SECRET" \
+                    -H 'Content-Type: application/json' \
+                    -d "$body")
+                  rc=$?
+                  cat /tmp/out 2>/dev/null; echo
+                  echo "HTTP $status, curl exit $rc"
+                  case "$rc:$status" in
+                    0:2??) ;;
+                    *) exit 1 ;;
+                  esac
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
+---
+# Waits for Trommel, the job source Assay syncs from, which is not deployed.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: jobs-sync
+spec:
+  suspend: true
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 660
+      template:
+        metadata:
+          labels:
+            assay.io/role: cron
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: call
+              image: docker.io/curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+              env:
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: assay-secret
+                      key: CRON_SECRET
+              command:
+                - sh
+                - -c
+                - |
+                  # The route answers 200 once its stream starts, so success is the last
+                  # summary line saying ok, not the status code.
+                  status=$(curl -sS -m 570 -o /tmp/out -w '%{http_code}' \
+                    -X POST http://assay.assay.svc.cluster.local:3000/api/jobs/sync \
+                    -H "Authorization: Bearer $CRON_SECRET" \
+                    -H 'Content-Type: application/json' \
+                    -H 'Accept: application/x-ndjson' \
+                    -H 'Accept-Encoding: identity' \
+                    -d '{"mode":"keywords","deadlineMs":550000}')
+                  rc=$?
+                  summary=$(grep '^{"type":"summary"' /tmp/out 2>/dev/null | tail -n 1)
+                  echo "HTTP $status, curl exit $rc"
+                  case "$rc:$status" in
+                    0:2??) ;;
+                    *) tail -c 2000 /tmp/out 2>/dev/null; exit 1 ;;
+                  esac
+                  echo "$summary"
+                  case "$summary" in
+                    '{"type":"summary","ok":true,'*) ;;
+                    *) echo "no summary line saying ok"; exit 1 ;;
+                  esac
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
+---
+# Waits for Trommel, the job source Assay syncs from, which is not deployed.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: jobs-sync-full
+spec:
+  suspend: true
+  schedule: "20 4 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3660
+      template:
+        metadata:
+          labels:
+            assay.io/role: cron
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: call
+              image: docker.io/curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+              env:
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: assay-secret
+                      key: CRON_SECRET
+              command:
+                - sh
+                - -c
+                - |
+                  # The route answers 200 once its stream starts, so success is the last
+                  # summary line saying ok, not the status code.
+                  status=$(curl -sS -m 3570 -o /tmp/out -w '%{http_code}' \
+                    -X POST http://assay.assay.svc.cluster.local:3000/api/jobs/sync \
+                    -H "Authorization: Bearer $CRON_SECRET" \
+                    -H 'Content-Type: application/json' \
+                    -H 'Accept: application/x-ndjson' \
+                    -H 'Accept-Encoding: identity' \
+                    -d '{"mode":"full","deadlineMs":3550000}')
+                  rc=$?
+                  summary=$(grep '^{"type":"summary"' /tmp/out 2>/dev/null | tail -n 1)
+                  echo "HTTP $status, curl exit $rc"
+                  case "$rc:$status" in
+                    0:2??) ;;
+                    *) tail -c 2000 /tmp/out 2>/dev/null; exit 1 ;;
+                  esac
+                  echo "$summary"
+                  case "$summary" in
+                    '{"type":"summary","ok":true,'*) ;;
+                    *) echo "no summary line saying ok"; exit 1 ;;
+                  esac
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
