@@ -15,7 +15,9 @@
 # cert-manager, external-secrets, onepassword-connect, flux-operator, flux-instance), whose drift check reads Helm release Secrets;
 # cloudnative-pg, which restarts every database; pocket-id, radar, pegaprox, network-optimizer,
 # searxng, k8s-gateway, localai, the media apps and docs, whose check is a sign-in, an exec, a dig
-# or a UI step.
+# or a UI step; cliproxyapi, bumped by hand; arc-controller and home-cluster-runners, because the
+# merge would restart the runner the script runs on; the redis component, which is not one app
+# directory; and etcd-snapshot, which moves with a Talos upgrade.
 apps:
   envoy-gateway:
     namespace: network
@@ -163,6 +165,22 @@ apps:
     name: browserless
     wait: 0
     checks: []
+  career-ops:
+    namespace: career-ops
+    kind: HelmRelease
+    name: career-ops
+    wait: 60
+    checks:
+      - kubectl -n career-ops rollout status deploy/career-ops --timeout=10m
+      # 302 is the gateway's Pocket ID redirect: the route and its SecurityPolicy answer.
+      - test "$(curl -s -o /dev/null -w '%{http_code}' https://career.$CLUSTER_DOMAIN/api/healthz)" = 302
+  publish:
+    namespace: career-ops
+    kind: HelmRelease
+    name: publish
+    wait: 60
+    checks:
+      - kubectl -n career-ops rollout status deploy/publish --timeout=10m
   echo:
     namespace: default
     kind: HelmRelease
@@ -170,6 +188,17 @@ apps:
     wait: 60
     checks:
       - curl -fsS -o /dev/null https://echo.$CLUSTER_DOMAIN/
+  itsaplan:
+    namespace: itsaplan
+    kind: HelmRelease
+    name: itsaplan
+    wait: 120
+    checks:
+      - kubectl -n itsaplan rollout status deploy/itsaplan-api --timeout=10m
+      - kubectl -n itsaplan rollout status deploy/itsaplan-web --timeout=10m
+      - kubectl -n itsaplan rollout status deploy/itsaplan-worker --timeout=10m
+      # 307 is the app's redirect to its sign-in page.
+      - test "$(curl -s -o /dev/null -w '%{http_code}' https://plan.$CLUSTER_DOMAIN/)" = 307
   kener:
     namespace: kener
     kind: HelmRelease
@@ -195,6 +224,22 @@ apps:
     checks:
       - kubectl -n langfuse rollout status deploy/langfuse-web --timeout=10m
       - kubectl -n langfuse rollout status deploy/langfuse-worker --timeout=10m
+  cpa-manager:
+    namespace: llms
+    kind: HelmRelease
+    name: cpa-manager
+    wait: 60
+    checks:
+      - kubectl -n llms rollout status deploy/cpa-manager --timeout=10m
+      - curl -fsS -o /dev/null https://llms-admin.$CLUSTER_DOMAIN/health
+  oh-my-cpa:
+    namespace: llms
+    kind: HelmRelease
+    name: oh-my-cpa
+    wait: 60
+    checks:
+      - kubectl -n llms rollout status deploy/oh-my-cpa --timeout=10m
+      - curl -fsS -o /dev/null https://llms-mgmt.$CLUSTER_DOMAIN/api/healthz
   matherlynet:
     namespace: matherlynet
     kind: HelmRelease
