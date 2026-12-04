@@ -24,7 +24,7 @@ const SECRET_PATHS = [
 ];
 
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
-const WRITE_OP = /^(?:\d*(?:>>?|>\||>&)|&>>?)$/;
+const WRITE_OP = /^(?:\d*(?:>>?|>\||>&|<>)|&>>?)$/;
 const OPERATOR = /&>>?|\d*(?:>>|>\||>&|>|<<<|<&|<>|<)/y;
 const HEREDOC = /<<-?\s*((?:'[^']*'|"[^"]*"|\\.|[^\s;|&<>()])+)/y;
 // git commit -m "$(cat <<'EOF' ... EOF)". A quoted delimiter expands nothing, so its body is text.
@@ -67,7 +67,7 @@ function runsNodeOp(cmd: string, parts: Word[][]): boolean {
   const inert = (ws: Word[]) =>
     INERT.has(command(ws).base) &&
     !ASSIGNMENT.test(ws[0].text) &&
-    !ws.some((w) => w.op && WRITE_OP.test(w.text));
+    !ws.some((w) => w.op && !/^\d*<&?$/.test(w.text));
   return INDIRECT.test(rest) || !parts.every(inert);
 }
 
