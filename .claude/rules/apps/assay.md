@@ -24,3 +24,4 @@ paths:
 - On the LAN path any client can send its own `cf-connecting-ip` through the internal gateway and pick its rate-limit bucket; only the Cloudflare path overwrites it.
 - Langfuse traces hold full, unmasked chat text, tool calls and tool results.
 - The two closed Pocket ID settings above, before admitting anyone.
+- Prove that a Pocket ID user outside the client's allowed groups gets no Assay session. Not tested at go-live (2026-12-04): only one Pocket ID account existed. This is HOME-1's one open sign-in check.
