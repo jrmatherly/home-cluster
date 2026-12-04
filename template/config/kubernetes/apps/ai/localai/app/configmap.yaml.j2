@@ -38,6 +38,8 @@ data:
       grammar:
         disable: true
   # The GGUF declares mean pooling and an 8192-token window, which llama.cpp honours.
+  # v5.1 raises an unset parallel to 8 slots, and LOCALAI_DISABLE_HARDWARE_DEFAULTS turns
+  # off the guard that drops it back to 1 on a small GPU, so one slot is set here.
   nomic-embed-text-v1.5.yaml: |
     name: nomic-embed-text-v1.5
     backend: llama-cpp
@@ -48,4 +50,6 @@ data:
     gpu_layers: 99999999
     f16: true
     mmap: true
+    options:
+      - "parallel:1"
 #% endif %#
