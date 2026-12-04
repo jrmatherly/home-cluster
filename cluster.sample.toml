@@ -1288,6 +1288,41 @@ schematic_id = ""
 
 
 # =============================================================================
+#    Assay, a job-search app, at https://assay.<domain.name> on the internal
+#    gateway, and also on the external gateway with public = true. It signs
+#    users in itself with Pocket ID, its only login. Needs [pocket_id],
+#    [postgres.backup], which backs up its database, [cliproxyapi], which its
+#    AI calls go through, and [langfuse], which receives its traces. Create
+#    the OIDC client in the Pocket ID admin UI first, with the callback URL
+#    https://assay.<domain.name>/api/auth/callback/pocket-id. Keep Pocket ID's
+#    sign-up closed and users unable to edit their own account details: Assay
+#    links a Pocket ID sign-in to the account with the same email.
+#
+#    The vault item `assay` holds BETTER_AUTH_SECRET and CRON_SECRET, each at
+#    least 32 characters, POCKET_ID_CLIENT_SECRET, ANTHROPIC_API_KEY (a
+#    [cliproxyapi] client key), LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY,
+#    the mail settings SMTP_HOST, SMTP_PORT, SMTP_SECURE ("true" or "false"),
+#    SMTP_USER, SMTP_PASSWORD and EMAIL_FROM, and SUPABASE_URL
+#    (https://<project>.supabase.co) with SUPABASE_SERVICE_ROLE_KEY for file
+#    storage.
+# =============================================================================
+[assay]
+
+# Client ID of the OIDC client created for Assay's sign-in in Pocket ID.
+# Setting it deploys Assay.
+# OPTIONAL.
+
+# oidc_client_id = ""
+
+# Also serves Assay on the external gateway, so the internet reaches it. Needs
+# the client ID above and pocket_id.public = true, because a visitor from the
+# internet must reach the Pocket ID login.
+# OPTIONAL. Default: false
+
+# public = false
+
+
+# =============================================================================
 #    A self-hosted GitHub Actions runner scale set in the cluster, which the
 #    weekly update-apps workflow uses for its apply job (`runs-on: home-cluster`).
 #    The runner registers at repository scope, scales from zero and runs one

@@ -1,0 +1,16 @@
+#% if assay_enabled %#
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+components:
+  - ../../../../components/postgres
+resources:
+  - ./cluster.yaml
+  - ./cronjobs.yaml
+  - ./externalsecret.yaml
+  - ./helmrelease.yaml
+  - ./httproute.yaml
+  - ./networkpolicy.yaml
+  - ./ocirepository.yaml
+  - ./scheduledbackup.yaml
+#% endif %#

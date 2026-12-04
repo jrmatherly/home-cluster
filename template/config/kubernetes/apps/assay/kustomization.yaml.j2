@@ -1,0 +1,10 @@
+#% if assay_enabled %#
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: assay
+
+resources:
+  - ./namespace.yaml
+  - ./assay/ks.yaml
+#% endif %#

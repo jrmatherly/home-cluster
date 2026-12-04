@@ -1,0 +1,125 @@
+#% if assay_enabled %#
+#% set jobs = [
+  {"name": "job-alerts-morning", "schedule": "0 8 * * *", "path": "/api/cron/job-alerts", "frequencies": '["daily","twice_daily"]'},
+  {"name": "job-alerts-evening", "schedule": "0 18 * * *", "path": "/api/cron/job-alerts", "frequencies": '["twice_daily"]'},
+  {"name": "job-alerts-weekly", "schedule": "0 8 * * 1", "path": "/api/cron/job-alerts", "frequencies": '["weekly"]'},
+  {"name": "cleanup", "schedule": "0 3 * * *", "path": "/api/cron/cleanup"},
+  {"name": "funnel-snapshots", "schedule": "0 2 * * *", "path": "/api/cron/funnel-snapshots"},
+  {"name": "inbox-sync", "schedule": "0 * * * *", "path": "/api/inbox/cron-sync"},
+  {"name": "jobs-sync", "schedule": "*/15 * * * *", "path": "/api/jobs/sync", "mode": "keywords", "deadline_ms": 550000, "timeout": 570, "active_deadline": 660},
+  {"name": "jobs-sync-full", "schedule": "20 4 * * *", "path": "/api/jobs/sync", "mode": "full", "deadline_ms": 3550000, "timeout": 3570, "active_deadline": 3660, "backoff": 0},
+] %#
+#% for job in jobs %#
+---
+#% if job.get("mode") %#
+# Waits for Trommel, the job source Assay syncs from, which is not deployed.
+#% elif job.get("frequencies") %#
+# Fires in local time. windowEnd is the hour's start, so a retry, which picks up what a
+# failed run deferred, covers the same window.
+#% endif %#
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: #{ job.name }#
+spec:
+#% if job.get("mode") %#
+  suspend: true
+#% endif %#
+  schedule: "#{ job.schedule }#"
+#% if job.get("frequencies") %#
+  timeZone: America/New_York
+#% endif %#
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: #{ job.get("backoff", 2 if job.get("frequencies") else 1) }#
+      activeDeadlineSeconds: #{ job.get("active_deadline", 1200 if job.get("frequencies") else 900) }#
+      template:
+        metadata:
+          labels:
+            assay.io/role: cron
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: call
+              image: docker.io/curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+              env:
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: assay-secret
+                      key: CRON_SECRET
+              command:
+                - sh
+                - -c
+                - |
+#% if job.get("mode") %#
+                  # The route answers 200 once its stream starts, so success is the last
+                  # summary line saying ok, not the status code.
+                  status=$(curl -sS -m #{ job.timeout }# -o /tmp/out -w '%{http_code}' \
+                    -X POST http://assay.assay.svc.cluster.local:3000#{ job.path }# \
+                    -H "Authorization: Bearer $CRON_SECRET" \
+                    -H 'Content-Type: application/json' \
+                    -H 'Accept: application/x-ndjson' \
+                    -H 'Accept-Encoding: identity' \
+                    -d '{"mode":"#{ job.get("mode") }#","deadlineMs":#{ job.deadline_ms }#}')
+                  rc=$?
+                  summary=$(grep '^{"type":"summary"' /tmp/out 2>/dev/null | tail -n 1)
+                  echo "HTTP $status, curl exit $rc"
+                  case "$rc:$status" in
+                    0:2??) ;;
+                    *) tail -c 2000 /tmp/out 2>/dev/null; exit 1 ;;
+                  esac
+                  echo "$summary"
+                  case "$summary" in
+                    '{"type":"summary","ok":true,'*) ;;
+                    *) echo "no summary line saying ok"; exit 1 ;;
+                  esac
+#% else %#
+#% if job.get("frequencies") %#
+                  end=$(date -u +%Y-%m-%dT%H:00:00Z)
+                  body='{"frequencies":#{ job.get("frequencies") }#,"windowEnd":"'"$end"'"}'
+#% else %#
+                  body='{}'
+#% endif %#
+                  status=$(curl -sS -m 290 -o /tmp/out -w '%{http_code}' \
+                    -X POST http://assay.assay.svc.cluster.local:3000#{ job.path }# \
+                    -H "Authorization: Bearer $CRON_SECRET" \
+                    -H 'Content-Type: application/json' \
+                    -d "$body")
+                  rc=$?
+                  cat /tmp/out 2>/dev/null; echo
+                  echo "HTTP $status, curl exit $rc"
+                  case "$rc:$status" in
+                    0:2??) ;;
+                    *) exit 1 ;;
+                  esac
+#% endif %#
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
+#% endfor %#
+#% endif %#

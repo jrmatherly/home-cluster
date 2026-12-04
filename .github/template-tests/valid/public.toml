@@ -171,6 +171,10 @@ public = true
 [firecrawl]
 enabled = true
 
+[assay]
+oidc_client_id = "fake-assay"
+public = true
+
 [github_runner]
 enabled = true
 

@@ -603,6 +603,13 @@ class Firecrawl(Model):
         return self
 
 
+class Assay(Model):
+    # The OIDC client created in the Pocket ID admin UI for Assay's sign-in.
+    oidc_client_id: str = Field(default="", pattern=r"^[A-Za-z0-9._~-]*$")
+    # Also attaches the route to the external gateway, so the internet reaches it.
+    public: bool = False
+
+
 class Node(Model):
     name: str = Field(pattern=r"^[a-z0-9][a-z0-9\-]{0,61}[a-z0-9]$|^[a-z0-9]$")
     address: IPv4Address
@@ -671,6 +678,7 @@ class Config(Model):
     cliproxyapi: CliProxyApi = CliProxyApi()
     career_ops: CareerOps = CareerOps()
     firecrawl: Firecrawl = Firecrawl()
+    assay: Assay = Assay()
     localai: LocalAi = LocalAi()
     github_runner: GithubRunner = GithubRunner()
     nodes: list[Node]
@@ -908,6 +916,13 @@ class Config(Model):
     @property
     def firecrawl_enabled(self) -> bool:
         return self.firecrawl.enabled
+
+    # Gates Assay. The client is created in Pocket ID first, so its ID being set
+    # means the login it signs in with already exists.
+    @computed_field
+    @property
+    def assay_enabled(self) -> bool:
+        return self.assay.oidc_client_id != ""
 
     @computed_field
     @property
@@ -1174,6 +1189,24 @@ class Config(Model):
         if self.firecrawl_enabled and not self.redis_enabled:
             raise ValueError(
                 "firecrawl requires redis: its cache and rate limits use the Redis component"
+            )
+        if self.assay_enabled and not self.postgres_backup_enabled:
+            raise ValueError("assay requires postgres.backup: its database is backed up there")
+        if self.assay_enabled and not self.pocket_id_enabled:
+            raise ValueError("assay requires pocket_id: Pocket ID is its only login")
+        if self.assay_enabled and not self.cliproxyapi_enabled:
+            raise ValueError("assay requires cliproxyapi: its AI calls go through the proxy")
+        if self.assay_enabled and not self.langfuse_enabled:
+            raise ValueError("assay requires langfuse: its traces are sent there")
+        if self.assay.public and not self.assay_enabled:
+            raise ValueError(
+                "assay.public requires oidc_client_id: Assay only runs when the client is set"
+            )
+        # pocket_id.public already requires an ingress, so no separate ingress check.
+        if self.assay.public and not self.pocket_id.public:
+            raise ValueError(
+                "assay.public requires pocket_id.public: a visitor from the internet "
+                "must reach the Pocket ID login"
             )
         if self.network_optimizer_enabled and not self.observability_enabled:
             raise ValueError(

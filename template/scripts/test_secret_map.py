@@ -115,6 +115,8 @@ def test_disabled_feature_needs_nothing():
         ({"career_ops_enabled": True}, "career-ops/PUBLISH_ALLOWED_EMAILS"),
         ({"firecrawl_enabled": True}, "firecrawl/POSTGRES_PASSWORD"),
         ({"firecrawl_enabled": True}, "firecrawl/GATEWAY_API_KEY"),
+        ({"assay_enabled": True}, "assay/CRON_SECRET"),
+        ({"assay_enabled": True}, "assay/SUPABASE_SERVICE_ROLE_KEY"),
     ],
 )
 def test_enabled_feature_needs_its_fields(config, field):
@@ -161,6 +163,9 @@ def test_pattern_rules_are_enforced():
         ("matherlynet", "SMTP_URL", "smtp.example.com"),
         ("matherlynet", "MAIL_FROM", "a$b@example.com"),
         ("cliproxyapi", "OHMYCPA_MASTER_KEY", "x" * 64),
+        ("assay", "BETTER_AUTH_SECRET", "x" * 31),
+        ("assay", "SMTP_SECURE", "1"),
+        ("assay", "SUPABASE_URL", "https://storage.example.com"),
     ],
 )
 def test_malformed_value_is_reported(item, label, value):
