@@ -26,7 +26,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: browserless
-          image: ghcr.io/browserless/chromium:v2.64.3@sha256:f53b8d1dedf3dce0cc738ae4d5cb82a72cb895914364bc36345215da7b7b785c
+          image: ghcr.io/browserless/chromium:v2.65.0@sha256:784631e25cb9648655e7d559c22be917e7e849db496b0f1761520522be2a9208
           env:
             - name: TOKEN
               valueFrom:
