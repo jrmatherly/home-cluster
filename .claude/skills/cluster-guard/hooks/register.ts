@@ -41,10 +41,12 @@ const VALUE_FLAG =
 type Word = { text: string; pattern: string; expands: boolean; op: boolean };
 
 // Any command whose text names a node operation is refused in the window, except a line that is
-// one plain `git commit` (no VAR=value prefix, no redirect, nothing before the subcommand), whose
-// message is text. parse() splits off any substitution, so such a message is never one segment.
+// one plain `git commit` (no VAR=value prefix, no redirect, nothing before the subcommand) with no
+// `$`, backtick, `<`, `>` or `(` anywhere, whose quoted message is then only text.
 function runsNodeOp(cmd: string, parts: Word[][]): boolean {
   if (!NODE_OPS.test(cmd)) return false;
+  // No substitution, heredoc or redirect at all: parse() does not split nested $(...).
+  if (/[$`<>(]/.test(cmd)) return true;
   const [ws, ...more] = parts;
   if (!ws || more.length > 0 || ASSIGNMENT.test(ws[0].text) || ws.some((w) => w.op)) return true;
   const { base, args } = command(ws);

@@ -35,7 +35,6 @@ test("in the window only a lone git commit may name node maintenance", async ($,
   world(on, at(3, 0));
   await allowed($, [
     'git commit -m "docs: when to kubectl drain a node"',
-    "git commit -m \"$(cat <<'EOF'\ndocs: when to kubectl drain a node\nEOF\n)\"",
     'rtk git commit -m "docs: when to kubectl drain a node"',
     "kubectl get nodes",
   ]);
@@ -46,6 +45,9 @@ test("in the window only a lone git commit may name node maintenance", async ($,
       "kubectl get nodes && echo drain later",
       'git commit -m "kubectl drain k8s-cp-2" && git push',
       'git commit -m "$(kubectl drain k8s-cp-2)"',
+      'git commit -m "$(echo $(kubectl drain k8s-cp-2))"',
+      "git commit -m \"$(cat <<'EOF'\ndocs: when to kubectl drain a node\nEOF\n)\"",
+      "git commit -m \"$(cat <<'EOF'\nx\n  EOF)\nkubectl drain k8s-cp-2\nEOF\n)\"",
       "git commit -m \"$(cat <<'EOF'\nx\nEOF\nkubectl drain k8s-cp-2\nEOF\n)\"",
       'git -C ../other commit -m "kubectl drain k8s-cp-2"',
       'git commit -m "kubectl drain k8s-cp-2" > x.sh',
