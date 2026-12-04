@@ -67,6 +67,8 @@ test("node maintenance is matched per command, not across separators", async ($,
       'git commit -m "kubectl drain k8s-cp-2"; ./x.sh',
       "gh alias set --shell x 'kubectl drain k8s-cp-2' && gh x",
       'git commit -m "kubectl drain k8s-cp-2"; git log -1 --format=%B 1<> ~/.profile',
+      'git commit -m "kubectl drain k8s-cp-2"; git log -1 --format=%B --output=x.sh; rg --pre ./x.sh . .',
+      'git commit -m "kubectl drain k8s-cp-2"; git -c core.pager=sh log -1 --format=%B',
     ],
     /02:45 to 03:30/,
   );

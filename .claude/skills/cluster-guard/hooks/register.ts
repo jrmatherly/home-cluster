@@ -49,6 +49,7 @@ const INDIRECT = /[$`]|<<|[<>]\(|\balias\b|\(\s*\)/;
 const INERT = new Set(
   "git cat echo printf grep rg ls jq head tail wc talosctl kubectl flux".split(" "),
 );
+const INERT_ESCAPE = /^(?:-c|--config-env|--exec-path|--pre|--pre-glob|--output)(?:=|$)/;
 
 // The raw match is the gate. A command passes on segments alone only when no segment holds the
 // operation and nothing assembles one, so `talosctl version; git reset` or a commit message that
@@ -67,7 +68,10 @@ function runsNodeOp(cmd: string, parts: Word[][]): boolean {
   const inert = (ws: Word[]) =>
     INERT.has(command(ws).base) &&
     !ASSIGNMENT.test(ws[0].text) &&
-    !ws.some((w) => w.op && !/^\d*<&?$/.test(w.text));
+    !ws.some((w) => w.op && !/^\d*<&?$/.test(w.text)) &&
+    // Flags that make these tools run a program or write a file: git -c (aliases, pagers) and
+    // --output, rg --pre. A `!` is a git shell alias.
+    !ws.some((w) => INERT_ESCAPE.test(w.text) || w.text.includes("!"));
   return INDIRECT.test(rest) || !parts.every(inert);
 }
 
