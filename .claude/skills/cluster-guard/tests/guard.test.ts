@@ -31,6 +31,38 @@ test("node maintenance is refused inside the UniFi window", async ($, on) => {
     /02:45 to 03:30/,
   );
 });
+test("node maintenance is matched per command, not across separators", async ($, on) => {
+  world(on, at(3, 0));
+  await allowed($, [
+    "talosctl version; git reset --soft HEAD~1",
+    "kubectl get nodes && echo drain later",
+    'git commit -m "docs: when to kubectl drain a node"',
+    "gh pr comment 1 --body 'run talosctl reboot after 03:30'",
+    "git commit -m \"$(cat <<'EOF'\ndocs: when to kubectl drain a node\nEOF\n)\"",
+  ]);
+  await denied(
+    $,
+    [
+      "talosctl version; talosctl -n 192.0.2.22 reboot",
+      'echo "$(kubectl drain k8s-cp-2)"',
+      "bash -c 'kubectl drain k8s-cp-2'",
+      "echo kubectl drain k8s-cp-2 | sh",
+      "rtk kubectl drain k8s-cp-2",
+      "talosctl $(echo reboot) -n 192.0.2.22",
+      "kubectl `printf drain` k8s-cp-2",
+      'cat <<< "kubectl drain k8s-cp-2" | sh',
+      "talosctl --context <(cat ctx) -n 192.0.2.22 reboot",
+      "K=kubectl; $K drain k8s-cp-2",
+      "alias k=kubectl; k drain k8s-cp-2",
+      'f() { kubectl "$@"; }; f drain k8s-cp-2',
+      "sh -c 'kubectl \"$0\" k8s-cp-2' drain",
+      "cat > /tmp/x.sh <<'EOF'\nkubectl drain k8s-cp-2\nEOF\nsh /tmp/x.sh",
+      "tee /tmp/x.sh <<< 'kubectl drain k8s-cp-2'; sh /tmp/x.sh",
+      'GIT_EDITOR="talosctl -n 192.0.2.22 reboot" git commit',
+    ],
+    /02:45 to 03:30/,
+  );
+});
 test("node maintenance runs outside the window", async ($, on) => {
   world(on);
   await allowed($, ["just talos drain k8s-cp-2", "talosctl -n 192.0.2.22 reboot"]);

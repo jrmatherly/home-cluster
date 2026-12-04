@@ -40,6 +40,27 @@ const VALUE_FLAG =
 // by a NUL, which no filename holds, so only bare globbing can match a secret's name.
 type Word = { text: string; pattern: string; expands: boolean; op: boolean };
 
+const COMMIT_HEREDOCS = new RegExp(HEREDOC_ARG.source, "g");
+// Anything that can build or run a command the segments do not show whole: expansion,
+// substitution, here-strings and heredocs, process substitution, aliases and functions.
+const INDIRECT = /[$`]|<<|[<>]\(|\balias\b|\(\s*\)/;
+
+// The raw match is the gate. A command passes on segments alone only when no segment holds the
+// operation and nothing assembles one, so `talosctl version; git reset` or a commit message that
+// names one runs; echo stays refused, as it can pipe into a shell.
+function runsNodeOp(cmd: string, parts: Word[][]): boolean {
+  const inSegment = parts.some(
+    (ws) =>
+      !(storesText(ws) && !ASSIGNMENT.test(ws[0].text)) &&
+      NODE_OPS.test(ws.map((w) => w.text).join(" ")),
+  );
+  // A quoted commit heredoc is text, as in parse(), unless a delimiter line ends it early.
+  const rest = cmd.replace(COMMIT_HEREDOCS, (m, delim: string, body: string) =>
+    body.split("\n").some((l) => l.trim() === delim) ? m : "",
+  );
+  return inSegment || (INDIRECT.test(rest) && NODE_OPS.test(rest));
+}
+
 function inWindow(ms: number): boolean {
   const d = new Date(ms);
   const m = d.getHours() * 60 + d.getMinutes();
@@ -389,13 +410,13 @@ export const register: Register = (on) => {
 
   on("tool.call", { tool: "Bash" }, async ($, e, next) => {
     const cmd = e.command;
-    if (NODE_OPS.test(cmd) && inWindow(await $.clock.now())) {
+    const parts = parse(cmd);
+    if (runsNodeOp(cmd, parts) && inWindow(await $.clock.now())) {
       return {
         deny: "node maintenance is blocked 02:45 to 03:30 local: the UniFi gear auto-updates at 03:00 and a switch reboot mid-drain loses etcd quorum",
       };
     }
     const cwd = await $.session.cwd();
-    const parts = parse(cmd);
     if (readsSecret(parts, cwd)) {
       return {
         deny: "that command names a secrets file; read one only with template/scripts/validate.py piped into a narrow jq path, check_layout.py, just template recipes or taplo check. A git commit message or a grep pattern may mention the name",
