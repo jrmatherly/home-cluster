@@ -97,6 +97,7 @@ _FIELDS: list[tuple[str, str, str | None]] = [
     ("media.sabnzbd_nzb_key", "media_enabled", API_KEY),
     ("media.oidc_client_secret", "media_enabled", SECRET),
     ("media.plex_token", "media_plex_enabled", SECRET),
+    ("media.recyclarr_api_key", "media.recyclarr", API_KEY),
     ("ai_workspace.oidc_client_secret", "ai_workspace_enabled", SECRET),
     ("ai_workspace.auth_secret", "ai_workspace_enabled", LONG_SECRET),
     ("ai_workspace.allowed_emails", "ai_workspace.allowlist", EMAIL_RULE_LIST),

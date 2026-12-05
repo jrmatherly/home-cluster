@@ -1,0 +1,33 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: recyclarr
+spec:
+  groups:
+    # The server syncs at 06:00 on its own schedule, and a failed sync fails no Job, so this is
+    # the only sign of one. A success series is created by its first success, which increase()
+    # does not count, so a series that is new within the window counts as a success too. A
+    # missing scrape counts as no success.
+    - name: recyclarr
+      # The signal changes once a day.
+      interval: 5m
+      rules:
+        - alert: RecyclarrSyncStale
+          expr: |
+            (
+              (sum(increase(recyclarr_sync_job_duration_seconds_count{recyclarr_sync_job_status="succeeded"}[26h])) or vector(0))
+              +
+              (count(
+                recyclarr_sync_job_duration_seconds_count{recyclarr_sync_job_status="succeeded"}
+                unless recyclarr_sync_job_duration_seconds_count{recyclarr_sync_job_status="succeeded"} offset 26h
+              ) or vector(0))
+            ) == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Recyclarr has not synced successfully in 26 hours
+            description: >-
+              No Recyclarr sync has succeeded in 26 hours, so the 06:00 run failed or the
+              server is not scraped; read kubectl -n media logs deploy/recyclarr.

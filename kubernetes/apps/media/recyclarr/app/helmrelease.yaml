@@ -11,25 +11,92 @@ spec:
   # The configure job is a post-install and post-upgrade hook, so the release
   # waits for it.
   timeout: 30m
-  # The claim binds on first use and its only user is the hook Job, which runs
-  # after the wait, so waiting would hold the install until the timeout.
   install:
-    disableWait: true
     remediation:
       retries: 3
   upgrade:
-    disableWait: true
     remediation:
       retries: 3
   values:
     controllers:
+      # A server with its own 06:00 schedule (settings.yml). Its lock file in
+      # /config allows one server per volume, hence Recreate.
       recyclarr:
-        type: cronjob
-        cronjob:
-          schedule: "0 6 * * *"
-        initContainers: &initContainers
-          # dependsOn orders the apply only, so the sync waits for both arrs
-          # itself. Five minutes each, so an arr outage fails this release fast.
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          annotations:
+            # A key change rolls the server in the same upgrade, so the
+            # configure hook's remote CLI meets a server with the new keys.
+            media.keys/checksum: "0"
+        strategy: Recreate
+        containers:
+          app:
+            image: &image
+              repository: ghcr.io/recyclarr/recyclarr
+              tag: 9.0.0@sha256:4973d11b18b5ef09fb226f4161eecb16434ff7e6b43c56d50fceb52fb22c66c7
+            env:
+              HOME: /tmp
+              RECYCLARR_DATA_DIR: /config
+              TZ: "America/New_York"
+            # The arr keys for the sync, and RECYCLARR_API_KEY for the API.
+            envFrom:
+              - secretRef:
+                  name: media-keys
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /livez
+                    port: &health 7983
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: *health
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /livez
+                    port: *health
+                  periodSeconds: 5
+                  failureThreshold: 60
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 20m
+                memory: 192Mi
+              limits:
+                memory: 512Mi
+      # A sync on every install and upgrade, so a config change applies at
+      # once. The hook runs after Helm's wait, so the server is ready by then.
+      # A failed run fails the release.
+      configure:
+        type: job
+        annotations:
+          helm.sh/hook: post-install,post-upgrade
+          helm.sh/hook-delete-policy: before-hook-creation
+          # A key change re-renders this and upgrades the release, so the hook
+          # pushes the new keys into the app.
+          media.keys/checksum: "0"
+        job:
+          backoffLimit: 0
+          activeDeadlineSeconds: 1200
+        initContainers:
+          # Five minutes for each arr, so an arr outage fails this release fast.
           wait:
             image:
               repository: docker.io/alpine/k8s
@@ -46,33 +113,30 @@ spec:
                   done
                   echo "$app: up"
                 done
-            securityContext: &securityContext
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities: { drop: ["ALL"] }
-          # The sync runs before the prune below, so the TRaSH profiles exist
+            securityContext: *securityContext
+          # The remote CLI has the server sync, waits, and exits 1 when the sync
+          # fails. It runs before the prune below, so the TRaSH profiles exist
           # when the stock ones go.
           sync:
             dependsOn: [wait]
-            image:
-              repository: ghcr.io/recyclarr/recyclarr
-              tag: 8.8.1@sha256:3e9c41b9ec29bbf65fe846864058730d321a21f7695d8c0d9437b73e34d50ad9
-            args: ["sync", "--log"]
+            image: *image
+            command: ["recyclarr", "sync"]
             env:
               HOME: /tmp
-              RECYCLARR_DATA_DIR: /config
-              TZ: "America/New_York"
-            envFrom:
-              - secretRef:
-                  name: media-keys
+              RECYCLARR_SERVER_URL: http://recyclarr:7982
+              RECYCLARR_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: media-keys
+                    key: RECYCLARR_API_KEY
             securityContext: *securityContext
             resources:
               requests:
-                cpu: 50m
-                memory: 128Mi
+                cpu: 10m
+                memory: 64Mi
               limits:
-                memory: 512Mi
-        containers: &containers
+                memory: 256Mi
+        containers:
           # Recyclarr never removes the apps' six stock quality profiles, which
           # would stay the add dialog's default. A profile a title still uses
           # is kept, and an app whose sync created nothing keeps them all.
@@ -111,21 +175,6 @@ spec:
                 memory: 32Mi
               limits:
                 memory: 128Mi
-      # The same sync on every install and upgrade, so a config change applies
-      # at once. A failed run fails the release.
-      configure:
-        type: job
-        annotations:
-          helm.sh/hook: post-install,post-upgrade
-          helm.sh/hook-delete-policy: before-hook-creation
-          # A key change re-renders this and upgrades the release, so the hook
-          # pushes the new keys into the app.
-          media.keys/checksum: "0"
-        job:
-          backoffLimit: 0
-          activeDeadlineSeconds: 1200
-        initContainers: *initContainers
-        containers: *containers
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
@@ -136,6 +185,19 @@ spec:
       # The config volume is created on the media node, next to the arrs.
       nodeSelector:
         kubernetes.io/hostname: "k8s-worker-4"
+    service:
+      app:
+        controller: recyclarr
+        ports:
+          api:
+            port: 7982
+          health:
+            port: *health
+    serviceMonitor:
+      app:
+        endpoints:
+          - port: health
+            path: /metrics
     configMaps:
       config:
         data:
@@ -154,6 +216,9 @@ spec:
                 type: custom-formats
                 path: custom-formats/radarr
                 service: radarr
+            server:
+              schedule:
+                cron: "0 6 * * *"
           # The size is the whole release, so Sonarr leaves season packs out.
           sonarr-size.json: |
             {
@@ -272,20 +337,26 @@ spec:
         storageClass: local-path
         accessMode: ReadWriteOnce
         size: 1Gi
-        globalMounts:
-          - path: /config
+        # The server only: the hook Job's remote CLI needs no volume, and the
+        # claim is ReadWriteOnce.
+        advancedMounts:
+          recyclarr:
+            app:
+              - path: /config
       recyclarr-yml:
         type: configMap
         identifier: config
-        globalMounts:
-          - path: /config/recyclarr.yml
-            subPath: recyclarr.yml
-          - path: /config/settings.yml
-            subPath: settings.yml
-          - path: /config/custom-formats/sonarr/size.json
-            subPath: sonarr-size.json
-          - path: /config/custom-formats/radarr/size.json
-            subPath: radarr-size.json
+        advancedMounts:
+          recyclarr:
+            app:
+              - path: /config/recyclarr.yml
+                subPath: recyclarr.yml
+              - path: /config/settings.yml
+                subPath: settings.yml
+              - path: /config/custom-formats/sonarr/size.json
+                subPath: sonarr-size.json
+              - path: /config/custom-formats/radarr/size.json
+                subPath: radarr-size.json
       tmp:
         type: emptyDir
         globalMounts:

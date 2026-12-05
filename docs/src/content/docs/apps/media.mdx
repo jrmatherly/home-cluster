@@ -38,6 +38,14 @@ item `media` as `SONARR_API_KEY`, `RADARR_API_KEY`, `PROWLARR_API_KEY`, `SABNZBD
 for app in sonarr radarr prowlarr sabnzbd sabnzbd_nzb; do echo "$app $(openssl rand -hex 16)"; done
 ```
 
+With `recyclarr = true` the item also needs `RECYCLARR_API_KEY`, the key for Recyclarr's own API.
+The server refuses one under 32 characters, so it is longer than the others:
+
+```sh
+op item edit media --vault <vault> "RECYCLARR_API_KEY[password]=$(openssl rand -hex 32)" >/dev/null
+just template secrets-check
+```
+
 `plex_host` is the Plex LXC, `<plex address>`. `PLEX_TOKEN` in the same item is an X-Plex-Token: in Plex Web open
 any item, choose Get Info, View XML, and copy the `X-Plex-Token` value from the page's URL. Or on
 the LXC read `PlexOnlineToken` from `Preferences.xml` under the Plex data directory.
@@ -65,7 +73,8 @@ settings below are never typed into a UI. A failed job fails the release, and
   `/data/media/movies`, SABnzbd as the download client with its category, completed and failed
   download handling, and the Plex connection when `plex_host` is set.
 - Prowlarr. Sonarr and Radarr as applications on Full Sync.
-- Recyclarr. Daily at 06:00 UTC and after every install: TRaSH quality definitions and naming,
+- Recyclarr. A server that syncs on its own schedule, daily at 06:00, and once more from the hook
+  after every install and upgrade: TRaSH quality definitions and naming,
   the WEB-1080p and WEB-2160p profiles in Sonarr, HD Bluray + WEB and UHD Bluray + WEB in Radarr,
   the Language: Not English format, propers and repacks set to Do Not Prefer, and its own
   `Size: 2160p over 16 GB` format scored -10000 in Sonarr's WEB-2160p, and its
@@ -115,6 +124,9 @@ ssh root@<media host address> rm -rf /srv/media/_migration
 - Radarr, the same with HD Bluray + WEB and UHD Bluray + WEB.
 - Prowlarr, Settings, Apps shows Sonarr and Radarr on Full Sync.
 - `kubectl logs -n media job/recyclarr-configure` ends without errors.
+- Recyclarr's schedule shows the next 06:00 run:
+  `kubectl exec -n media deploy/recyclarr -- sh -c 'wget -qO- --header "Authorization: Bearer $RECYCLARR_API_KEY" http://localhost:7982/api/v1/sync/schedule'`.
+  With observability on, a day without a successful sync raises `RecyclarrSyncStale`.
 
 ## The second root folder
 

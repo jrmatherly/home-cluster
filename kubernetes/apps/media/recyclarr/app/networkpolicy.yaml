@@ -1,0 +1,25 @@
+---
+# Adds to the namespace's media policy: Prometheus scrapes /metrics on the health
+# port. The Prometheus pods only, because the namespace also holds Grafana and the
+# log stack.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: recyclarr-metrics
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: recyclarr
+      app.kubernetes.io/controller: recyclarr
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 7983

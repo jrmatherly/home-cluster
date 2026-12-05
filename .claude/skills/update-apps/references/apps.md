@@ -396,6 +396,12 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   `hotio/sonarr` writes to `/etc` and fails on a read-only root, and `linuxserver/sonarr` starts under the
   pod's securityContext with a `/run` emptyDir but calls read-only plus non-root unsupported (both measured in
   Docker). Tier 1: never, and `auto-merge.sh` never merges them either.
+- **recyclarr** runs as the v9 server (Deployment, schedule in `settings.yml`, the hook Job's remote CLI). A
+  major move needs the Docker probe: sync with the old pin on a volume, start the new server on it, sync, diff
+  the arr API state, then rerun the old pin on that volume to prove a rollback (8 to 9 passed on 2026-12-05).
+  Read the release notes for CLI args and settings keys, because v9 refused v8's `sync --log` and exited 1.
+  Check that the `recyclarr_sync_job_duration_seconds` labels the PrometheusRule uses still exist. Tier 1:
+  never (not on Renovate's patch allowlist).
 - **kener, seerr, maintainerr, browserless and echo** needed nothing beyond the version bump in their merged
   history (PRs 33 to 92). Tier 1: patch.
 - **prometheus-operator-crds** is applied once by `just bootstrap apps` and is not a Flux app. Changing its

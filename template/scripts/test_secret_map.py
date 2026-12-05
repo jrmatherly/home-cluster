@@ -105,6 +105,7 @@ def test_disabled_feature_needs_nothing():
         ({"actual_budget_enabled": True}, "actual-budget/OIDC_CLIENT_SECRET"),
         ({"media_enabled": True}, "media/SABNZBD_NZB_KEY"),
         ({"media_plex_enabled": True}, "media/PLEX_TOKEN"),
+        ({"media": {"recyclarr": True}}, "media/RECYCLARR_API_KEY"),
         ({"ai_workspace_enabled": True}, "ai-workspace/AUTH_SECRET"),
         ({"ai_kb_enabled": True}, "ai-kb/AES_KEY"),
         ({"ai_kb_rustfs": True}, "ai-kb/RUSTFS_SECRET_KEY"),
