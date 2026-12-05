@@ -41,7 +41,6 @@ node_cidr = ""
 
 # vlan_tag = ""
 
-
 # =============================================================================
 #    Cluster-internal control plane and overlay networks. The pod and service
 #    CIDRs are in-cluster only — they don't have to be routable on your LAN
@@ -83,7 +82,6 @@ addr = ""
 
 # tls_sans = ["mycluster.example.com"]
 
-
 # =============================================================================
 #    LoadBalancer IPs that Cilium hands out to the cluster's edge gateways.
 #    Each must be an unused address inside network.node_cidr (unless
@@ -109,7 +107,6 @@ dns = ""
 # your public domain.
 # REQUIRED unless ingress.mode is "none" (internal-only cluster).
 external = ""
-
 
 # =============================================================================
 #    The Git repo Flux will sync from. This is the single source of truth
@@ -158,7 +155,6 @@ url = ""
 
 # known_hosts = ""
 
-
 # =============================================================================
 #    The 1Password vault that External Secrets Operator reads deployment
 #    secrets from, through a 1Password Connect server in the cluster. This file
@@ -178,7 +174,6 @@ url = ""
 
 # vault = ""
 
-
 # =============================================================================
 #    The domain your cluster's hostnames live under. Used for every rendered
 #    hostname (echo, flux-webhook, internal split DNS) and the wildcard
@@ -188,7 +183,6 @@ url = ""
 
 # REQUIRED. Example: "example.com"
 name = ""
-
 
 # =============================================================================
 #    Public DNS authority and certificate issuance. With "cloudflare",
@@ -206,7 +200,6 @@ name = ""
 # With "cloudflare", the vault item `dns` holds TOKEN: a Cloudflare API token
 # (NOT the global API key) with `Zone - DNS - Edit` and
 # `Account - Cloudflare Tunnel - Read` permissions, scoped to the zone above.
-
 
 # =============================================================================
 #    How the public internet reaches the cluster's external gateway. With
@@ -233,7 +226,6 @@ name = ""
 # REQUIRED when mode is "cloudflare-tunnel".
 # Example: "c1b2a3d4-0000-4000-8000-000000000000"
 tunnel_id = ""
-
 
 # =============================================================================
 #    CNI configuration. Defaults are sane for most homelab setups; touch
@@ -291,7 +283,6 @@ tunnel_id = ""
 
 # oidc_client_id = ""
 
-
 # =============================================================================
 #    Talos Image Factory settings shared by all nodes.
 # =============================================================================
@@ -301,7 +292,6 @@ tunnel_id = ""
 # The 64-character hex string from your build at https://factory.talos.dev/
 # OPTIONAL if every node sets schematic_id itself.
 schematic_id = ""
-
 
 # =============================================================================
 #    Spegel mirrors container images between nodes, so a pull can come from a
@@ -313,7 +303,6 @@ schematic_id = ""
 # OPTIONAL. Default: true when more than one node is listed, false on a single node.
 
 # enabled = true
-
 
 # =============================================================================
 #    Postgres backups. Each database in the cluster backs up to this
@@ -335,7 +324,6 @@ schematic_id = ""
 
 # bucket = ""
 
-
 # =============================================================================
 #    etcd snapshots. A daily snapshot goes to its own bucket at the endpoint
 #    of [postgres.backup], which must be set. A snapshot holds every object in
@@ -353,7 +341,6 @@ schematic_id = ""
 
 # enabled = false
 
-
 # =============================================================================
 #    Volume backups. Nightly copies of the volumes of PegaProx and Network
 #    Optimizer and of AI KB's RustFS files go to one bucket at the endpoint of
@@ -369,7 +356,6 @@ schematic_id = ""
 # OPTIONAL. Default: false
 
 # enabled = false
-
 
 # =============================================================================
 #    Observability stack: Prometheus, Alertmanager and Grafana
@@ -465,7 +451,6 @@ schematic_id = ""
 
 # proxmox_hosts = []
 
-
 # =============================================================================
 #    UniFi console. When set, the cluster writes a local DNS record to the
 #    console for every app on the internal gateway, so internal names resolve
@@ -482,7 +467,6 @@ schematic_id = ""
 # OPTIONAL. Example: "https://192.168.1.1"
 
 # host = ""
-
 
 # =============================================================================
 #    Pocket ID, a passkey login (OpenID Connect provider) for apps in the
@@ -511,7 +495,6 @@ schematic_id = ""
 
 # public = false
 
-
 # =============================================================================
 #    Radar, a Kubernetes UI with a timeline, behind the Pocket ID login. Needs
 #    [pocket_id]. Create the OIDC client for Radar in the Pocket ID admin UI
@@ -524,7 +507,6 @@ schematic_id = ""
 # OPTIONAL.
 
 # oidc_client_id = ""
-
 
 # =============================================================================
 #    matherlynet, the public website, at https://<domain.name> (www redirects
@@ -577,7 +559,6 @@ schematic_id = ""
 
 # playground = false
 
-
 # =============================================================================
 #    Reactive Resume, a resume builder, at https://resume.<domain.name> on the
 #    external gateway, with its own Postgres database and its uploads in an
@@ -611,7 +592,6 @@ schematic_id = ""
 
 # s3_bucket = ""
 
-
 # =============================================================================
 #    Redis. An app that needs Redis gets an instance of its own, in its own
 #    namespace, from one shared definition (kubernetes/components/redis): Redis 8
@@ -626,7 +606,6 @@ schematic_id = ""
 # OPTIONAL. Default: false
 
 # enabled = false
-
 
 # =============================================================================
 #    Kener, a status page with uptime monitoring, served at
@@ -661,7 +640,6 @@ schematic_id = ""
 
 # smtp = false
 
-
 # =============================================================================
 #    Network Optimizer, which audits and monitors the UniFi network, served at
 #    https://optimizer.<domain.name> on the internal gateway. It writes time
@@ -692,7 +670,6 @@ schematic_id = ""
 
 # oidc_client_id = ""
 
-
 # =============================================================================
 #    PegaProx, a web UI for managing Proxmox, served at
 #    https://pegaprox.<domain.name> on the internal gateway. The vault item
@@ -719,7 +696,6 @@ schematic_id = ""
 # OPTIONAL. Default: false
 
 # metrics = false
-
 
 # =============================================================================
 #    Actual Budget, a budgeting app, at https://budget.<domain.name> on the
@@ -748,7 +724,6 @@ schematic_id = ""
 # OPTIONAL. Default: false
 
 # public = false
-
 
 # =============================================================================
 #    The media stack: Sonarr, Radarr, Prowlarr, SABnzbd, Bazarr, Tautulli,
@@ -830,7 +805,6 @@ schematic_id = ""
 
 # keys_revision = 0
 
-
 # =============================================================================
 #    LocalAI, the LLM server on the GPU node, serving Qwen3.5-4B to AI
 #    Workspace, Grafana's LLM app and matherlynet's playground. It runs when a
@@ -850,7 +824,6 @@ schematic_id = ""
 # OPTIONAL.
 
 # oidc_client_id = ""
-
 
 # =============================================================================
 #    AI Workspace, a multi-model chat UI, at https://ai.<domain.name> on the
@@ -926,7 +899,6 @@ schematic_id = ""
 # OPTIONAL. Default: []. Example: ["ANTHROPIC_API_KEY", "OPENAI_API_KEY"]
 
 # env_keys = []
-
 
 # =============================================================================
 #    AI KB, a knowledge base with retrieval-augmented chat, served at
@@ -1016,7 +988,6 @@ schematic_id = ""
 
 # searxng = false
 
-
 # =============================================================================
 #    RustFS, an S3-compatible object store for the cluster's own apps, at
 #    http://rustfs-svc.rustfs.svc.cluster.local:9000 (path-style requests,
@@ -1048,7 +1019,6 @@ schematic_id = ""
 # OPTIONAL. Default: 0
 
 # keys_revision = 0
-
 
 # =============================================================================
 #    Langfuse, LLM tracing for AI KB, served at https://langfuse.<domain.name>
@@ -1093,7 +1063,6 @@ schematic_id = ""
 
 # oidc_client_id = ""
 
-
 # =============================================================================
 #    It's a Plan, an issue tracker and project board, served at
 #    https://plan.<domain.name> on the internal gateway. It has its own login:
@@ -1129,7 +1098,6 @@ schematic_id = ""
 # OPTIONAL. Default: false
 
 # git_webhooks = false
-
 
 # =============================================================================
 #    CLIProxyAPI, an OpenAI-, Anthropic- and Gemini-compatible proxy that pools
@@ -1173,7 +1141,6 @@ schematic_id = ""
 # OPTIONAL. Default: false
 
 # github = false
-
 
 # =============================================================================
 #    career-ops, a job-search dashboard, at https://career.<domain.name> on the
@@ -1254,7 +1221,6 @@ schematic_id = ""
 
 # public = false
 
-
 # =============================================================================
 #    Firecrawl, a web scraping API (scrape, crawl, map, search and extract),
 #    self-hosted at https://firecrawl.<domain.name> on the internal gateway
@@ -1285,7 +1251,6 @@ schematic_id = ""
 # OPTIONAL. Default: "claude-sonnet-5-5"
 
 # model = "claude-sonnet-5-5"
-
 
 # =============================================================================
 #    Assay, a job-search app, at https://assay.<domain.name> on the internal
@@ -1330,7 +1295,6 @@ schematic_id = ""
 
 # maps_map_id = ""
 
-
 # =============================================================================
 #    Trommel, the job search API Assay's job sync reads, and its MCP server,
 #    which AI tools call at https://trommel-mcp.<domain.name> on the internal
@@ -1352,7 +1316,6 @@ schematic_id = ""
 
 # enabled = false
 
-
 # =============================================================================
 #    A self-hosted GitHub Actions runner scale set in the cluster, which the
 #    weekly update-apps workflow uses for its apply job (`runs-on: home-cluster`).
@@ -1369,7 +1332,6 @@ schematic_id = ""
 # OPTIONAL. Default: false
 
 # enabled = false
-
 
 # =============================================================================
 #    One [[nodes]] table per physical machine or VM in the cluster. At least

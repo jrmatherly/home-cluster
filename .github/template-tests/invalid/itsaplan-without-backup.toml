@@ -23,7 +23,6 @@ tunnel_id = "fake"
 [repository]
 url = "https://github.com/onedr0p/cluster-template.git"
 
-
 [rustfs]
 enabled = true
 node = "k8s-1"
