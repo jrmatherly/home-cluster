@@ -32,14 +32,13 @@ The browser key is public by design: anyone can read it from the page. Its refer
 
 ## Places autocomplete
 
-Assay's location filter (`apps/web/components/canvas/address-autocomplete.tsx`) uses the legacy `google.maps.places.AutocompleteService`. That needs **Places API (Legacy)**, which Google's docs (checked 2026-12-05) say can no longer be enabled in new Google Cloud projects since October 2026. A project that already has it enabled keeps it.
+Assay's location filter suggests regions through Places API (New) (`AutocompleteSuggestion`, Assay commit `7c20d68`), from the first release after v0.2.5. v0.2.4 and v0.2.5 call the legacy `AutocompleteService`, which needs Places API (Legacy), and Google no longer lets a new project enable that (since October 2026). So until that release is deployed, the filter falls back to a plain text box. The map and pins are unaffected either way.
 
-- If `<gcp project>` already has `places-backend.googleapis.com` enabled, add it to the browser key's APIs, and the filter offers suggestions.
-- If not, leave it off. The filter quietly falls back to a plain text box, and the map and pins still work. Getting the suggestions back needs a change in Assay: move the filter to `AutocompleteSuggestion` from Places API (New), then add Places API (New) to the browser key.
+The browser key allows **Maps JavaScript API** and **Places API (New)** (`places.googleapis.com`), and the project has both enabled. The legacy Places API is not needed. No content-security-policy, field or server-key change comes with it.
 
 ## Google Cloud steps
 
-Use the project `<gcp project>`. A billing account must be linked: Maps refuses calls on a project without one. Each of these is free up to 10,000 calls a month (pricing page, 2026-12-05): map loads, Geocoding and Autocomplete.
+Use a project of its own, so Maps costs stay separate, and name it with `--project` on every command; the console's project picker must show the same one. A billing account must be linked: Maps refuses calls on a project without one. Each of these is free up to 10,000 calls a month (pricing page, 2026-12-05): map loads, Geocoding and Autocomplete.
 
 1. Sign in again. On 2026-12-05 gcloud's saved login had expired.
 
@@ -55,24 +54,27 @@ Use the project `<gcp project>`. A billing account must be linked: Maps refuses 
     gcloud services api-keys list --project <gcp project> --format='table(displayName,uid)'
     ```
 
-3. Enable the Maps JavaScript API and the Geocoding API.
+3. Enable the Maps JavaScript API, Places API (New) and the Geocoding API in that project. A key's API list offers only the APIs enabled in its own project, so this comes before restricting any key.
 
     ```sh
-    gcloud services enable maps-backend.googleapis.com geocoding-backend.googleapis.com --project <gcp project>
+    gcloud services enable maps-backend.googleapis.com places.googleapis.com geocoding-backend.googleapis.com --project <gcp project>
     ```
 
-4. Create the Map ID in the console: Google Maps Platform, then **Map management**, then **Create map ID**. Name it `assay`, type **JavaScript**, rendering **Vector**. Copy the ID it shows. The ID is not a secret.
+4. The first visit to Google Maps Platform opens a setup window that has already made an unrestricted API key, with "Enable all Google Maps APIs for this project" ticked. Untick that box, click **Go to Google Maps Platform**, and in the next window, **Protect your API key**, choose **Websites**, enter `assay.${SECRET_DOMAIN}/*` as the referrer, and click **Restrict key**. Then open the key under **Keys & Credentials**, rename it `assay browser`, and under **API restrictions** choose **Restrict key**. A new key comes allowed for every Maps API, so clear them all and tick only **Maps JavaScript API** and **Places API (New)**. That key is the browser key, so skip step 6. Without this window, go on as written.
 
-5. Create the browser key, limited to the Maps JavaScript API and the site's address. Add `service=places-backend.googleapis.com` as a second `--api-target` only if step 2 listed it.
+5. Create the Map ID in the console: Google Maps Platform, then **Map management**, then **Create map ID**. Name it `assay`, type **JavaScript**, rendering **Vector**. Copy the ID it shows. The ID is not a secret.
+
+6. Create the browser key, limited to the Maps JavaScript API, Places API (New) and the site's address.
 
     ```sh
     gcloud services api-keys create --project <gcp project> \
       --display-name="assay browser" \
       --api-target=service=maps-backend.googleapis.com \
-      --allowed-referrers="https://assay.${SECRET_DOMAIN}"
+      --api-target=service=places.googleapis.com \
+      --allowed-referrers="assay.${SECRET_DOMAIN}/*"
     ```
 
-6. Create the server key, limited to the Geocoding API.
+7. Create the server key, limited to the Geocoding API.
 
     ```sh
     gcloud services api-keys create --project <gcp project> \
@@ -80,30 +82,64 @@ Use the project `<gcp project>`. A billing account must be linked: Maps refuses 
       --api-target=service=geocoding-backend.googleapis.com
     ```
 
-    Google recommends an IP restriction on a server key (`--allowed-ips=<address>`). The cluster leaves through the home connection's public address. Nobody has checked whether that address is static. If it changes, every call fails with `REQUEST_DENIED`, which Assay logs as `[geocode] REQUEST_DENIED`. Add the IP restriction only if the address is fixed. Either way, set a daily cap: APIs & Services, Geocoding API, **Quotas**, requests per day, for example 2,000.
+    Google recommends an IP restriction on a server key (`--allowed-ips=<address>`). The cluster leaves through the home connection's public address. Nobody has checked whether that address is static. If it changes, every call fails with `REQUEST_DENIED`, which Assay logs as `[geocode] REQUEST_DENIED`. Add the IP restriction only if the address is fixed. Either way, limit what a leaked key could cost. The quotas are under **Google Maps Platform**, then **Quotas**, with **Geocoding API** picked in the API list. On 2026-12-05 every Geocoding quota there showed **Adjustable: No**: **Edit quota** was greyed out ("Quota is not adjustable"), all per-day quotas (`v3 requests per day` and the four `v4 … per day`) were Unlimited, and usage alerts can't be made on an unlimited quota. So:
 
-7. Read each key's value. The `create` output prints it as `keyString`. To read it again:
+    - Try lowering `v3 requests per day` (what Assay's `maps/api/geocode/json` calls count against) through the Service Usage API, which takes a lower override even though the console won't (done 2026-12-05: v3 per day 330, the four v4 per-day quotas 0; the console then shows the value with an override note and a **Reset Value** button that removes it). Set the v4 ones the same way with `"overrideValue":"0"` and their limit names, `geocoding-backend.googleapis.com%2Fv4%2F<geocode_address|geocode_location|geocode_place|search_destinations>_requests`. A zero limit reads back with no `effectiveLimit` field. 330 a day stays inside the 10,000 free calls a month; past it Google refuses calls until midnight Pacific time and the job gets no pin until a later sync or backfill.
+
+      ```sh
+      curl -s -X POST -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" \
+        -d '{"overrideValue":"330"}' \
+        "https://serviceusage.googleapis.com/v1beta1/projects/<gcp project>/services/geocoding-backend.googleapis.com/consumerQuotaMetrics/geocoding-backend.googleapis.com%2Fbillable_default/limits/%2Fd%2Fproject/consumerOverrides?force=true"
+      ```
+
+    - Also add a budget alert, as a warning on top: **Billing**, **Budgets & alerts**, **Create budget**, scoped to this project, for example $5 a month with emails at 50, 90 and 100 percent. It warns; it does not stop calls.
+    - Otherwise the limits are the key's own: it lives only in the cluster Secret and calls Geocoding only, Assay geocodes at most 100 jobs per sync and 25 per backfill call, and `/api/geocode` needs a signed-in user and is rate limited. An IP restriction, once the home address is known to be static, is the only hard block.
+
+    Read the per-day limits (quota names and values only):
+
+    ```sh
+    curl -s -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+      "https://serviceusage.googleapis.com/v1beta1/projects/<gcp project>/services/geocoding-backend.googleapis.com/consumerQuotaMetrics" |
+      jq -r '.metrics[] | .displayName as $m | .consumerQuotaLimits[] | select(.unit | test("/d/")) | [$m, .quotaBuckets[0].effectiveLimit] | @tsv'
+    ```
+
+8. Read each key's value. The `create` output prints it as `keyString`. To read it again:
 
     ```sh
     gcloud services api-keys get-key-string <uid> --project <gcp project>
     ```
 
-8. Optional: a budget alert under Billing, **Budgets & alerts**.
+9. Optional: a budget alert under Billing, **Budgets & alerts**.
 
 ## Cluster steps
 
-Order matters. The ExternalSecret reads the two fields as soon as `maps_map_id` is set, and a missing field stops `assay-secret` from syncing at all.
+Order matters. The ExternalSecret reads the two fields as soon as `maps_map_id` is set, and a missing field stops `assay-secret` from syncing at all. Adding the fields early is harmless: nothing reads them until then.
 
-1. Roll Assay to v0.2.5: merge the Renovate PRs for `assay-migrate` and `assay-web` 0.2.5 together. Setting the Map ID without it does nothing for the map, because v0.2.4 reads the browser key from the image.
-2. In 1Password, vault `home-cluster`, add two fields to the item `assay`: `GOOGLE_MAPS_BROWSER_KEY` and `GOOGLE_MAPS_SERVER_KEY`, each as a password field. The 1Password app is the simplest. From a terminal, without the key going into shell history:
+1. Roll Assay to v0.2.5: merge the Renovate PRs for `assay-migrate` and `assay-web` 0.2.5. They edit both the template and the rendered HelmRelease, so they need no `just configure`, no vault field and no config change; v0.2.5 adds no required setting and no schema change, and without the keys the map keeps its "not configured" notice. Setting the Map ID before this does nothing for the map, because v0.2.4 reads the browser key from the image.
+2. Add the two keys to the vault item `assay` (vault `home-cluster`) as password fields, straight from gcloud, so neither value is typed, pasted or echoed. The `uid`s come from `gcloud services api-keys list --project <gcp project> --format='table(displayName,uid)'`.
 
     ```sh
-    read -rs KEY && op item edit assay --vault home-cluster "GOOGLE_MAPS_BROWSER_KEY[password]=$KEY"; unset KEY
-    read -rs KEY && op item edit assay --vault home-cluster "GOOGLE_MAPS_SERVER_KEY[password]=$KEY"; unset KEY
+    op item edit assay --vault home-cluster \
+      "GOOGLE_MAPS_BROWSER_KEY[password]=$(gcloud services api-keys get-key-string <browser key uid> --project <gcp project> --format='value(keyString)')" >/dev/null
+    op item edit assay --vault home-cluster \
+      "GOOGLE_MAPS_SERVER_KEY[password]=$(gcloud services api-keys get-key-string <server key uid> --project <gcp project> --format='value(keyString)')" >/dev/null
+    just template secrets-check
     ```
 
-3. In the `[assay]` block of `cluster.toml`, set `maps_map_id = "<the Map ID>"`.
-4. Check the vault, then render:
+    `secrets-check` prints field names only. It checks each key's format and that the two differ, even before the Map ID is set.
+3. Add the Map ID to `cluster.toml`. A `cluster.toml` made before 2026-12-05 has no `maps_map_id` line, so add it in `[assay]` right after the `public` lines, as the sample has it:
+
+    ```toml
+    # Map ID of a JavaScript vector map in Google Cloud's Map Management. Setting it
+    # turns the job map on: the vault item then needs the browser key (Maps
+    # JavaScript API, this site's referrer) and the server key (Geocoding API),
+    # which places synced jobs on the map. Needs the client ID above.
+    # OPTIONAL. Example: "8e0a97af9386fef"
+
+    maps_map_id = "<the Map ID>"
+    ```
+
+4. Check and render:
 
     ```sh
     just template secrets-check
@@ -121,8 +157,9 @@ Order matters. The ExternalSecret reads the two fields as soon as `maps_map_id` 
     kubectl -n assay get secret assay-secret -o json | jq -r '.data | keys[]' | grep GOOGLE
     ```
 
-3. Open the job map signed in. It draws without a "not configured" notice, and the browser console shows no `RefererNotAllowedMapError`, `ApiNotActivatedMapError` or content-security-policy violation. On `RefererNotAllowedMapError`, add `https://assay.${SECRET_DOMAIN}/*` to the key's referrers.
+3. Open the job map signed in. It draws without a "not configured" notice, and the browser console shows no `RefererNotAllowedMapError`, `ApiNotActivatedMapError` or content-security-policy violation. On `RefererNotAllowedMapError`, check that the key's referrer is `assay.${SECRET_DOMAIN}/*`.
 4. Backfill old jobs, signed in as an admin: `POST /api/admin/geocode` from the browser console, repeated until it geocodes nothing. Each call takes 25 jobs.
-5. Pins appear. The web pod's log has no `[geocode] REQUEST_DENIED`.
+5. Once a release with Places API (New) runs, typing in the location filter gets a 200 from `places.googleapis.com` and shows suggestions.
+6. Pins appear. The web pod's log has no `[geocode] REQUEST_DENIED`.
 
 Rollback: unset `maps_map_id` to turn the map off, or revert the pins to v0.2.4.
