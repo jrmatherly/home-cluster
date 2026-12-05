@@ -65,6 +65,7 @@ spec:
               OTEL_METRICS_EXPORTER: none
               OTEL_LOGS_EXPORTER: none
               EMAIL_PROVIDER: smtp
+              GOOGLE_MAPS_MAP_ID: "bd1d0fa05e0052cf10de8f0c"
               EVER_JOBS_API_URL: http://trommel-api.trommel.svc.cluster.local:3001
               # Off until Jason turns the full corpus on: a full sync call then answers ok
               # and syncs nothing.
