@@ -24,10 +24,15 @@ case "$1 $2" in
     "pr diff") cat "$FIX/pr-$3.diff" ;;
 esac
 EOF
+REPO=$(cd "$here/../../../.." && pwd)
+export REPO
 cat >"$bin/git" <<'EOF'
 #!/usr/bin/env bash
 echo "git $*" >>"$LOG"
 case "$1" in
+    # A worktree holds the real supply files and one namespace, so supply.sh runs as on main.
+    worktree) [[ "$2" == add ]] && mkdir -p "$4/.github/flate" "$4/kubernetes/apps/kener" &&
+        cp "$REPO/.github/flate/supply.sh" "$REPO/.github/flate/supply.yaml" "$4/.github/flate/" ;;
     merge-base) [[ -e "$FIX/on-main-${*: -1}" ]] ;;
     rev-parse) echo 1111111111111111111111111111111111111111 ;;
     log) cat "$FIX/reverts" 2>/dev/null || true ;;
@@ -52,6 +57,7 @@ EOF
 cat >"$bin/flate" <<'EOF'
 #!/usr/bin/env bash
 echo "flate $*" >>"$LOG"
+while [[ $# -gt 0 ]]; do [[ "$1" == --supply ]] && cp "$2" "$FIX/supply-seen"; shift; done
 cat "$FIX/flate.txt"
 EOF
 for fake in curl sleep; do
@@ -244,6 +250,7 @@ status=$(run "$FIX/verdicts.json")
 assert "a head behind main runs flate on a worktree first" "logged 'git worktree add' && logged 'flate test all' && logged 'gh pr merge 69'"
 assert "flate runs before the merge" "[[ \$(grep -n 'flate test all' '$LOG' | cut -d: -f1) -lt \$(grep -n 'gh pr merge' '$LOG' | cut -d: -f1) ]]"
 assert "flate is scoped to the namespace" "logged ' -n kener'"
+assert "flate gets supply.sh's cluster-secrets for the namespace" "grep -qx '  namespace: kener' '$FIX/supply-seen'"
 assert "head behind main exits 0" "[[ $status == 0 ]]"
 
 case_start flate-fails
