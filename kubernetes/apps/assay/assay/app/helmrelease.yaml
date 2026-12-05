@@ -140,7 +140,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/assay-migrate
-              tag: 0.2.4@sha256:f80cc8e8dfb2a58d4d28641464a75cf41807d1d051ed1434e1f2e56c1c02930a
+              tag: 0.2.5@sha256:86a9b4e91a577b41b79cebec6497bcde8b5b88b20e0fcf4f587b4bc71c1e73d0
             env:
               DB_URI: *dbUri
               DATABASE_URL: *databaseUrl
