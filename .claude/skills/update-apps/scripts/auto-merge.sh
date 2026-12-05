@@ -106,11 +106,13 @@ version_only() {
 flate_passes() {
     local tree=$tmp/tree-$1 out
     git worktree add --detach "$tree" origin/main >/dev/null 2>&1
+    # supply.sh adds the per-namespace cluster-secrets that supply.yaml lacks, as the Flate workflow
+    # does. It runs before the PR diff lands, so no PR can change the script that runs here.
+    local supply_ok=true
+    bash "$tree/.github/flate/supply.sh" >"$tmp/supply-$1.yaml" 2>/dev/null || supply_ok=false
     git -C "$tree" apply "$tmp/pr-$1.diff"
-    # supply.sh adds the per-namespace cluster-secrets that supply.yaml lacks, as the Flate workflow does.
-    out=$({ bash "$tree/.github/flate/supply.sh" >"$tmp/supply-$1.yaml" &&
-        flate test all -p "$tree/kubernetes/flux/cluster" -n "$2" --no-progress \
-            --cache-dir "${FLATE_CACHE_DIR:-$tmp/flate-cache}" --supply "$tmp/supply-$1.yaml"; } 2>&1 || true)
+    out=$($supply_ok && flate test all -p "$tree/kubernetes/flux/cluster" -n "$2" --no-progress \
+        --cache-dir "${FLATE_CACHE_DIR:-$tmp/flate-cache}" --supply "$tmp/supply-$1.yaml" 2>&1 || true)
     git worktree remove --force "$tree" >/dev/null 2>&1 || true
     grep -qE "✓ +(HelmRelease|Kustomization) +$2/$3\$" <<<"$out" && ! grep -qE "✗ .* $2/$3( |\$)" <<<"$out"
 }
