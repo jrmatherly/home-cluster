@@ -144,7 +144,7 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   detached both ways and Langfuse's reads matched 26.10 (measured). The narrower
   `to_start_of_interval_preserves_argument_type=0` also works, but 26.10 refuses to start with it
   (`UNKNOWN_SETTING`), so a rollback would have to remove the file with the image. Check
-  `system.detached_parts` is empty after the roll. Hold 26.11 until Langfuse's CI runs it.
+  `system.detached_parts` is empty after the roll. Hold 26.11 until Langfuse's CI runs it; Jason deferred it on 2026-12-05 (PR #193), and a Renovate rule holds the image below 26.11.
 
 ## Order when several are pending
 
@@ -240,6 +240,8 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   returning an empty frame. Refresh it from the installed plugin when a plugin release changes that file,
   reapplying those edits. The Sentry dashboard in `app/dashboards/sentry.json` is hand-written, because the Sentry plugin bundles
   none; its query shapes follow `src/types.ts` of `grafana/sentry-datasource` at the installed version.
+- **postgres (ImageCatalog)** stays on 18: Postgres 19 needs CloudNativePG 1.31, a major-version upgrade per cluster
+  and a ParadeDB build for ai-kb-db, and a Renovate rule holds the image below 19. Report a 19.x as held, never as an update.
 - **influxdb** stays on 2.x: InfluxDB 3 is a different database with no Flux, and a Renovate rule holds the image
   below 3. The admin password and token are read on the first start only, so changing them in `cluster.toml`
   later changes nothing in the database. The Proxmox hosts write to it over the internal gateway.

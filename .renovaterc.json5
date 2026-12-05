@@ -21,6 +21,15 @@
       ],
       datasourceTemplate: "docker",
     },
+    {
+      description: "The RustFS chart takes its server image as image.rustfs.repository plus tag, a shape the flux manager does not read",
+      customType: "regex",
+      managerFilePatterns: ["/rustfs/app/helmrelease\\.ya?ml(?:\\.j2)?$/"],
+      matchStrings: [
+        "repository: (?<depName>ghcr\\.io/rustfs/rustfs)\\n\\s+tag: (?<currentValue>[^\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?",
+      ],
+      datasourceTemplate: "docker",
+    },
   ],
   packageRules: [
     {
@@ -38,11 +47,18 @@
     {
       description: "Talos Group",
       groupName: "talos",
-      matchPackageNames: ["siderolabs/talos"],
+      matchPackageNames: ["siderolabs/talos", "ghcr.io/siderolabs/talosctl"],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
       minimumGroupSize: 2,
+    },
+    {
+      description: "mise's op tool: Renovate's default lookup (1password/cli) finds nothing; read the versions from the 1password/op image tags instead (untested, check the dashboard after the next run)",
+      matchManagers: ["mise"],
+      matchDepNames: ["op"],
+      overrideDatasource: "docker",
+      overridePackageName: "1password/op",
     },
     {
       description: "Flux Operator Group",
@@ -222,6 +238,12 @@
       allowedVersions: "<4",
     },
     {
+      description: "ClickHouse 26.11 (Langfuse's events store) is deferred by Jason on 2026-12-05 (PR #193); 26.10 patches still come. Lift this when Langfuse's own ClickHouse support or a planned upgrade calls for it",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["docker.io/clickhouse/clickhouse-server"],
+      allowedVersions: "<26.11",
+    },
+    {
       description: "Tier 1 automerge, docs Dockerfile digests: the Docs Image workflow builds every PR that touches docs/**, so it is the check",
       matchFileNames: ["docs/Dockerfile"],
       matchUpdateTypes: ["digest"],
@@ -231,10 +253,9 @@
       platformAutomerge: false,
     },
     {
-      description: "TypeScript majors stay closed until @cloudflare/nimbus-docs (^5) and @astrojs/check (^5 || ^6) allow them",
+      description: "TypeScript 7 (the Go rewrite) is deferred: @astrojs/check 0.9.12 allows ^5 || ^6 only (checked 2026-12-05). TypeScript 6 is allowed",
       matchPackageNames: ["typescript"],
-      matchUpdateTypes: ["major"],
-      enabled: false,
+      allowedVersions: "<7",
     },
     {
       matchUpdateTypes: ["major"],
