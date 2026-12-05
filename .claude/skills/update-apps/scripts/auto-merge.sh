@@ -69,7 +69,7 @@ comment() {
 
 # never_automerged <app>: apps.md marks the app's bullet `Tier 1: never`.
 never_automerged() {
-    awk -v app="$1" '/^- \*\*/ { p = ($0 ~ "^- \\*\\*" app "[ ,*(]") } p' "$apps_file" | grep -q 'Tier 1: never'
+    awk -v app="$1" '/^- \*\*/ { p = ($0 ~ "^- \\*\\*" app "[ ,*(]") } p' "$apps_file" | grep 'Tier 1: never' >/dev/null
 }
 
 # renovate_pr <pr json>: a same-repository branch opened by the Renovate app. The repo is public,
@@ -96,8 +96,8 @@ checks_passed() {
 version_only() {
     local diff=$1 dir="apps/$2/$3/"
     grep -qE '^(rename from|copy from|Binary files|old mode|new file mode|deleted file mode)' "$diff" && return 1
-    grep -E '^(\+\+\+|---) ' "$diff" | grep -qvE "^(\+\+\+ b|--- a)/(kubernetes|template/config/kubernetes)/$dir" && return 1
-    grep -E '^[-+]' "$diff" | grep -vE '^(\+\+\+|---) ' | grep -qvE '^[-+] *(- )?(tag|version|image|reference): \S+$' && return 1
+    grep -E '^(\+\+\+|---) ' "$diff" | grep -vE "^(\+\+\+ b|--- a)/(kubernetes|template/config/kubernetes)/$dir" >/dev/null && return 1
+    grep -E '^[-+]' "$diff" | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+] *(- )?(tag|version|image|reference): \S+$' >/dev/null && return 1
     local key='s/^[-+]//; s/@sha256:[0-9a-f]{64}//; s/:[^:]*$//' removed added
     removed=$(grep -E '^-' "$diff" | grep -vE '^--- ' | sed -E "$key")
     added=$(grep -E '^\+' "$diff" | grep -vE '^\+\+\+ ' | sed -E "$key")
@@ -166,7 +166,7 @@ merge_app() {
     merge_commit=$(jq -r '.mergeCommit.oid // ""' "$tmp/pr-$pr.json")
     case "$(jq -r .state "$tmp/pr-$pr.json")" in
         MERGED)
-            if git log origin/main --grep="This reverts commit $merge_commit" | grep -q .; then
+            if git log origin/main --grep="This reverts commit $merge_commit" | grep . >/dev/null; then
                 outcome="reverted earlier"
             else
                 outcome="merged earlier, not re-checked"
@@ -258,7 +258,7 @@ done < <(jq -r '.apps | keys_unsorted[]' <<<"$checks")
 while IFS= read -r v; do
     pr=$(jq -r .pr <<<"$v")
     current=$(jq -r '"#\(.pr) \(.app)"' <<<"$v")
-    printf '%s\n' "${handled[@]:-}" | grep -qx "$pr" && continue
+    printf '%s\n' "${handled[@]:-}" | grep -x "$pr" >/dev/null && continue
     verdict=$(jq -r .verdict <<<"$v")
     if [[ "$verdict" == safe ]] && never_automerged "$(jq -r .app <<<"$v")"; then
         text="safe by research, but apps.md marks $(jq -r .app <<<"$v") never automerged, so merged by hand only"

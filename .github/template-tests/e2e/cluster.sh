@@ -162,7 +162,7 @@ just configure
 # cluster — the same push-then-bootstrap flow the README walks users through.
 echo "==> publishing rendered repo"
 mkdir -p "$STATE/gitwork"
-cp -r kubernetes "$STATE/gitwork/"
+cp -R kubernetes "$STATE/gitwork/"
 git -C "$STATE/gitwork" init --quiet --initial-branch main
 git -C "$STATE/gitwork" add --all
 git -C "$STATE/gitwork" -c user.name=e2e -c user.email=e2e@cluster.local \
