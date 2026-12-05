@@ -2,6 +2,22 @@
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["github>home-operations/renovate-presets#12.0.0"],
   schedule: ["every weekend"],
+  // ignorePaths does not merge, so this repeats config:recommended's list (:ignoreModulesAndTests).
+  // The rendered HelmRepository is skipped because the flux manager also reads its .j2 source and
+  // would hand the HelmRelease the same URL twice ("Excess registryUrls" on the dashboard).
+  ignorePaths: [
+    "**/node_modules/**",
+    "**/bower_components/**",
+    "**/vendor/**",
+    "**/examples/**",
+    "**/__tests__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/__fixtures__/**",
+    "**/.mise/locks/**",
+    "**/.config/mise/locks/**",
+    "kubernetes/**/helmrepository.yaml",
+  ],
   lockFileMaintenance: {
     enabled: true,
     schedule: ["before 3am on the first day of the month"],
