@@ -1,0 +1,16 @@
+#% if trommel_enabled %#
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+components:
+  - ../../../../components/redis
+resources:
+  - ./externalsecret.yaml
+  #% if observability_enabled %#
+  - ./metrics-externalsecret.yaml
+  #% endif %#
+  - ./helmrelease.yaml
+  - ./httproute.yaml
+  - ./networkpolicy.yaml
+  - ./ocirepository.yaml
+#% endif %#

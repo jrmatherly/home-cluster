@@ -65,7 +65,8 @@ spec:
               OTEL_METRICS_EXPORTER: none
               OTEL_LOGS_EXPORTER: none
               EMAIL_PROVIDER: smtp
-              # Off until Trommel is deployed: a full sync call then answers ok and syncs nothing.
+              # Off until Jason turns the full corpus on: a full sync call then answers ok
+              # and syncs nothing.
               JOBS_SYNC_FULL_ENABLED: "false"
             envFrom:
               - secretRef:

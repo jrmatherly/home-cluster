@@ -10,8 +10,9 @@
   {"name": "jobs-sync-full", "schedule": "20 4 * * *", "path": "/api/jobs/sync", "mode": "full", "deadline_ms": 3550000, "timeout": 3570, "active_deadline": 3660, "backoff": 0},
 ] %#
 #% for job in jobs %#
+#% set waits_for_trommel = job.get("mode") and not trommel_enabled %#
 ---
-#% if job.get("mode") %#
+#% if waits_for_trommel %#
 # Waits for Trommel, the job source Assay syncs from, which is not deployed.
 #% elif job.get("frequencies") %#
 # Fires in local time. windowEnd is the hour's start, so a retry, which picks up what a
@@ -22,7 +23,7 @@ kind: CronJob
 metadata:
   name: #{ job.name }#
 spec:
-#% if job.get("mode") %#
+#% if waits_for_trommel %#
   suspend: true
 #% endif %#
   schedule: "#{ job.schedule }#"

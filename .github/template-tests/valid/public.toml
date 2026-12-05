@@ -175,6 +175,9 @@ enabled = true
 oidc_client_id = "fake-assay"
 public = true
 
+[trommel]
+enabled = true
+
 [github_runner]
 enabled = true
 

@@ -1053,6 +1053,18 @@
       "title": "Talos",
       "type": "object"
     },
+    "Trommel": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        }
+      },
+      "title": "Trommel",
+      "type": "object"
+    },
     "Unifi": {
       "additionalProperties": false,
       "properties": {
@@ -1340,6 +1352,12 @@
       "default": {
         "oidc_client_id": "",
         "public": false
+      }
+    },
+    "trommel": {
+      "$ref": "#/$defs/Trommel",
+      "default": {
+        "enabled": false
       }
     },
     "localai": {

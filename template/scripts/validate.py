@@ -610,6 +610,11 @@ class Assay(Model):
     public: bool = False
 
 
+class Trommel(Model):
+    # Deploys Trommel, the job search API Assay's job sync reads, and its MCP server.
+    enabled: bool = False
+
+
 class Node(Model):
     name: str = Field(pattern=r"^[a-z0-9][a-z0-9\-]{0,61}[a-z0-9]$|^[a-z0-9]$")
     address: IPv4Address
@@ -679,6 +684,7 @@ class Config(Model):
     career_ops: CareerOps = CareerOps()
     firecrawl: Firecrawl = Firecrawl()
     assay: Assay = Assay()
+    trommel: Trommel = Trommel()
     localai: LocalAi = LocalAi()
     github_runner: GithubRunner = GithubRunner()
     nodes: list[Node]
@@ -923,6 +929,11 @@ class Config(Model):
     @property
     def assay_enabled(self) -> bool:
         return self.assay.oidc_client_id != ""
+
+    @computed_field
+    @property
+    def trommel_enabled(self) -> bool:
+        return self.trommel.enabled
 
     @computed_field
     @property
@@ -1208,6 +1219,8 @@ class Config(Model):
                 "assay.public requires pocket_id.public: a visitor from the internet "
                 "must reach the Pocket ID login"
             )
+        if self.trommel_enabled and not self.redis_enabled:
+            raise ValueError("trommel requires redis: its search cache uses the Redis component")
         if self.network_optimizer_enabled and not self.observability_enabled:
             raise ValueError(
                 "network_optimizer requires observability: Network Optimizer writes its "

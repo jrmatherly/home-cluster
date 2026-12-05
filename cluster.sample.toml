@@ -1323,6 +1323,28 @@ schematic_id = ""
 
 
 # =============================================================================
+#    Trommel, the job search API Assay's job sync reads, and its MCP server,
+#    which AI tools call at https://trommel-mcp.<domain.name> on the internal
+#    gateway. The API has no route: its NetworkPolicy admits Assay, the MCP
+#    server and Prometheus. Needs [redis], which caches searches. With [assay]
+#    deployed, Assay's two job syncs run against it; the full sync syncs
+#    nothing until Assay's JOBS_SYNC_FULL_ENABLED is set.
+#
+#    The vault item `trommel` holds ASSAY_API_KEY, MCP_API_KEY and
+#    METRICS_API_KEY, one API key per caller, and MCP_HTTP_TOKEN, the token
+#    AI tools send to the MCP server, each at least 32 letters and digits.
+#    The metrics key, which Prometheus scrapes with under [observability],
+#    can also search: Trommel has no metrics-only key.
+# =============================================================================
+[trommel]
+
+# Deploys Trommel.
+# OPTIONAL. Default: false
+
+# enabled = false
+
+
+# =============================================================================
 #    A self-hosted GitHub Actions runner scale set in the cluster, which the
 #    weekly update-apps workflow uses for its apply job (`runs-on: home-cluster`).
 #    The runner registers at repository scope, scales from zero and runs one

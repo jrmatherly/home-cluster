@@ -94,6 +94,7 @@ jobs:
           - ohmycpa-without-cliproxyapi
           - firecrawl-without-cliproxyapi
           - firecrawl-without-redis
+          - trommel-without-redis
           - assay-without-cliproxyapi
           - assay-public-without-pocket-id-public
           - ai-kb-tracing-without-langfuse
