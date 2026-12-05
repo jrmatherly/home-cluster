@@ -66,6 +66,9 @@ spec:
               OTEL_METRICS_EXPORTER: none
               OTEL_LOGS_EXPORTER: none
               EMAIL_PROVIDER: smtp
+              #% if assay.maps_map_id %#
+              GOOGLE_MAPS_MAP_ID: "#{ assay.maps_map_id }#"
+              #% endif %#
               #% if trommel_enabled %#
               EVER_JOBS_API_URL: http://trommel-api.trommel.svc.cluster.local:3001
               #% endif %#

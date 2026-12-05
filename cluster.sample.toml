@@ -1304,7 +1304,8 @@ schematic_id = ""
 #    the mail settings SMTP_HOST, SMTP_PORT, SMTP_SECURE ("true" or "false"),
 #    SMTP_USER, SMTP_PASSWORD and EMAIL_FROM, and SUPABASE_URL
 #    (https://<project>.supabase.co) with SUPABASE_SERVICE_ROLE_KEY for file
-#    storage.
+#    storage. With maps_map_id set it also holds GOOGLE_MAPS_BROWSER_KEY and
+#    GOOGLE_MAPS_SERVER_KEY, two different Google API keys.
 # =============================================================================
 [assay]
 
@@ -1320,6 +1321,14 @@ schematic_id = ""
 # OPTIONAL. Default: false
 
 # public = false
+
+# Map ID of a JavaScript vector map in Google Cloud's Map Management. Setting it
+# turns the job map on: the vault item then needs the browser key (Maps
+# JavaScript API, this site's referrer) and the server key (Geocoding API),
+# which places synced jobs on the map. Needs the client ID above.
+# OPTIONAL. Example: "8e0a97af9386fef"
+
+# maps_map_id = ""
 
 
 # =============================================================================

@@ -30,6 +30,8 @@ _DISTINCT: list[tuple[Key, Key]] = [
     (("itsaplan", "RUSTFS_ACCESS_KEY"), ("rustfs", "ACCESS_KEY")),
     (("itsaplan", "RUSTFS_ACCESS_KEY"), ("ai-kb", "RUSTFS_ACCESS_KEY")),
     (("itsaplan", "RUSTFS_ACCESS_KEY"), ("langfuse", "RUSTFS_ACCESS_KEY")),
+    # Every visitor's browser gets the browser key, so the server key must be another.
+    (("assay", "GOOGLE_MAPS_BROWSER_KEY"), ("assay", "GOOGLE_MAPS_SERVER_KEY")),
 ]
 _BACKUP_BUCKETS: list[Key] = [("etcd-backup", "BUCKET"), ("volume-backup", "BUCKET")]
 

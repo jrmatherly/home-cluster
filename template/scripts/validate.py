@@ -608,6 +608,8 @@ class Assay(Model):
     oidc_client_id: str = Field(default="", pattern=r"^[A-Za-z0-9._~-]*$")
     # Also attaches the route to the external gateway, so the internet reaches it.
     public: bool = False
+    # A Google Maps Map ID. Turns the map on, with the two keys from the vault.
+    maps_map_id: str = Field(default="", pattern=r"^[A-Za-z0-9_-]*$")
 
 
 class Trommel(Model):
@@ -1212,6 +1214,10 @@ class Config(Model):
         if self.assay.public and not self.assay_enabled:
             raise ValueError(
                 "assay.public requires oidc_client_id: Assay only runs when the client is set"
+            )
+        if self.assay.maps_map_id and not self.assay_enabled:
+            raise ValueError(
+                "assay.maps_map_id requires oidc_client_id: Assay only runs when the client is set"
             )
         # pocket_id.public already requires an ingress, so no separate ingress check.
         if self.assay.public and not self.pocket_id.public:

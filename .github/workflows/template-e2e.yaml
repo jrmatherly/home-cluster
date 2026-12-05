@@ -97,6 +97,7 @@ jobs:
           - trommel-without-redis
           - assay-without-cliproxyapi
           - assay-public-without-pocket-id-public
+          - assay-maps-without-client
           - ai-kb-tracing-without-langfuse
           - ai-kb-neo4j-without-section
           - ai-kb-searxng-without-section

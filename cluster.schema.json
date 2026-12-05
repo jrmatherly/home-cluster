@@ -147,6 +147,12 @@
           "default": false,
           "title": "Public",
           "type": "boolean"
+        },
+        "maps_map_id": {
+          "default": "",
+          "pattern": "^[A-Za-z0-9_-]*$",
+          "title": "Maps Map Id",
+          "type": "string"
         }
       },
       "title": "Assay",
@@ -1351,7 +1357,8 @@
       "$ref": "#/$defs/Assay",
       "default": {
         "oidc_client_id": "",
-        "public": false
+        "public": false,
+        "maps_map_id": ""
       }
     },
     "trommel": {

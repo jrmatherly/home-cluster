@@ -37,6 +37,7 @@ URL_CREDENTIAL = r"^[A-Za-z0-9_-]*$"
 BASE64URL = r"^[A-Za-z0-9_-]{40,}$"
 BUCKET = r"^([a-z0-9][a-z0-9.-]*[a-z0-9])?$"
 ALNUM_24 = r"^([A-Za-z0-9]{24,})?$"
+GOOGLE_API_KEY = r"^AIza[0-9A-Za-z_-]+$"
 MAIL_FROM = r'^[^"\\$\r\n]*$'
 EMAIL_ADDRESS = rf"^({_EMAIL})?$"
 EMAIL_LIST = rf"^({_EMAIL})(,({_EMAIL}))*$"
@@ -155,6 +156,8 @@ _FIELDS: list[tuple[str, str, str | None]] = [
     ("assay.email_from", "assay_enabled", MAIL_FROM),
     ("assay.supabase_url", "assay_enabled", r'^(https://[a-z0-9]+\.supabase\.co)?$'),
     ("assay.supabase_service_role_key", "assay_enabled", SECRET),
+    ("assay.google_maps_browser_key", "assay.maps_map_id", GOOGLE_API_KEY),
+    ("assay.google_maps_server_key", "assay.maps_map_id", GOOGLE_API_KEY),
     ("trommel.assay_api_key", "trommel_enabled", API_KEY),
     ("trommel.mcp_api_key", "trommel_enabled", API_KEY),
     ("trommel.metrics_api_key", "trommel_enabled", API_KEY),
