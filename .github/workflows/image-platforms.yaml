@@ -1,0 +1,35 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: "Image Platforms"
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - kubernetes/**
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  amd64:
+    name: Image Platforms
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The checkout is the PR merged into main; its first parent is main.
+          fetch-depth: 2
+
+      # Every node is amd64, and Flate never pulls an image, so this is the only check that a new
+      # tag or digest can run here. Renovate's automerge (bar its ignoreTests rules) and
+      # auto-merge.sh wait for it.
+      - name: Check added images for linux/amd64
+        run: .github/image-platforms/check.sh HEAD^1
