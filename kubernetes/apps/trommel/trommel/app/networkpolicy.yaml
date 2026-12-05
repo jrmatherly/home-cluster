@@ -1,0 +1,112 @@
+---
+# Assay, the MCP server and Prometheus call the API; the API key still guards every
+# search. It crawls job sites itself, so its egress is fenced to public addresses
+# on 80 and 443 plus the namespace's Redis.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: trommel-api
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: trommel
+      app.kubernetes.io/controller: api
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/controller: mcp
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: assay
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: assay
+              app.kubernetes.io/controller: assay
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 3001
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis
+      ports:
+        - protocol: TCP
+          port: 6379
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 127.0.0.0/8
+              - 0.0.0.0/8
+              - 192.0.0.0/24
+              - 198.18.0.0/15
+              - 224.0.0.0/4
+              - 240.0.0.0/4
+              - 10.42.0.0/16
+              - 10.43.0.0/16
+              - 192.168.20.0/22
+      ports:
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 443
+---
+# The gateways reach the MCP server, and it reaches only the API.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: trommel-mcp
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: trommel
+      app.kubernetes.io/controller: mcp
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+      ports:
+        - protocol: TCP
+          port: 3002
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/controller: api
+      ports:
+        - protocol: TCP
+          port: 3001

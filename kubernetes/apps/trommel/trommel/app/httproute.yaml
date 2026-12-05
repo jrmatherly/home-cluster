@@ -1,0 +1,17 @@
+---
+# The MCP server checks its own token, so the route carries no SecurityPolicy, and
+# nothing on it may add, strip or replace the Authorization header.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: trommel-mcp
+spec:
+  hostnames: ["trommel-mcp.${SECRET_DOMAIN}"]
+  parentRefs:
+    - name: envoy-internal
+      namespace: network
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: trommel-mcp
+          port: 3002

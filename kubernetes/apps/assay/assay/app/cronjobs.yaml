@@ -431,13 +431,11 @@ spec:
             - name: tmp
               emptyDir: {}
 ---
-# Waits for Trommel, the job source Assay syncs from, which is not deployed.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: jobs-sync
 spec:
-  suspend: true
   schedule: "*/15 * * * *"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
@@ -511,13 +509,11 @@ spec:
             - name: tmp
               emptyDir: {}
 ---
-# Waits for Trommel, the job source Assay syncs from, which is not deployed.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: jobs-sync-full
 spec:
-  suspend: true
   schedule: "20 4 * * *"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1

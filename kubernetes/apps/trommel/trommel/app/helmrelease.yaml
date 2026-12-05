@@ -1,0 +1,169 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: trommel
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: trommel
+  interval: 1h
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+    controllers:
+      api:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/jrmatherly/trommel-api
+              tag: 0.1.0@sha256:bb4c63b1d28cfa82761c73142140ee1abb5b0db8b8de5f4efce8380a9bed12b1
+            # ENABLE_API_KEY_AUTH, RATE_LIMIT_ENABLED and ENABLE_METRICS stay unset, so the
+            # image's defaults (on) apply: a flag that is set but blank stops the boot.
+            env:
+              ENABLE_CACHE: "true"
+              REDIS_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: trommel-secret
+                    key: REDIS_URL
+              API_KEYS:
+                valueFrom:
+                  secretKeyRef:
+                    name: trommel-secret
+                    key: API_KEYS
+              # Goes into the crawler's User-Agent, so a site operator can reach the
+              # maintainer. Never a personal address.
+              EVER_JOBS_CRAWL_CONTACT: https://github.com/jrmatherly/Trommel/issues
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &apiPort 3001
+                  periodSeconds: 5
+                  failureThreshold: 24
+              # Lenient, because a wide search can keep the event loop busy for a while.
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *apiPort
+                  periodSeconds: 10
+                  timeoutSeconds: 10
+                  failureThreshold: 6
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /ready
+                    port: *apiPort
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                memory: 2Gi
+      mcp:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        # get_job_details reads jobs the process holds in memory, so one replica.
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: ghcr.io/jrmatherly/trommel-mcp
+              tag: 0.1.0@sha256:0d0f6d3d7a2e958026268281417c789f05928efa77c039d9603828bacb4cf2a1
+            env:
+              MCP_HTTP_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: trommel-secret
+                    key: MCP_HTTP_TOKEN
+              # Replaces the defaults: the Service names and the route's hostname.
+              MCP_ALLOWED_HOSTS: trommel-mcp,trommel-mcp.trommel,trommel-mcp.trommel.svc,trommel-mcp.trommel.svc.cluster.local,trommel-mcp.${SECRET_DOMAIN}
+              EVER_JOBS_API_URL: http://trommel-api:3001
+              EVER_JOBS_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: trommel-secret
+                    key: MCP_API_KEY
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &mcpPort 3002
+                  periodSeconds: 10
+              # Ready when the API answers its health check.
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /ready
+                    port: *mcpPort
+                  periodSeconds: 10
+                  timeoutSeconds: 6
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 20m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+    service:
+      api:
+        controller: api
+        ports:
+          http:
+            port: *apiPort
+      mcp:
+        controller: mcp
+        ports:
+          http:
+            port: *mcpPort
+    serviceMonitor:
+      api:
+        service:
+          identifier: api
+        # Only Authorization: a request that also carries x-api-key answers 400. The key
+        # can search too, because Trommel has no metrics-only key.
+        endpoints:
+          - port: http
+            path: /metrics
+            interval: 60s
+            authorization:
+              type: Bearer
+              credentials:
+                name: trommel-metrics
+                key: token
+    persistence:
+      tmp:
+        type: emptyDir
+        sizeLimit: 1Gi
+        advancedMounts:
+          api:
+            app:
+              - path: /tmp

@@ -65,6 +65,7 @@ spec:
               OTEL_METRICS_EXPORTER: none
               OTEL_LOGS_EXPORTER: none
               EMAIL_PROVIDER: smtp
+              EVER_JOBS_API_URL: http://trommel-api.trommel.svc.cluster.local:3001
               # Off until Jason turns the full corpus on: a full sync call then answers ok
               # and syncs nothing.
               JOBS_SYNC_FULL_ENABLED: "false"
