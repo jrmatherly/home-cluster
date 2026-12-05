@@ -162,7 +162,7 @@ def registry_base(repository: str) -> tuple[str, str]:
     """Return the v2 API base URL and the repository name the token scope uses."""
     host, _, name = repository.partition("/")
     if "." not in host and ":" not in host:
-        # A Docker Hub short name such as localai/localai: the first segment is a user.
+        # A Docker Hub short name such as eceasy/cli-proxy-api: the first segment is a user.
         host, name = "docker.io", repository
     return f"https://{REGISTRY_HOSTS.get(host, host)}/v2/{name}/", name
 

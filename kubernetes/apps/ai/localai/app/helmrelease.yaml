@@ -24,7 +24,7 @@ spec:
             image:
               # The CPU build. The llama-cpp backend image below carries its own CUDA 12.8
               # runtime libraries, loader and libc; only the driver comes from the host.
-              repository: localai/localai
+              repository: quay.io/go-skynet/local-ai
               tag: v5.1.1@sha256:be4a4ddbfee108b20004382c66832c019be86ee0d4fc6637375664b701b832d4
             env:
               # Closes every API route but /healthz, /readyz and discovery to a request without

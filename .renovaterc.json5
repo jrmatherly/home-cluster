@@ -67,14 +67,14 @@
     {
       description: "LocalAI's main image and its llama-cpp backend image move together",
       matchDatasources: ["docker"],
-      matchPackageNames: ["localai/localai", "quay.io/go-skynet/local-ai-backends"],
+      matchPackageNames: ["quay.io/go-skynet/local-ai", "quay.io/go-skynet/local-ai-backends"],
       groupName: "LocalAI",
       minimumReleaseAge: "3 days",
     },
     {
       description: "Langfuse's web and worker images share a schema, which the web pod migrates on start",
       matchDatasources: ["docker"],
-      matchPackageNames: ["docker.io/langfuse/langfuse", "docker.io/langfuse/langfuse-worker"],
+      matchPackageNames: ["ghcr.io/langfuse/langfuse", "ghcr.io/langfuse/langfuse-worker"],
       groupName: "Langfuse",
     },
     {
@@ -98,7 +98,7 @@
     {
       description: "SearXNG tags are <year>.<month>.<day>-<commit>; read the date as the version, because docker versioning takes the commit as a variant and never offers a newer day",
       matchDatasources: ["docker"],
-      matchPackageNames: ["docker.io/searxng/searxng"],
+      matchPackageNames: ["ghcr.io/searxng/searxng"],
       versioning: "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-[a-f0-9]+$",
     },
     {
@@ -175,7 +175,7 @@
       matchUpdateTypes: ["digest"],
       matchCurrentVersion: "!/^v?0\\./",
       matchPackageNames: [
-        "!localai/localai",
+        "!quay.io/go-skynet/local-ai",
         "!quay.io/go-skynet/local-ai-backends",
         "!docker.io/rustfs/rc",
         "!ghcr.io/pegaprox/pegaprox",

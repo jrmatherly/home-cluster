@@ -63,7 +63,7 @@ spec:
           mountPath: /tmp
       web:
         image:
-          repository: docker.io/langfuse/langfuse
+          repository: ghcr.io/langfuse/langfuse
           tag: 4.94.0@sha256:6a08d0f90e11e05149197117602735d9aaa98c30eeeb445bc1844538f499aa67
         pod:
           additionalEnv:
@@ -97,7 +97,7 @@ spec:
           create: false
       worker:
         image:
-          repository: docker.io/langfuse/langfuse-worker
+          repository: ghcr.io/langfuse/langfuse-worker
           tag: 4.94.0@sha256:32b94b87c99ad51375e5dddf15c57f572e3d8a59aa602c63e68158c014caad8d
         # The probe checks Postgres through langfuse-db-rw, which flips during a CNPG instance
         # restart; three kills on 2026-10-30 were that, not the worker.
