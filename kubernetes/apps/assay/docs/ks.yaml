@@ -1,0 +1,22 @@
+---
+# Assay's documentation site at assay.<domain>/docs. Assay v0.3.0 and later
+# redirect /pricing, /privacy, /terms, /about and /contact into it, so it runs
+# whenever Assay does.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: assay-docs
+spec:
+  interval: 1h
+  path: ./kubernetes/apps/assay/docs/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: assay
+  wait: false

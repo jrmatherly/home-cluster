@@ -1,0 +1,14 @@
+#% if assay_enabled %#
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: assay-docs
+spec:
+  selector:
+    app.kubernetes.io/name: assay-docs
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+#% endif %#
