@@ -74,7 +74,7 @@ export PATH="$bin:$PATH"
 # replaces the passing statusCheckRollup.
 pr_fixture() {
     local pr=$1 app=$2 from=$3 to=$4 oid=$5 state=$6
-    local default_rollup='[{"__typename":"CheckRun","name":"Flate","conclusion":"SUCCESS"},{"__typename":"StatusContext","context":"renovate/stability-days","state":"SUCCESS"}]'
+    local default_rollup='[{"__typename":"CheckRun","name":"Flate","conclusion":"SUCCESS"},{"__typename":"CheckRun","name":"Image Platforms","conclusion":"SUCCESS"},{"__typename":"StatusContext","context":"renovate/stability-days","state":"SUCCESS"}]'
     cat >"$FIX/pr-$pr.json" <<EOF
 {"state":"$state","headRefOid":"$oid","mergeCommit":{"oid":"$merged"},
  "statusCheckRollup":${rollup:-$default_rollup},
@@ -275,12 +275,15 @@ assert "the stop is reported" "grep -q '^Stopped on: #69 kener' '$FIX/out'"
 assert "kener merges before reactive-resume whatever the verdict order" "! logged 'gh pr view 70'"
 
 flate_ok='{"__typename":"CheckRun","name":"Flate","conclusion":"SUCCESS"}'
+amd64_ok='{"__typename":"CheckRun","name":"Image Platforms","conclusion":"SUCCESS"}'
 for unfinished in \
+    "no-image-platforms|[$flate_ok]" \
+    "image-platforms-failure|[$flate_ok,{\"__typename\":\"CheckRun\",\"name\":\"Image Platforms\",\"conclusion\":\"FAILURE\"}]" \
     "failure|[{\"__typename\":\"CheckRun\",\"name\":\"Flate\",\"conclusion\":\"FAILURE\"}]" \
     "running-null|[{\"__typename\":\"CheckRun\",\"name\":\"Flate\",\"conclusion\":null}]" \
     "running-empty|[{\"__typename\":\"CheckRun\",\"name\":\"Flate\",\"conclusion\":\"\"}]" \
     "cancelled|[{\"__typename\":\"CheckRun\",\"name\":\"Flate\",\"conclusion\":\"CANCELLED\"}]" \
-    "status-pending|[$flate_ok,{\"__typename\":\"StatusContext\",\"context\":\"x\",\"state\":\"PENDING\"}]" \
+    "status-pending|[$flate_ok,$amd64_ok,{\"__typename\":\"StatusContext\",\"context\":\"x\",\"state\":\"PENDING\"}]" \
     "no-flate|[{\"__typename\":\"CheckRun\",\"name\":\"Other\",\"conclusion\":\"SUCCESS\"}]" \
     "flate-skipped|[{\"__typename\":\"CheckRun\",\"name\":\"Flate\",\"conclusion\":\"SKIPPED\"},{\"__typename\":\"CheckRun\",\"name\":\"Flate - Success\",\"conclusion\":\"SUCCESS\"}]" \
     "no-checks|[]"; do
@@ -293,7 +296,7 @@ for unfinished in \
 done
 
 case_start skipped-check-allowed
-rollup="[$flate_ok,{\"__typename\":\"CheckRun\",\"name\":\"Docs\",\"conclusion\":\"SKIPPED\"},{\"__typename\":\"CheckRun\",\"name\":\"Lint\",\"conclusion\":\"NEUTRAL\"}]" pr_fixture 69 kener 4.1.8 4.1.9 "$oid_a" OPEN
+rollup="[$flate_ok,$amd64_ok,{\"__typename\":\"CheckRun\",\"name\":\"Docs\",\"conclusion\":\"SKIPPED\"},{\"__typename\":\"CheckRun\",\"name\":\"Lint\",\"conclusion\":\"NEUTRAL\"}]" pr_fixture 69 kener 4.1.8 4.1.9 "$oid_a" OPEN
 touch "$FIX/on-main-$oid_a"
 echo "[$(verdict 69 kener 4.1.8 4.1.9 "$oid_a" safe)]" >"$FIX/verdicts.json"
 status=$(run "$FIX/verdicts.json")

@@ -1,33 +1,38 @@
 #!/usr/bin/env bash
-# check.sh <base ref>: every image ref that the changes since <base ref> add under kubernetes/ has a
+# check.sh <base ref>: every image the changes since <base ref> add to the rendered cluster has a
 # linux/amd64 build. Flate renders but never pulls, so a tag published without amd64 passes it and
-# then fails its rollout (Redis 8.12.1, 2026-12-04).
+# then fails its rollout (Redis 8.12.1, 2026-12-04). `flate diff images` renders both trees, so an
+# image a chart bump brings in through the chart's own defaults counts, and Flux substitutions are
+# resolved.
 set -euo pipefail
 
 base=$1
+supply=$(mktemp)
+trap 'rm -f "$supply"' EXIT
+.github/flate/supply.sh "$base" >"$supply"
+added=$(flate diff images --no-progress --supply "$supply" --base "$base" -p ./kubernetes/flux/cluster -o json | jq -r '.[]')
 
-# Image refs in one YAML file on stdin: `image:` and `reference:` strings, `repository:` + `tag:` pairs.
-refs() {
-    yq -N '.. | select(tag == "!!map") |
-        (((.image, .reference) | select(tag == "!!str")),
-         (select(has("repository") and has("tag")) | .repository + ":" + (.tag | tostring)))' 2>/dev/null
+# has_amd64 <ref>: reads the index alone; only a single-platform manifest needs its config. A
+# registry error fails too, printing docker's message (a 429 is not a bad image).
+has_amd64() {
+    local index config
+    index=$(inspect --raw "$1") || return 1
+    if jq -e 'has("manifests")' <<<"$index" >/dev/null; then
+        jq -e 'any(.manifests[]; .platform.os == "linux" and .platform.architecture == "amd64")' <<<"$index" >/dev/null
+    else
+        config=$(inspect --format '{{json .Image}}' "$1") || return 1
+        jq -e '.os == "linux" and .architecture == "amd64"' <<<"$config" >/dev/null
+    fi
 }
 
-# has_amd64 <ref>: fails on a registry error too, printing docker's message (a 429 is not a bad image).
-has_amd64() {
+inspect() {
     local out
-    out=$(docker buildx imagetools inspect --format '{{json .Image}}' "$1" 2>&1) || {
+    out=$(docker buildx imagetools inspect "$@" 2>&1) || {
         echo "$out" >&2
         return 1
     }
-    jq -e '. != null and (if has("architecture") then .os == "linux" and .architecture == "amd64" else has("linux/amd64") end)' <<<"$out" >/dev/null
+    echo "$out"
 }
-
-added=$(
-    git diff --name-only --no-renames --diff-filter=AM "$base"...HEAD -- 'kubernetes/*.yaml' | while read -r f; do
-        comm -13 <(git show "$base:$f" 2>/dev/null | refs | sort) <(refs <"$f" | sort)
-    done | sort -u
-)
 
 failed=0
 for ref in $added; do

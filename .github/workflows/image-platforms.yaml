@@ -28,6 +28,9 @@ jobs:
           # The checkout is the PR merged into main; its first parent is main.
           fetch-depth: 2
 
+      - name: Install Flate
+        uses: home-operations/flate/action@da0b09e42e36df3e4b1f5ac5c611df444a7690b4 # v0.8.1
+
       # Every node is amd64, and Flate never pulls an image, so this is the only check that a new
       # tag or digest can run here. Renovate's automerge (bar its ignoreTests rules) and
       # auto-merge.sh wait for it.

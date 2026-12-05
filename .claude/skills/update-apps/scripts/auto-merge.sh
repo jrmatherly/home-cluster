@@ -79,12 +79,14 @@ renovate_pr() {
         and (.headRefName | startswith("renovate/"))' "$1" >/dev/null
 }
 
-# checks_passed <pr json>: every check finished without failing, and Flate ran and passed. Flate has
-# cancel-in-progress, so a cancelled run is a missing check, not a passed one; and "Flate - Success"
-# passes when Flate is skipped, so only the job named Flate counts.
+# checks_passed <pr json>: every check finished without failing, and Flate and Image Platforms ran and
+# passed. Both have cancel-in-progress, so a cancelled run is a missing check, not a passed one;
+# "Flate - Success" passes when Flate is skipped, so only the job named Flate counts; and a PR last
+# checked before Image Platforms existed has no amd64 check at all.
 checks_passed() {
-    jq -e 'all(.statusCheckRollup[]; (.conclusion // .state // "PENDING") | ascii_upcase | IN("SUCCESS", "SKIPPED", "NEUTRAL"))
-        and any(.statusCheckRollup[]; .name == "Flate" and .conclusion == "SUCCESS")' "$1" >/dev/null
+    jq -e '.statusCheckRollup as $checks
+        | all($checks[]; (.conclusion // .state // "PENDING") | ascii_upcase | IN("SUCCESS", "SKIPPED", "NEUTRAL"))
+        and all("Flate", "Image Platforms"; . as $name | any($checks[]; .name == $name and .conclusion == "SUCCESS"))' "$1" >/dev/null
 }
 
 # version_only <diff> <namespace> <app>: every changed file is under the app's own directory in
