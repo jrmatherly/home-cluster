@@ -6,7 +6,7 @@
 ARG FILE=nomic-embed-text-v1.5.Q8_0.gguf
 ARG TAG=q8_0-0188c9b
 
-FROM alpine:3.24 AS fetch
+FROM alpine:3.25 AS fetch
 SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 ARG REPO=nomic-ai/nomic-embed-text-v1.5-GGUF
 ARG REVISION=0188c9bf409793f810680a5a431e7b899c46104c

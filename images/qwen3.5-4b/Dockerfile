@@ -6,7 +6,7 @@
 ARG FILE=Qwen3.5-4B-Q4_K_M.gguf
 ARG TAG=q4_k_m-e87f176
 
-FROM alpine:3.24 AS fetch
+FROM alpine:3.25 AS fetch
 SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 ARG REPO=unsloth/Qwen3.5-4B-GGUF
 ARG REVISION=e87f176479d0855a907a41277aca2f8ee7a09523
