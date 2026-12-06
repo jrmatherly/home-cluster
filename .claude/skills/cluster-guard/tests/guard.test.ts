@@ -240,6 +240,9 @@ test("op commands that print a secret are refused, the rest run", async ($, on) 
       "stdbuf -o L op read op://vault/item/field",
       "sudo -g wheel op read op://vault/item/field",
       "env -C /tmp op read op://vault/item/field",
+      "exec -a x op read op://vault/item/field",
+      "time -o /dev/null op read op://vault/item/field",
+      "sudo -T 5 op read op://vault/item/field",
     ],
     /owner's to run/,
   );
@@ -338,8 +341,12 @@ test("writing a rendered file is refused with the source hint", async ($, on) =>
     "echo $KUBECONFIG",
     "env KUBECONFIG=/x kubectl get pods",
   ]);
-  await denied($, ["cat CLUSTER.TOML", "cat Age.Key", "cat Kubeconfig", "cat talos/TalosConfig"], /secrets file/);
-  await allowed($, ["export KUBECONFIG", "printenv TALOSCONFIG"]);
+  await denied(
+    $,
+    ["cat CLUSTER.TOML", "cat Age.Key", "cat Kubeconfig", "cat talos/TalosConfig", "cat KUBECONFIG"],
+    /secrets file/,
+  );
+  await allowed($, ['echo "${KUBECONFIG}"', "TALOSCONFIG=/x talosctl version"]);
   const source = await $.tool.call({
     tool: "Edit",
     file_path:

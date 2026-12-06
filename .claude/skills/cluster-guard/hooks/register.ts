@@ -6,15 +6,16 @@ const RENDERED = new RegExp(`^(?:${DIRS.join("|")})(?:/|$)`);
 const INPLACE_SHORT = /^-[a-zA-Z]*i/;
 const NODE_OPS =
   /\bjust\b[^|;&]*\btalos(?:\s+|::)(?:apply|drain|stop-node|reboot-node|upgrade-node|apply-node|reset-node|upgrade-k8s|upgrade|reset)\b|\btalosctl\b.*\b(?:upgrade|upgrade-k8s|reset|apply|apply-config|reboot|shutdown)\b|\btopf\s.*\b(?:apply|upgrade|reset)\b|\bkubectl\b.*\bdrain\b/;
-// Names match in any case, as macOS opens CLUSTER.TOML or Kubeconfig as the same file, except
-// all-caps KUBECONFIG and TALOSCONFIG: those are the variables mise sets.
+// Names match in any case, as macOS opens CLUSTER.TOML or KUBECONFIG as the same file. Only a
+// variable use passes: $KUBECONFIG, ${TALOSCONFIG} or KUBECONFIG=..., which mise sets.
 const SECRET_NAMES =
   /\b(?:cluster\.toml|age\.key|deploy\.key|cloudflare-tunnel\.json|flux-webhook-token\.txt|secrets\.yaml)\b/i;
 const SECRET_FILES = {
   test: (s: string) =>
     SECRET_NAMES.test(s) ||
     /\btalos\/rendered(?![\w.-])/.test(s) ||
-    [...s.matchAll(/\b(?:kubeconfig|talosconfig)\b/gi)].some((m) => m[0] !== m[0].toUpperCase()),
+    // \0 is a quoted `{` in Word.pattern, as in "${KUBECONFIG}".
+    /(?<![$\w{\0])(?:kubeconfig|talosconfig)\b(?!=)/i.test(s),
 };
 // just talos render writes full machine configs, keys and tokens included, here.
 const SECRET_DIR = "talos/rendered";
@@ -85,7 +86,9 @@ const WRAPPERS = new Set([
 // A wrapper's flags whose value is the next word; rtk -u is a bare flag, so rtk has none.
 const VALUE_FLAGS: Record<string, string[]> = {
   env: ["-u", "-C", "-P", "--unset", "--chdir"],
-  sudo: ["-u", "-g", "-C", "-h", "-p", "-r", "-t", "-U", "-D", "--user", "--group"],
+  exec: ["-a"],
+  time: ["-o", "-f"],
+  sudo: ["-u", "-g", "-C", "-h", "-p", "-r", "-t", "-T", "-R", "-U", "-D", "--user", "--group"],
   nice: ["-n", "--adjustment"],
   stdbuf: ["-i", "-o", "-e"],
   timeout: ["-s", "-k", "--signal", "--kill-after"],
