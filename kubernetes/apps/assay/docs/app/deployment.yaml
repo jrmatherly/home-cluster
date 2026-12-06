@@ -24,7 +24,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: nginx
-          image: ghcr.io/jrmatherly/assay-docs:0.3.4@sha256:5d87ee0b42bc208308a74a6600c0383929f69dc27415bea63cdd209a1ce88e3e
+          image: ghcr.io/jrmatherly/assay-docs:0.3.5@sha256:2364e043c8928ef4f80120cfd0ebfc1dd34711e40c9be0582b2d5ba97242fdcc
           ports:
             - name: http
               containerPort: 8080
