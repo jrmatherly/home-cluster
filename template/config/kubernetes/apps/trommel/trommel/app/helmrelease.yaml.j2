@@ -22,11 +22,14 @@ spec:
       api:
         annotations:
           reloader.stakater.com/auto: "true"
+        pod:
+          # Above the shutdown drain, which is the fan-out deadline plus 30 s.
+          terminationGracePeriodSeconds: 360
         containers:
           app:
             image:
               repository: ghcr.io/jrmatherly/trommel-api
-              tag: 0.2.0@sha256:cd4bc0b4feae08323664127398273fbfaa154d6cf918ebfa8a51cd64c75bcd26
+              tag: 0.3.0@sha256:47006ebfcb8856288a5605956253c0b267d6a4ddf44aa33c2b458799b7e386c2
             # ENABLE_API_KEY_AUTH, RATE_LIMIT_ENABLED and ENABLE_METRICS stay unset, so the
             # image's defaults (on) apply: a flag that is set but blank stops the boot.
             env:
@@ -44,6 +47,9 @@ spec:
               # Goes into the crawler's User-Agent, so a site operator can reach the
               # maintainer. Never a personal address.
               EVER_JOBS_CRAWL_CONTACT: https://github.com/jrmatherly/Trommel/issues
+              EVER_JOBS_CRAWL_ROBOTS_TXT: respect
+              # Lever's Crawl-delay paces its sources about 180 s under respect.
+              EVER_JOBS_FANOUT_DEADLINE_MS: "300000"
             probes:
               startup:
                 enabled: true
@@ -93,7 +99,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/trommel-mcp
-              tag: 0.2.0@sha256:47541532ade6d3bca56fc6af3811a5bcae05669f20e311bd9e267bd7c85a345b
+              tag: 0.3.0@sha256:b0012fbc6d3a870f3597575347fc29cf97229fa998e24545916883957509fc76
             env:
               MCP_HTTP_TOKEN:
                 valueFrom:
@@ -108,6 +114,8 @@ spec:
                   secretKeyRef:
                     name: trommel-secret
                     key: MCP_API_KEY
+              # Above the API's fan-out deadline, so a tool call never gives up first.
+              EVER_JOBS_MCP_API_TIMEOUT_MS: "330000"
             probes:
               liveness:
                 enabled: true

@@ -15,3 +15,6 @@ spec:
     - backendRefs:
         - name: trommel-mcp
           port: 3002
+      # Above the MCP server's 330 s API timeout.
+      timeouts:
+        request: 360s
