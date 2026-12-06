@@ -78,7 +78,7 @@ def pins() -> list[tuple[str, str, str, str, str, Path]]:
                 found.append((path.parts[-3], "chart", url[1], tag[1], "", rel))
         elif path.name == "helmrelease.yaml.j2":
             for repo, tag, digest in re.findall(
-                rf'repository: (\S+)\n\s+tag: "?([^\s@"]+){DIGEST}', text
+                rf'repository: (\S+)\n(?:\s*#.*\n)*\s+tag: "?([^\s@"]+){DIGEST}', text
             ):
                 found.append((path.parts[-3], "image", repo, tag, digest, rel))
             # A chart from a classic HelmRepository (csi-driver-nfs, rustfs) is pinned in the
@@ -279,6 +279,9 @@ def bump(current: str, latest: str) -> str:
 
 
 def main() -> int:
+    if any(a.startswith("-") for a in sys.argv[1:]):
+        print(__doc__)
+        return 0
     wanted = set(sys.argv[1:])
     rows = [("APP", "KIND", "CURRENT", "LATEST", "BUMP", "FILE")]
     failed = False

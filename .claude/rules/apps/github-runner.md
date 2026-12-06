@@ -3,6 +3,7 @@ paths:
     - "template/config/kubernetes/apps/actions-runner/**"
     - "kubernetes/apps/actions-runner/**"
     - ".github/workflows/update-apps.yaml"
+    - "template/config/kubernetes/apps/network/runner-logs-rbac.yaml.j2"
 ---
 
 # Actions runner (`[github_runner]`)

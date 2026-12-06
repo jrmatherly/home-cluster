@@ -175,6 +175,16 @@ assert "pegaprox comment opens with the marker" "grep -q -- '--body <!-- update-
 assert "pegaprox is reported as commented" "grep -q '^#92 pegaprox 1.4.0 -> 1.4.1: commented' '$FIX/out'"
 assert "pegaprox exits 0" "[[ $status == 0 ]]"
 
+case_start second-pr-same-app
+pr_fixture 69 kener 4.1.8 4.1.9 "$oid_a" OPEN
+pr_fixture 70 kener 4.1.9 4.1.10 "$oid_a" OPEN
+touch "$FIX/on-main-$oid_a"
+echo "[$(verdict 69 kener 4.1.8 4.1.9 "$oid_a" safe),$(verdict 70 kener 4.1.9 4.1.10 "$oid_a" safe)]" >"$FIX/verdicts.json"
+status=$(run "$FIX/verdicts.json")
+assert "the first safe PR for an app merges" "logged 'gh pr merge 69 '"
+assert "the second safe PR for the same app is not merged" "! logged 'gh pr merge 70 '"
+assert "the second PR is told the next run takes it, not that the app lacks a check" "logged 'gh pr comment 70' && grep -q 'next run takes this one' '$LOG' && ! grep -q 'no scripted check' '$LOG'"
+
 case_start non-tag-diff
 pr_fixture 69 kener 4.1.8 4.1.9 "$oid_a" OPEN
 touch "$FIX/on-main-$oid_a"

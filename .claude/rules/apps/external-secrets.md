@@ -2,7 +2,7 @@
 paths:
     - "template/config/kubernetes/apps/external-secrets/**"
     - "kubernetes/apps/external-secrets/**"
-    - "template/config/**/externalsecret.yaml.j2"
+    - "template/config/**/*externalsecret.yaml.j2"
     - "template/config/bootstrap/onepassword.yaml.j2"
     - "template/scripts/secret_map.py"
     - "template/scripts/secrets_check.py"
@@ -24,7 +24,7 @@ Every deployment secret lives in one 1Password vault, and External Secrets Opera
 ## Items and fields
 
 - `template/scripts/secret_map.py` is the list of record: one item per `cluster.toml` section, titled with hyphens (`postgres-backup`, `cilium-hubble`), each field labelled with the former field name in upper case. An item is titled after its section, not the app: `unifi` for `unifi-dns`, `cilium-hubble` for Hubble, and one `career-ops` item for three Secrets. Read `secret_map.ENTRIES` for the item and field before writing an ExternalSecret.
-- Four items have no section of their own: `cloudflare-tunnel` (`ACCOUNT_TAG`, `TUNNEL_SECRET`), `flux` (`WEBHOOK_TOKEN`), `cluster` (`SECRET_DOMAIN`, a copy of `domain.name`) and `ai-workspace-env` (one field per name in `ai_workspace.env_keys`). `kener` stores its mail settings as `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER` and `SMTP_PASS`.
+- Four items have no section of their own: `cloudflare-tunnel` (`ACCOUNT_TAG`, `TUNNEL_SECRET`), `flux` (`WEBHOOK_TOKEN`), `cluster` (`SECRET_DOMAIN`, a copy of `domain.name`) and `ai-workspace-env` (one field per name in `ai_workspace.env_keys`). `kener` stores its mail settings as `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM`.
 - A flag or a non-secret field turns a section on (`<section>.enabled`, `observability.discord`, `ai_workspace.browsing`, `career_ops.claude_credential`, `cliproxyapi.ohmycpa`, `ai_kb.rustfs`, an `oidc_client_id`). Each entry's `requires` names the flag that makes its field required.
 - Items are made by hand in 1Password. The seeding script and its recipe are gone, with the secrets they read from `cluster.toml`.
 - `just template secrets-check` (`secrets_check.py`) reads the vault with `op` and prints item and field names only. It holds the rules the validator applied while the secrets were in `cluster.toml`: a required field that is missing, a format (`pattern`), and values that must differ (the three backup key pairs and buckets, each RustFS consumer's access key, and an AI Workspace admin not admitted by `ALLOWED_EMAILS`). It also reports a label with a space and a duplicate label, because either fails ESO's read of the whole item. The validator no longer checks any of this, so a render passes with a bad vault.
@@ -39,7 +39,7 @@ Every deployment secret lives in one 1Password vault, and External Secrets Opera
 - A whole document can be one `target.template` key: three Helm values documents and the CLIProxyAPI config are built that way. The config adds career-ops' and Assay's client keys under a Go `if ne`, so it stays out when it equals the shared key.
 - The tunnel token is built with `printf` in the key order `a`, `t`, `s`, the order the old encoder wrote, because `toJson` sorts keys and would change the bytes. cloudflared did not restart at its cutover.
 - An ExternalSecret with no data is invalid, so one built from an optional list sits in a guard: `ai-workspace-env` and its `envFrom` entry render only when `ai_workspace.env_keys` names a variable.
-- The two shared components each hold one ExternalSecret: `postgres-backup` in `components/postgres` (nine namespaces) and `redis-auth` in `components/redis` (four).
+- The two shared components each hold one ExternalSecret: `postgres-backup` in `components/postgres` and `redis-auth` in `components/redis`, one per namespace that includes the component.
 - `cluster-secrets`, which provides `${SECRET_DOMAIN}`, comes from one `ClusterExternalSecret` in `external-secrets/onepassword-connect` (`creationPolicy: Orphan`, so deleting it never deletes a copy). It writes a copy into every namespace except `cilium-secrets`, `external-secrets`, `kube-node-lease` and `kube-public`. `bootstrap/onepassword.yaml` seeds the `flux-system` copy for a cold start. `components/sops` is gone.
 - `media-shared` has `wait: true`, so it reports Ready only once both of its ExternalSecrets are, and the media apps' Kustomizations wait on it while the vault is unreachable.
 

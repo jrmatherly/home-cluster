@@ -27,6 +27,9 @@ test("node maintenance is refused inside the UniFi window", async ($, on) => {
       "talosctl -n 192.0.2.22 reboot",
       "topf upgrade",
       "kubectl drain k8s-cp-2 --ignore-daemonsets",
+      "topf --nodes-filter k8s-cp-1 upgrade",
+      "just talos topf --nodes-filter k8s-cp-1 apply",
+      "talosctl -n 192.0.2.22 apply -f c.yaml",
     ],
     /02:45 to 03:30/,
   );
@@ -37,6 +40,7 @@ test("in the window only a lone git commit may name node maintenance", async ($,
     'git commit -m "docs: when to kubectl drain a node"',
     'rtk git commit -m "docs: when to kubectl drain a node"',
     "kubectl get nodes",
+    "rg -n apply talos/topf.yaml.j2",
   ]);
   await denied(
     $,
@@ -223,6 +227,19 @@ test("op commands that print a secret are refused, the rest run", async ($, on) 
       "op --account work read op://vault/item/field",
       "bash -c 'op read op://vault/item/field'",
       "echo $(op read op://vault/item/field)",
+      "env op read op://vault/item/field",
+      "env -u X A=1 op read op://vault/item/field",
+      "command op read op://vault/item/field",
+      "exec op read op://vault/item/field",
+      "nohup op read op://vault/item/field",
+      "sudo -u me op read op://vault/item/field",
+      "timeout 5 op read op://vault/item/field",
+      "nice -n 5 op read op://vault/item/field",
+      "timeout -k 5 10 op read op://vault/item/field",
+      "timeout --signal KILL 5 op read op://vault/item/field",
+      "stdbuf -o L op read op://vault/item/field",
+      "sudo -g wheel op read op://vault/item/field",
+      "env -C /tmp op read op://vault/item/field",
     ],
     /owner's to run/,
   );
@@ -297,6 +314,32 @@ test("writing a rendered file is refused with the source hint", async ($, on) =>
     content: "x",
   });
   expect(String(worktree.deny)).toMatch(/template\/config/);
+  for (const file_path of [
+    "kubernetes/x.yaml",
+    "./talos/x.yaml",
+    "/work//kubernetes/x.yaml",
+    "/work/./kubernetes/x.yaml",
+    "/work/docs/../kubernetes/x.yaml",
+  ]) {
+    const dotted = await $.tool.call({ tool: "Write", file_path, content: "x" });
+    expect(String(dotted.deny)).toMatch(/template\/config/);
+  }
+  await denied(
+    $,
+    [
+      "cp --target-directory kubernetes a",
+      "yq -iP .a=1 kubernetes/x.yaml",
+      "yq -Pi .a=1 kubernetes/x.yaml",
+    ],
+    /template\/config/,
+  );
+  await allowed($, [
+    "yq -P .a kubernetes/x.yaml",
+    "echo $KUBECONFIG",
+    "env KUBECONFIG=/x kubectl get pods",
+  ]);
+  await denied($, ["cat CLUSTER.TOML", "cat Age.Key", "cat Kubeconfig", "cat talos/TalosConfig"], /secrets file/);
+  await allowed($, ["export KUBECONFIG", "printenv TALOSCONFIG"]);
   const source = await $.tool.call({
     tool: "Edit",
     file_path:

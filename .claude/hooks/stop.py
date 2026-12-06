@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -44,7 +45,8 @@ PASS_STAMP = STAMP_DIR / "pass"
 FAIL_STAMP = STAMP_DIR / "fail"
 RENDERED = ["bootstrap", "kubernetes", "talos"]
 NETWORK_ERROR = re.compile(
-    r"no such host|dial tcp|connection refused|i/o timeout|could not (fetch|download)|TLS handshake",
+    r"no such host|dial tcp|connection refused|i/o timeout|could not (fetch|download)|TLS handshake"
+    r"|failed downloading schema|failed to download|tunnel error",
     re.IGNORECASE,
 )
 
@@ -53,8 +55,13 @@ def run(cmd: list[str], cwd: Path, env: dict[str, str]) -> subprocess.CompletedP
     return subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, check=False)
 
 
+# oxfmt's timing line differs per fixture and would split one failure into one per fixture.
+NOISE = re.compile(r"^(Finished in |Checking formatting)")
+
+
 def tail(result: subprocess.CompletedProcess, lines: int = 20) -> str:
-    return "\n".join((result.stdout + result.stderr).strip().splitlines()[-lines:])
+    kept = [x for x in (result.stdout + result.stderr).strip().splitlines() if not NOISE.match(x)]
+    return "\n".join(kept[-lines:])
 
 
 def git(*args: str) -> str:
@@ -118,7 +125,10 @@ def check(scratch: Path, env: dict[str, str]) -> tuple[list[str], bool]:
         scratch,
         env,
     )
-    if r.returncode:
+    # Only when pytest never ran: a test's own output may mention a network error.
+    if r.returncode and NETWORK_ERROR.search(r.stdout + r.stderr) and " passed" not in r.stdout:
+        complete = False
+    elif r.returncode:
         failures[("pytest template/scripts", tail(r))] = []
     # The whole repo, not only the rendered trees: TOML fixtures and other tracked
     # files drifted for months while only rendered output was checked.
@@ -132,6 +142,9 @@ def check(scratch: Path, env: dict[str, str]) -> tuple[list[str], bool]:
         shutil.copy2(fixture, scratch / "cluster.toml")
 
         r = run(["uv", "run", "--quiet", "--locked", "--no-dev", "makejinja"], scratch, env)
+        if r.returncode and NETWORK_ERROR.search(r.stdout + r.stderr):
+            complete = False
+            break
         if r.returncode:
             failures.setdefault(("render", tail(r, 5)), []).append(fixture.name)
             continue
@@ -166,6 +179,8 @@ def check(scratch: Path, env: dict[str, str]) -> tuple[list[str], bool]:
 
 
 def main() -> int:
+    # A hook timeout sends SIGTERM; as SystemExit it still runs the finally that removes the scratch copy.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     payload = json.load(sys.stdin)
     if not (ROOT / "template").is_dir():
         return 0

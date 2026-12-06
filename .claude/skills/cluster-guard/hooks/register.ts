@@ -5,9 +5,17 @@ const RENDERED = new RegExp(`^(?:${DIRS.join("|")})(?:/|$)`);
 // A combined short-flag group that carries `i`: sed -i, sed -Ei, sed -i.bak, perl -pi.
 const INPLACE_SHORT = /^-[a-zA-Z]*i/;
 const NODE_OPS =
-  /\bjust\b[^|;&]*\btalos(?:\s+|::)(?:apply|drain|stop-node|reboot-node|upgrade-node|apply-node|reset-node|upgrade-k8s|upgrade|reset)\b|\btalosctl\b.*\b(?:upgrade|upgrade-k8s|reset|apply-config|reboot|shutdown)\b|\btopf\s+(?:apply|upgrade|reset)\b|\bkubectl\b.*\bdrain\b/;
-const SECRET_FILES =
-  /\b(?:cluster\.toml|age\.key|deploy\.key|cloudflare-tunnel\.json|flux-webhook-token\.txt|kubeconfig|talosconfig|secrets\.yaml)\b|\btalos\/rendered(?![\w.-])/;
+  /\bjust\b[^|;&]*\btalos(?:\s+|::)(?:apply|drain|stop-node|reboot-node|upgrade-node|apply-node|reset-node|upgrade-k8s|upgrade|reset)\b|\btalosctl\b.*\b(?:upgrade|upgrade-k8s|reset|apply|apply-config|reboot|shutdown)\b|\btopf\s.*\b(?:apply|upgrade|reset)\b|\bkubectl\b.*\bdrain\b/;
+// Names match in any case, as macOS opens CLUSTER.TOML or Kubeconfig as the same file, except
+// all-caps KUBECONFIG and TALOSCONFIG: those are the variables mise sets.
+const SECRET_NAMES =
+  /\b(?:cluster\.toml|age\.key|deploy\.key|cloudflare-tunnel\.json|flux-webhook-token\.txt|secrets\.yaml)\b/i;
+const SECRET_FILES = {
+  test: (s: string) =>
+    SECRET_NAMES.test(s) ||
+    /\btalos\/rendered(?![\w.-])/.test(s) ||
+    [...s.matchAll(/\b(?:kubeconfig|talosconfig)\b/gi)].some((m) => m[0] !== m[0].toUpperCase()),
+};
 // just talos render writes full machine configs, keys and tokens included, here.
 const SECRET_DIR = "talos/rendered";
 // What a glob in the repo root or talos/ could expand to.
@@ -61,13 +69,43 @@ function inWindow(ms: number): boolean {
 
 const basename = (word: string) => word.replace(/^.*\//, "");
 
-// The command word and its arguments, past any VAR=value prefix and an `rtk` or `rtk bypass`
-// wrapper, which runs the command after it.
+// Each runs the command after its own flags (and env's VAR=value words).
+const WRAPPERS = new Set([
+  "rtk",
+  "env",
+  "command",
+  "exec",
+  "nohup",
+  "time",
+  "sudo",
+  "nice",
+  "stdbuf",
+  "timeout",
+]);
+// A wrapper's flags whose value is the next word; rtk -u is a bare flag, so rtk has none.
+const VALUE_FLAGS: Record<string, string[]> = {
+  env: ["-u", "-C", "-P", "--unset", "--chdir"],
+  sudo: ["-u", "-g", "-C", "-h", "-p", "-r", "-t", "-U", "-D", "--user", "--group"],
+  nice: ["-n", "--adjustment"],
+  stdbuf: ["-i", "-o", "-e"],
+  timeout: ["-s", "-k", "--signal", "--kill-after"],
+};
+
+// The command word and its arguments, past any VAR=value prefix and wrappers such as
+// `rtk bypass` or `env -u X`.
 function command(ws: Word[]): { base: string; args: Word[] } {
   let start = ws.findIndex((w) => !ASSIGNMENT.test(w.text));
-  if (start >= 0 && basename(ws[start].text) === "rtk") {
+  while (start >= 0 && ws[start] && WRAPPERS.has(basename(ws[start].text))) {
+    const name = basename(ws[start].text);
+    const valueFlags = VALUE_FLAGS[name] ?? [];
+    const takesDuration = name === "timeout";
     start++;
-    while (ws[start]?.text === "bypass" || ws[start]?.text.startsWith("-")) start++;
+    for (let t = ws[start]?.text; t !== undefined; t = ws[start]?.text) {
+      if (valueFlags.includes(t)) start += 2;
+      else if (t === "bypass" || t.startsWith("-") || ASSIGNMENT.test(t)) start++;
+      else break;
+    }
+    if (takesDuration) start++;
   }
   return start < 0 || !ws[start]
     ? { base: "", args: [] }
@@ -200,8 +238,10 @@ function writtenWords(ws: Word[]): string[] {
   const targetDir = () => {
     const short = args.findIndex((w) => /^-[a-zA-Z]*t$/.test(w.text));
     const long = args.find((w) => w.text.startsWith("--target-directory="));
+    const spaced = args.findIndex((w) => w.text === "--target-directory");
     return [
       ...(short >= 0 && args[short + 1] ? [args[short + 1].text] : []),
+      ...(spaced >= 0 && args[spaced + 1] ? [args[spaced + 1].text] : []),
       ...(long ? [long.text.slice("--target-directory=".length)] : []),
     ];
   };
@@ -228,7 +268,7 @@ function writtenWords(ws: Word[]): string[] {
       if (has(INPLACE_SHORT) || has(/^--in-place/)) out.push(...operands);
       break;
     case "yq":
-      if (has(/^(?:-i|--inplace)$/)) out.push(...operands);
+      if (has(INPLACE_SHORT) || has(/^--inplace$/)) out.push(...operands);
       break;
     case "sops":
       if (has(/^(?:-i|--in-place)$/)) out.push(...operands);
@@ -387,9 +427,18 @@ function printsOpSecret(ws: Word[]): boolean {
 export const register: Register = (on) => {
   on("tool.call", { tool: ["Edit", "Write"] }, async ($, e, next) => {
     const cwd = await $.session.cwd();
-    const rel = e.file_path.startsWith(`${cwd}/`)
-      ? e.file_path.slice(cwd.length + 1)
-      : e.file_path.replace(/^.*\/home-cluster\//, "");
+    // Resolve `//`, `.` and `..` so they cannot step around the prefix check.
+    const parts = e.file_path
+      .split("/")
+      .reduce(
+        (a: string[], s: string) => (s === ".." ? a.slice(0, -1) : s && s !== "." ? [...a, s] : a),
+        [],
+      )
+      .join("/");
+    const file = e.file_path.startsWith("/") ? `/${parts}` : parts;
+    const rel = file.startsWith(`${cwd}/`)
+      ? file.slice(cwd.length + 1)
+      : file.replace(/^.*\/home-cluster\//, "");
     if (RENDERED.test(rel)) {
       return {
         deny: `${rel} is rendered by just configure; edit the .j2 source under template/config/ instead`,

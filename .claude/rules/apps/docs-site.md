@@ -2,6 +2,7 @@
 paths:
     - "docs/*"
     - "docs/src/**"
+    - "docs/public/**"
     - ".github/workflows/docs-image.yaml"
     - "template/config/kubernetes/apps/docs/**"
     - "kubernetes/apps/docs/**"

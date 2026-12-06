@@ -15,7 +15,7 @@ releases=(kube-system/cilium kube-system/coredns kube-system/spegel cert-manager
     external-secrets/external-secrets external-secrets/onepassword-connect
     flux-system/flux-operator flux-system/flux-instance)
 mode=${1:-}
-tmp=$(mktemp -d)
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/bootstrap-drift.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
 for release in "${releases[@]}"; do

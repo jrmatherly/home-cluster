@@ -112,7 +112,11 @@ flate_passes() {
     # does. It runs before the PR diff lands, so no PR can change the script that runs here.
     local supply_ok=true
     bash "$tree/.github/flate/supply.sh" >"$tmp/supply-$1.yaml" 2>/dev/null || supply_ok=false
-    git -C "$tree" apply "$tmp/pr-$1.diff"
+    # Called under `!`, so set -e is off here: a diff that does not apply must fail on its own.
+    git -C "$tree" apply "$tmp/pr-$1.diff" || {
+        git worktree remove --force "$tree" >/dev/null 2>&1 || true
+        return 1
+    }
     out=$($supply_ok && flate test all -p "$tree/kubernetes/flux/cluster" -n "$2" --no-progress \
         --cache-dir "${FLATE_CACHE_DIR:-$tmp/flate-cache}" --supply "$tmp/supply-$1.yaml" 2>&1 || true)
     git worktree remove --force "$tree" >/dev/null 2>&1 || true
@@ -262,6 +266,8 @@ while IFS= read -r v; do
     verdict=$(jq -r .verdict <<<"$v")
     if [[ "$verdict" == safe ]] && never_automerged "$(jq -r .app <<<"$v")"; then
         text="safe by research, but apps.md marks $(jq -r .app <<<"$v") never automerged, so merged by hand only"
+    elif [[ "$verdict" == safe ]] && jq -e --arg a "$(jq -r .app <<<"$v")" '.apps[$a]' <<<"$checks" >/dev/null; then
+        text="safe by research; a run merges one PR per app, so the next run takes this one"
     elif [[ "$verdict" == safe ]]; then
         text="safe by research, but $(jq -r .app <<<"$v") has no scripted check in references/auto-checks.yaml, so merged by hand only"
     else

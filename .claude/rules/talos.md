@@ -2,6 +2,8 @@
 paths:
     - "template/config/talos/**"
     - "talos/**"
+    - "template/config/bootstrap/mod.just"
+    - "bootstrap/mod.just"
 ---
 
 # Editing Talos config

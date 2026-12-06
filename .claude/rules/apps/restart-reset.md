@@ -2,6 +2,7 @@
 paths:
     - "template/config/kubernetes/apps/kube-system/restart-reset/**"
     - "kubernetes/apps/kube-system/restart-reset/**"
+    - ".github/template-tests/e2e/restart-reset-select.test.sh"
 ---
 
 # restart-reset
