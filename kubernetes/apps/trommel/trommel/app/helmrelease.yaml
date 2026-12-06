@@ -92,7 +92,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/trommel-mcp
-              tag: 0.2.0@sha256:47541532ade6d3bca56fc6af3811a5bcae05669f20e311bd9e267bd7c85a345b
+              tag: 0.3.0@sha256:b0012fbc6d3a870f3597575347fc29cf97229fa998e24545916883957509fc76
             env:
               MCP_HTTP_TOKEN:
                 valueFrom:
