@@ -159,6 +159,9 @@ function parse(cmd: string): Word[][] {
     if (heredocArg && !heredocArg[2].split("\n").some((l) => l.trim() === heredocArg[1])) {
       add(heredocArg[2], false);
       i += heredocArg[0].length;
+    } else if (c === "$" && (cmd[i + 1] === "'" || cmd[i + 1] === '"')) {
+      // $'...' and $"..." are quoting, not expansion: drop the `$` and read the quotes.
+      i++;
     } else if (c === "'") {
       const end = cmd.indexOf("'", i + 1);
       add(cmd.slice(i + 1, end < 0 ? cmd.length : end), false);

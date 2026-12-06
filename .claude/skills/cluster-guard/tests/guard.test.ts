@@ -343,7 +343,16 @@ test("writing a rendered file is refused with the source hint", async ($, on) =>
   ]);
   await denied(
     $,
-    ["cat CLUSTER.TOML", "cat Age.Key", "cat Kubeconfig", "cat talos/TalosConfig", "cat KUBECONFIG"],
+    [
+      "cat CLUSTER.TOML",
+      "cat Age.Key",
+      "cat Kubeconfig",
+      "cat talos/TalosConfig",
+      "cat KUBECONFIG",
+      "cat $'kubeconfig'",
+      'cat talos/$"talosconfig"',
+      "cat cluster$'.toml'",
+    ],
     /secrets file/,
   );
   await allowed($, ['echo "${KUBECONFIG}"', "TALOSCONFIG=/x talosctl version"]);
