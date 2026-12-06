@@ -79,7 +79,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --quiet --script \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop.py\"",
+            "command": "uv run --quiet --script \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop.py\"; rc=$?; case $rc in 0|2) exit $rc ;; esac; echo \"{\\\"systemMessage\\\":\\\"Template check hook did not run (exit $rc); run mise trust in this checkout\\\"}\"",
             "timeout": 180,
             "statusMessage": "Checking templates against the test fixtures"
           }
