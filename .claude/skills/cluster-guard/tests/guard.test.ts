@@ -30,6 +30,11 @@ test("node maintenance is refused inside the UniFi window", async ($, on) => {
       "topf --nodes-filter k8s-cp-1 upgrade",
       "just talos topf --nodes-filter k8s-cp-1 apply",
       "talosctl -n 192.0.2.22 apply -f c.yaml",
+      "just kube switchover kener-db kener",
+      "just kube::switchover kener-db kener kener-db-2",
+      "kubectl cnpg promote kener-db kener-db-2 -n kener",
+      "kubectl -n kener cnpg promote kener-db kener-db-2",
+      "kubectl-cnpg promote kener-db kener-db-2 -n kener",
     ],
     /02:45 to 03:30/,
   );
@@ -41,6 +46,8 @@ test("in the window only a lone git commit may name node maintenance", async ($,
     'rtk git commit -m "docs: when to kubectl drain a node"',
     "kubectl get nodes",
     "rg -n apply talos/topf.yaml.j2",
+    "just kube primaries",
+    "kubectl cnpg status kener-db -n kener",
   ]);
   await denied(
     $,
@@ -91,7 +98,12 @@ test("in the window only a lone git commit may name node maintenance", async ($,
 });
 test("node maintenance runs outside the window", async ($, on) => {
   world(on);
-  await allowed($, ["just talos drain k8s-cp-2", "talosctl -n 192.0.2.22 reboot"]);
+  await allowed($, [
+    "just talos drain k8s-cp-2",
+    "talosctl -n 192.0.2.22 reboot",
+    "just kube switchover kener-db kener",
+    "kubectl cnpg promote kener-db kener-db-2 -n kener",
+  ]);
 });
 for (const [h, m, open] of [
   [2, 44, true],

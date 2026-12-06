@@ -5,7 +5,7 @@ const RENDERED = new RegExp(`^(?:${DIRS.join("|")})(?:/|$)`);
 // A combined short-flag group that carries `i`: sed -i, sed -Ei, sed -i.bak, perl -pi.
 const INPLACE_SHORT = /^-[a-zA-Z]*i/;
 const NODE_OPS =
-  /\bjust\b[^|;&]*\btalos(?:\s+|::)(?:apply|drain|stop-node|reboot-node|upgrade-node|apply-node|reset-node|upgrade-k8s|upgrade|reset)\b|\btalosctl\b.*\b(?:upgrade|upgrade-k8s|reset|apply|apply-config|reboot|shutdown)\b|\btopf\s.*\b(?:apply|upgrade|reset)\b|\bkubectl\b.*\bdrain\b/;
+  /\bjust\b[^|;&]*\btalos(?:\s+|::)(?:apply|drain|stop-node|reboot-node|upgrade-node|apply-node|reset-node|upgrade-k8s|upgrade|reset)\b|\btalosctl\b.*\b(?:upgrade|upgrade-k8s|reset|apply|apply-config|reboot|shutdown)\b|\btopf\s.*\b(?:apply|upgrade|reset)\b|\bkubectl\b.*\bdrain\b|\bjust\b[^|;&]*\bkube(?:\s+|::)switchover\b|\bkubectl(?:\s.*\b|-)cnpg\b.*\bpromote\b/;
 // Names match in any case, as macOS opens CLUSTER.TOML or KUBECONFIG as the same file. Only a
 // variable use passes: $KUBECONFIG, ${TALOSCONFIG} or KUBECONFIG=..., which mise sets.
 const SECRET_NAMES =
