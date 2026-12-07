@@ -29,5 +29,8 @@
     "pagefind": "^1.5.2",
     "tailwindcss": "^4.1.4",
     "typescript": "6.0.3"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2"
   }
 }
