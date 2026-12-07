@@ -46,6 +46,9 @@ CLAUDE.local.md
 docs/superpowers/
 .claude/skills/cluster-guard/.claude-plugin/types/
 
+# OpenCode
+.opencode/
+
 # Code index
 .codegraph/
 

@@ -5,6 +5,7 @@ dist
 .nimbus
 superpowers
 .claude
+.opencode
 AGENT.md
 CLAUDE.md
 .git
