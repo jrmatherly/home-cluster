@@ -77,10 +77,10 @@ spec:
               Postgres replica {{ $labels.pod }} of {{ $labels.cnpg_io_cluster }} in
               {{ $labels.namespace }} has lagged by over 300 seconds for 15 minutes.
         # Reads instance count; an instance that is up but not streaming is the lag rule's case.
-        # ai-kb-db is one instance by design.
+        # ai-kb-db and open-cowork-db are one instance by design.
         - alert: PostgresClusterDegraded
           expr: |
-            count by (namespace, cnpg_io_cluster) (cnpg_collector_up{cnpg_io_cluster!="ai-kb-db"} == 1) < 2
+            count by (namespace, cnpg_io_cluster) (cnpg_collector_up{cnpg_io_cluster!~"ai-kb-db|open-cowork-db"} == 1) < 2
           for: 15m
           labels:
             severity: warning

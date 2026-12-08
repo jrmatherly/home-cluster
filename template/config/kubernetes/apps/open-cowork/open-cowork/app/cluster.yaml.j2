@@ -1,0 +1,32 @@
+#% if open_cowork_enabled %#
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: open-cowork-db
+spec:
+  # One instance at launch: its primary disruption budget blocks a plain
+  # `kubectl drain`; `just talos drain` opens nodeMaintenanceWindow for
+  # one-instance clusters, and the app is down until the node returns.
+  instances: 1
+  # Not measured yet (spec §14). Resize from the 7-day peak working set.
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ImageCatalog
+    name: postgresql
+    major: 18
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: postgres-backup
+  storage:
+    storageClass: local-path
+    size: 2Gi
+#% endif %#
