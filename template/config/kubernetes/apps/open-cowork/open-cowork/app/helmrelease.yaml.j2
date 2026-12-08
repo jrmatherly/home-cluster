@@ -61,8 +61,8 @@ spec:
               ADMIN_URL: https://cowork-admin.${SECRET_DOMAIN}
               POCKET_ID_ISSUER: https://auth.${SECRET_DOMAIN}
               POCKET_ID_CLIENT_ID: "#{ open_cowork.oidc_client_id }#"
-              POCKET_ID_USERS_GROUP: cowork-users
-              POCKET_ID_ADMINS_GROUP: cowork-admins
+              POCKET_ID_USERS_GROUP: cowork_users
+              POCKET_ID_ADMINS_GROUP: cowork_admins
               CLIENT_IP_HEADER: x-forwarded-for
               # Envoy Gateway v1.10.0 appends its TCP peer to XFF on both gateways;
               # cloudflared and Envoy are pods, so the rightmost hop outside the pod

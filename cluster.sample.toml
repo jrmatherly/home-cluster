@@ -1323,8 +1323,8 @@ schematic_id = ""
 #    [pocket_id] with public = true, because desktop and CLI sign-in come from
 #    the internet, and [postgres.backup], where its database is backed up.
 #
-#    In Pocket ID, create the groups cowork-users and cowork-admins, and an
-#    OIDC client restricted to cowork-users with two callback URLs:
+#    In Pocket ID, create the groups cowork_users and cowork_admins, and an
+#    OIDC client restricted to cowork_users with two callback URLs:
 #    https://cowork.<domain.name>/api/auth/callback/pocket-id and
 #    https://cowork-admin.<domain.name>/api/auth/callback/pocket-id.
 #

@@ -34,15 +34,15 @@ Envoy answers the admin paths on the public host itself, before the request reac
 
 All in the admin UI at `https://auth.${SECRET_DOMAIN}`. The general recipe is on the [Pocket ID](/apps/pocket-id/) page.
 
-1. Create the groups `cowork-users` and `cowork-admins`. An admin joins both, because the client admits only `cowork-users`.
+1. Create the groups `cowork_users` and `cowork_admins`. An admin joins both, because the client admits only `cowork_users`.
 2. Create the OIDC client `open-cowork`:
     - Confidential, not public, with PKCE required.
     - Two callback URLs, one per sign-in instance. Without the second, admin sign-in fails:
         - `https://cowork.${SECRET_DOMAIN}/api/auth/callback/pocket-id`
         - `https://cowork-admin.${SECRET_DOMAIN}/api/auth/callback/pocket-id`
-    - Allowed user groups: `cowork-users` only. Pocket ID then stops non-members on its own page.
+    - Allowed user groups: `cowork_users` only. Pocket ID then stops non-members on its own page.
     - Copy the client ID and the secret. The secret goes only into the vault item.
-3. Create the user `portal-bot` with admin rights, in no `cowork-*` group. An API key needs a session: make a one-time access link for `portal-bot`, sign in with it, create an API key named `open-cowork` with a one-year expiry, and sign out.
+3. Create the user `portal-bot` with admin rights, in no `cowork_*` group. An API key needs a session: make a one-time access link for `portal-bot`, sign in with it, create an API key named `open-cowork` with a one-year expiry, and sign out.
     - The key carries all of the user's admin rights, so it is as sensitive as an admin session.
     - Pocket ID sends no expiry mail here. Record the expiry date in the rule file and set a reminder 30 days before it. A lapsed key shows as failed `identity.sync` audit rows; nothing is revoked.
     - To rotate: create a new key as `portal-bot`, put it in the vault, let the pod restart, check one successful sync, then delete the old key.
