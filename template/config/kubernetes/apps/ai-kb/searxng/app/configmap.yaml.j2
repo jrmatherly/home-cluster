@@ -12,6 +12,10 @@ data:
     general:
       instance_name: "AI KB search"
       enable_metrics: false
+      # Sent in the User-Agent to Wikimedia and OpenStreetMap, whose policies
+      # require contact details; without it wikipedia, wikidata and
+      # openstreetmap refuse to load (searxng/searxng#6870). Never a personal address.
+      contact_url: "https://github.com/jrmatherly/home-cluster/issues"
     server:
       image_proxy: false
     search:
