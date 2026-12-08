@@ -1,0 +1,150 @@
+#% if open_cowork_enabled %#
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: open-cowork
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: open-cowork
+  interval: 1h
+  # A first install waits for open-cowork-db to bootstrap, then up to 150 s of
+  # startup while migrations run, longer than helm-controller's default 5m.
+  timeout: 10m
+  values:
+    controllers:
+      open-cowork:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        # Migrations run at boot in one process, under an advisory lock.
+        strategy: Recreate
+        serviceAccount:
+          identifier: open-cowork
+        initContainers:
+          wait-for-database:
+            image:
+              repository: docker.io/library/busybox
+              tag: "1.38"
+            command: ["sh", "-c", "until nc -z -w 2 open-cowork-db-rw 5432; do sleep 2; done"]
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 5m
+                memory: 16Mi
+              limits:
+                memory: 32Mi
+        containers:
+          app:
+            image:
+              repository: ghcr.io/jrmatherly/open-cowork
+              tag: 0.1.0@sha256:5115ee057eddc3aeecc2b3273c6c607aed9b6d64511b86ff25cc81acd395c22b
+            # No NODE_OPTIONS: the image's CMD passes --max-old-space-size=192,
+            # which beats it, so changing the heap cap needs an image change.
+            env:
+              # CloudNativePG's uri is percent-encoded, and its host is a name on
+              # the server certificate.
+              DB_URI:
+                valueFrom:
+                  secretKeyRef:
+                    name: open-cowork-db-app
+                    key: uri
+              DATABASE_URL:
+                value: $(DB_URI)?sslmode=verify-full
+                dependsOn: [DB_URI]
+              NODE_EXTRA_CA_CERTS: /etc/cnpg/ca.crt
+              PORT: "8080"
+              PUBLIC_URL: https://cowork.${SECRET_DOMAIN}
+              ADMIN_URL: https://cowork-admin.${SECRET_DOMAIN}
+              POCKET_ID_ISSUER: https://auth.${SECRET_DOMAIN}
+              POCKET_ID_CLIENT_ID: "#{ open_cowork.oidc_client_id }#"
+              POCKET_ID_USERS_GROUP: cowork-users
+              POCKET_ID_ADMINS_GROUP: cowork-admins
+              CLIENT_IP_HEADER: x-forwarded-for
+              # Envoy Gateway v1.10.0 appends its TCP peer to XFF on both gateways;
+              # cloudflared and Envoy are pods, so the rightmost hop outside the pod
+              # CIDR is the client (envoy.yaml.j2's ClientTrafficPolicy trusts the
+              # same CIDR). Limits: a pod calling through the gateway can choose its
+              # own address; under loadbalancer_mode = "snat" LAN clients share a node
+              # address; Better Auth's own IP rule reads the same two settings. Never
+              # add the node CIDR: everything left of it is client-supplied.
+              CLIENT_IP_TRUSTED_PROXIES: "#{ kubernetes.pod_cidr }#"
+            envFrom:
+              - secretRef:
+                  name: open-cowork-secret
+            probes:
+              # The host gate admits the probe paths on any host.
+              # 503 until the latest migration is recorded, or with the database down.
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: 8080
+                  periodSeconds: 10
+                  timeoutSeconds: 3
+              # Never checks the database, so a CloudNativePG restart doesn't kill the app.
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 8080
+                  periodSeconds: 30
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+              # 150 s for migrations: the port opens only after them.
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /startupz
+                    port: 8080
+                  periodSeconds: 5
+                  failureThreshold: 30
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 50m
+                memory: 160Mi
+              limits:
+                memory: 384Mi
+    defaultPodOptions:
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+    # Created by the chart, with its token mounted. P4, P7 and P8 each add a
+    # Role and a RoleBinding to ServiceAccount/open-cowork in the namespace they
+    # own; never a ClusterRole.
+    serviceAccount:
+      open-cowork: {}
+    service:
+      app:
+        controller: open-cowork
+        ports:
+          http:
+            port: 8080
+    persistence:
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+      db-ca:
+        type: secret
+        name: open-cowork-db-ca
+        items:
+          - key: ca.crt
+            path: ca.crt
+        globalMounts:
+          - path: /etc/cnpg
+            readOnly: true
+#% endif %#
