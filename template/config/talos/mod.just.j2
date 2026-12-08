@@ -92,7 +92,16 @@ drain node:
         ns="${p%%/*}"
         cluster="${p#*/}"
         if [[ "$(kubectl get clusters.postgresql.cnpg.io -n "$ns" "$cluster" -o jsonpath='{.spec.instances}')" == 1 ]]; then
-            just log warn "One-instance cluster has no replica; it goes down with the node" cluster "$cluster" namespace "$ns"
+            # Its primary PodDisruptionBudget would block the drain. The maintenance window drops the
+            # budget and keeps the volume; resume ends the window for clusters annotated with this node.
+            just log warn "One-instance cluster has no replica; it is down until resume" cluster "$cluster" namespace "$ns"
+            kubectl -n "$ns" annotate clusters.postgresql.cnpg.io "$cluster" --overwrite "home-cluster.io/maintenance-node={{ node }}"
+            kubectl -n "$ns" patch clusters.postgresql.cnpg.io "$cluster" --type merge -p '{"spec":{"nodeMaintenanceWindow":{"inProgress":true,"reusePVC":true}}}'
+            deadline=$((SECONDS + 120))
+            while kubectl -n "$ns" get pdb "$cluster-primary" &>/dev/null; do
+                (( SECONDS < deadline )) || just log fatal "The primary PodDisruptionBudget is still there" cluster "$cluster" namespace "$ns"
+                sleep 5
+            done
             continue
         fi
         just --yes kube switchover "$cluster" "$ns"
@@ -138,6 +147,18 @@ health:
 [group('talos')]
 nodes:
     just talos topf nodes
+
+[doc('End the CloudNativePG maintenance windows that draining a node opened (resume runs it)')]
+[group('talos')]
+end-maintenance node:
+    clusters="$(kubectl get clusters.postgresql.cnpg.io -A -o json | jq -r --arg n "{{ node }}" '.items[] | select(.metadata.annotations["home-cluster.io/maintenance-node"] == $n) | "\(.metadata.namespace)/\(.metadata.name)"')"
+    for c in $clusters; do
+        ns="${c%%/*}"
+        cluster="${c#*/}"
+        just log info "Ending the maintenance window" cluster "$cluster" namespace "$ns"
+        kubectl -n "$ns" patch clusters.postgresql.cnpg.io "$cluster" --type merge -p '{"spec":{"nodeMaintenanceWindow":null}}'
+        kubectl -n "$ns" annotate clusters.postgresql.cnpg.io "$cluster" home-cluster.io/maintenance-node-
+    done
 
 [private]
 node-info node:
@@ -215,6 +236,7 @@ resume node wait='wait':
         done
     fi
     just talos uncordon "{{ node }}" "{{ wait }}"
+    just talos end-maintenance "{{ node }}"
     # Not `just talos health` here: its Talos check waits up to 5 minutes while any other node
     # is still cordoned, which is the normal state between resumes on a multi-node host. Run it
     # once at the end of the runbook.
