@@ -91,6 +91,7 @@ The callback URLs in use (repo, `cluster.sample.toml` and the templates):
 | PegaProx | `https://pegaprox.${SECRET_DOMAIN}/oidc/callback` |
 | AI KB | `https://ai-kb.${SECRET_DOMAIN}/api/v1/auth/oidc/callback` |
 | Langfuse | `https://langfuse.${SECRET_DOMAIN}/api/auth/callback/custom` (restricted to `cluster_admins`) |
+| Open CoWork | `https://cowork.${SECRET_DOMAIN}/api/auth/callback/pocket-id` and `https://cowork-admin.${SECRET_DOMAIN}/api/auth/callback/pocket-id` (restricted to `cowork-users`) |
 
 `ALLOW_INSECURE_CALLBACK_URLS` is `"false"` (repo, `app/helmrelease.yaml.j2`), so use `https` callbacks.
 
