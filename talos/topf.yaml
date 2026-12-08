@@ -37,38 +37,38 @@ nodes:
   - host: "k8s-worker-1"
     ip: "192.168.22.32"
     role: worker
-    schematicId: "ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515"
+    schematicId: "8e8827b5b91420728f8415f3dc200fbf23b425ec07bf27cdc92a676367ee9edf"
     data:
       installDisk: "/dev/sda"
       installDiskSerial: ""
       macAddr: "bc:24:11:00:22:32"
       mtu: 1500
       encryptDisk: false
-      gvisor: false
+      gvisor: true
       kernelModules: []
   - host: "k8s-worker-2"
     ip: "192.168.22.33"
     role: worker
-    schematicId: "ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515"
+    schematicId: "8e8827b5b91420728f8415f3dc200fbf23b425ec07bf27cdc92a676367ee9edf"
     data:
       installDisk: "/dev/sda"
       installDiskSerial: ""
       macAddr: "bc:24:11:00:22:33"
       mtu: 1500
       encryptDisk: false
-      gvisor: false
+      gvisor: true
       kernelModules: []
   - host: "k8s-worker-3"
     ip: "192.168.22.34"
     role: worker
-    schematicId: "ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515"
+    schematicId: "8e8827b5b91420728f8415f3dc200fbf23b425ec07bf27cdc92a676367ee9edf"
     data:
       installDisk: "/dev/sda"
       installDiskSerial: ""
       macAddr: "bc:24:11:00:22:34"
       mtu: 1500
       encryptDisk: false
-      gvisor: false
+      gvisor: true
       kernelModules: []
   - host: "k8s-cp-3"
     ip: "192.168.22.23"
@@ -97,12 +97,12 @@ nodes:
   - host: "k8s-worker-4"
     ip: "192.168.22.35"
     role: worker
-    schematicId: "ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515"
+    schematicId: "8e8827b5b91420728f8415f3dc200fbf23b425ec07bf27cdc92a676367ee9edf"
     data:
       installDisk: "/dev/sda"
       installDiskSerial: ""
       macAddr: "bc:24:11:00:22:35"
       mtu: 1500
       encryptDisk: false
-      gvisor: false
+      gvisor: true
       kernelModules: []

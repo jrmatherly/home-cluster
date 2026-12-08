@@ -98,3 +98,7 @@ spec:
           - SYS_RESOURCE
     socketLB:
       enabled: true
+      # gVisor's netstack never makes the host connect() call that the socket load balancer
+      # hooks, so Services break inside its pods unless socket LB stays in the host namespace.
+      # Pod traffic is then translated per packet at the pod's veth, still before policy.
+      hostNamespaceOnly: true
