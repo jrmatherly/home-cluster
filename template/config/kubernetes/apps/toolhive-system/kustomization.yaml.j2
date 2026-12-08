@@ -1,0 +1,11 @@
+#% if toolhive_enabled %#
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: toolhive-system
+
+resources:
+  - ./namespace.yaml
+  - ./toolhive-operator-crds/ks.yaml
+  - ./toolhive-operator/ks.yaml
+#% endif %#

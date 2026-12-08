@@ -1,0 +1,24 @@
+#% if toolhive_enabled %#
+---
+# The chart has no webhook and no Service, so nothing calls the operator. It
+# reaches DNS here and the API server through ciliumnetworkpolicy.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: toolhive-operator
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: toolhive-operator
+  policyTypes: ["Ingress", "Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+#% endif %#
