@@ -1365,3 +1365,4 @@ schematic_id = ""
 # secureboot     = false                      # UEFI SecureBoot — requires a SecureBoot-enabled schematic.
 # encrypt_disk   = false                      # TPM-bound full-disk encryption.
 # kernel_modules = ["nvidia", "nvidia_uvm"]   # Only for schematics shipping matching extensions.
+# gvisor         = false                      # Worker only, not with nvidia kernel_modules: its schematic includes siderolabs/gvisor. Labels it for runtimeClassName gvisor.

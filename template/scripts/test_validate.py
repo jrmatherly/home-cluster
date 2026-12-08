@@ -143,6 +143,14 @@ def test_nvidia_enabled_follows_kernel_modules():
     assert _load_raw(config_from("single-node.toml")).nvidia_enabled is False
 
 
+def test_gvisor_gate_follows_nodes():
+    assert _load_raw(config_from("public.toml")).gvisor_enabled is True
+    raw = config_from("public.toml")
+    for node in raw["nodes"]:
+        node.pop("gvisor", None)
+    assert _load_raw(raw).gvisor_enabled is False
+
+
 def test_localai_webui_requires_nvidia():
     raw = config_from("public.toml", **{"matherlynet.playground": False})
     raw["nodes"][1]["kernel_modules"] = ["nvidia_uvm"]

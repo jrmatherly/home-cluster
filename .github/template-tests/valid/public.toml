@@ -200,3 +200,12 @@ mtu = 1500
 secureboot = true
 encrypt_disk = true
 kernel_modules = ["nvidia", "nvidia_uvm"]
+
+# k8s-1 is the nvidia node, which may not run gVisor.
+[[nodes]]
+name = "k8s-2"
+address = "10.10.10.102"
+controller = false
+disk = "/dev/sdfake"
+mac_addr = "00:00:00:00:00:02"
+gvisor = true

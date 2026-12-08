@@ -629,6 +629,8 @@ class Node(Model):
     secureboot: bool = False
     encrypt_disk: bool = False
     kernel_modules: list[str] = []
+    # This node's schematic includes siderolabs/gvisor; labels it for the gvisor RuntimeClass.
+    gvisor: bool = False
 
     @model_validator(mode="after")
     def check(self) -> Self:
@@ -726,6 +728,13 @@ class Config(Model):
     @property
     def nvidia_enabled(self) -> bool:
         return any("nvidia" in node.kernel_modules for node in self.nodes)
+
+    # True when a node's schematic carries gVisor; gates the RuntimeClass and Cilium's
+    # host-namespace-only socket load balancer.
+    @computed_field
+    @property
+    def gvisor_enabled(self) -> bool:
+        return any(node.gvisor for node in self.nodes)
 
     @computed_field
     @property
@@ -1005,6 +1014,15 @@ class Config(Model):
                 raise ValueError(
                     f"nodes[{i}].schematic_id is required: set it on the node "
                     "or set a cluster-wide default in [talos]"
+                )
+            if node.gvisor and node.controller:
+                raise ValueError(
+                    f"nodes[{i}].gvisor requires controller = false: gVisor runs on workers only"
+                )
+            if node.gvisor and "nvidia" in node.kernel_modules:
+                raise ValueError(
+                    f"nodes[{i}].gvisor conflicts with nvidia kernel_modules: "
+                    "sandboxes stay off the GPU node"
                 )
         if self.ingress.mode != "none" and self.dns.provider != "cloudflare":
             raise ValueError(

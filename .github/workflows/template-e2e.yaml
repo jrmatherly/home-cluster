@@ -104,6 +104,8 @@ jobs:
           - career-ops-without-pocket-id
           - career-ops-without-volume-backup
           - career-ops-proxy-without-url
+          - gvisor-on-controller
+          - gvisor-with-nvidia
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

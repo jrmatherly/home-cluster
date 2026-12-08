@@ -767,6 +767,11 @@
           },
           "title": "Kernel Modules",
           "type": "array"
+        },
+        "gvisor": {
+          "default": false,
+          "title": "Gvisor",
+          "type": "boolean"
         }
       },
       "required": ["name", "address", "controller", "disk", "mac_addr"],

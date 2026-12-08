@@ -29,5 +29,6 @@ nodes:
       macAddr: "#{ item.mac_addr | lower }#"
       mtu: #{ item.mtu }#
       encryptDisk: #{ item.encrypt_disk | string | lower }#
+      gvisor: #{ item.gvisor | string | lower }#
       kernelModules: [#{ item.kernel_modules | join(', ') }#]
   #% endfor %#
