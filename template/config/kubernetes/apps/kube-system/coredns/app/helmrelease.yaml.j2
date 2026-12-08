@@ -46,10 +46,15 @@ spec:
           #% if pocket_id_enabled %#
           # Pods can't resolve names that exist only on the internal gateway, because
           # the node resolvers are on the internet. Answer Pocket ID's name here, so
-          # an OIDC client in the cluster can use the issuer URL with the WAN down.
+          # an OIDC client in the cluster can use the issuer URL with the WAN down,
+          # and open-cowork's, so workspace and automation pods reach the internal
+          # gateway's workload listener (:10444), never the public address.
           - name: hosts
             configBlock: |-
               #{ gateways.internal }# auth.${SECRET_DOMAIN}
+              #% if open_cowork_enabled %#
+              #{ gateways.internal }# cowork.${SECRET_DOMAIN}
+              #% endif %#
               fallthrough
           #% endif %#
           #% if unifi_dns_addr %#

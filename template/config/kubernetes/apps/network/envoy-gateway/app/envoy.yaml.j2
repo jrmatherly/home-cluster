@@ -118,6 +118,28 @@ spec:
         certificateRefs:
           - kind: Secret
             name: ${SECRET_DOMAIN/./-}-production-tls
+    #% if open_cowork_enabled %#
+    # Workspace and automation pods (gVisor) reach models and org tools only here.
+    # One host and two namespaces; routes attach only with sectionName: workload.
+    # 10444 keeps its number in the pod (ports >= 1024 are not shifted), so the
+    # fences name 10444 for both the pod port and the gateway address.
+    - name: workload
+      protocol: HTTPS
+      port: 10444
+      hostname: cowork.${SECRET_DOMAIN}
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: ["llms", "mcp"]
+      tls:
+        certificateRefs:
+          - kind: Secret
+            name: ${SECRET_DOMAIN/./-}-production-tls
+    #% endif %#
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy
