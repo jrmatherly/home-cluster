@@ -1,0 +1,19 @@
+---
+# open-cowork's internal port: the composite helper vMCP calls, and with upstream
+# providers the token exchange. No route ever serves it; the NetworkPolicy admits
+# only vMCP. A standalone Service, because a second app-template service would
+# rename the main one to open-cowork-app.
+apiVersion: v1
+kind: Service
+metadata:
+  name: open-cowork-internal
+spec:
+  selector:
+    app.kubernetes.io/controller: open-cowork
+    app.kubernetes.io/instance: open-cowork
+    app.kubernetes.io/name: open-cowork
+  ports:
+    - name: internal
+      port: 8081
+      targetPort: 8081
+      protocol: TCP

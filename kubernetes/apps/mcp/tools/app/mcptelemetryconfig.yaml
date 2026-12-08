@@ -1,0 +1,11 @@
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPTelemetryConfig
+metadata:
+  name: tools
+spec:
+  prometheus:
+    enabled: true
+    # At 0.77.0 vMCP also serves /metrics on 4483 unless this is off. Off keeps
+    # metrics on 9464, the port the NetworkPolicy governs.
+    metricsOnTransportPort: false

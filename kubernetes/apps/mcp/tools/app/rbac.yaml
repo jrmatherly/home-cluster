@@ -1,0 +1,40 @@
+---
+# open-cowork owns the live Cedar policy: it applies mcp-policy by server-side
+# apply, reads the backends it syncs, and waits for the vMCP rollout each publish
+# causes. MCP_VMCP_NAME in open-cowork's env names the same Deployment as
+# resourceNames below; change both together.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: open-cowork
+rules:
+  - apiGroups: ["toolhive.stacklok.dev"]
+    resources: ["mcpauthzconfigs"]
+    resourceNames: ["mcp-policy"]
+    verbs: ["get", "patch", "update"]
+  - apiGroups: ["toolhive.stacklok.dev"]
+    resources:
+      - virtualmcpservers
+      - mcpgroups
+      - mcpservers
+      - mcpserverentries
+      - mcpremoteproxies
+      - mcpexternalauthconfigs
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["tools"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: open-cowork
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: open-cowork
+subjects:
+  - kind: ServiceAccount
+    name: open-cowork
+    namespace: open-cowork

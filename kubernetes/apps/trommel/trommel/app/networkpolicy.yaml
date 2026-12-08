@@ -74,7 +74,7 @@ spec:
         - protocol: TCP
           port: 443
 ---
-# The gateways reach the MCP server, and it reaches only the API.
+# The gateways and the org MCP gateway (vMCP) reach the MCP server, and it reaches only the API.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -90,6 +90,13 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: network
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: mcp
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: virtualmcpserver
+              app.kubernetes.io/instance: tools
       ports:
         - protocol: TCP
           port: 3002

@@ -1,0 +1,88 @@
+---
+# Only the gateways call vMCP, and Prometheus scrapes it. Its egress is DNS, the
+# open-cowork server (introspection on 8080, the composite helper and the token
+# exchange on 8081, all cleartext, so this rule is their fence), Trommel's MCP
+# server and public MCP backends on 443. The API server is in ciliumnetworkpolicy.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vmcp-tools
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: virtualmcpserver
+      app.kubernetes.io/instance: tools
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+      ports:
+        - protocol: TCP
+          port: 4483
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 9464
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: open-cowork
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: open-cowork
+              app.kubernetes.io/controller: open-cowork
+      ports:
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 8081
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: trommel
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: trommel
+              app.kubernetes.io/controller: mcp
+      ports:
+        - protocol: TCP
+          port: 3002
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 127.0.0.0/8
+              - 0.0.0.0/8
+              - 192.0.0.0/24
+              - 198.18.0.0/15
+              - 224.0.0.0/4
+              - 240.0.0.0/4
+              - 10.42.0.0/16
+              - 10.43.0.0/16
+              - 192.168.20.0/22
+      ports:
+        - protocol: TCP
+          port: 443

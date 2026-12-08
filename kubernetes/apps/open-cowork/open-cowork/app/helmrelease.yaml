@@ -71,6 +71,16 @@ spec:
               # address; Better Auth's own IP rule reads the same two settings. Never
               # add the node CIDR: everything left of it is client-supplied.
               CLIENT_IP_TRUSTED_PROXIES: "10.42.0.0/16"
+              # vMCP checks tokens here as this client (the secret is in
+              # open-cowork-secret). open-cowork writes the Cedar policy mcp-policy
+              # and waits for the vMCP Deployment's rollout (the mcp Role names it).
+              MCP_INTROSPECTION_CLIENT_ID: vmcp-tools
+              MCP_NAMESPACE: mcp
+              MCP_POLICY_NAME: mcp-policy
+              MCP_VMCP_NAME: tools
+              # The composite helper vMCP calls (Service open-cowork-internal); no
+              # route serves this port.
+              INTERNAL_PORT: "8081"
             envFrom:
               - secretRef:
                   name: open-cowork-secret

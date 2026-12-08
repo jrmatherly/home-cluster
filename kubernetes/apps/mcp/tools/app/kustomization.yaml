@@ -1,0 +1,18 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./ciliumnetworkpolicy.yaml
+  - ./externalsecret.yaml
+  - ./httproute.yaml
+  - ./mcpauthzconfig.yaml
+  - ./mcpexternalauthconfig.yaml
+  - ./mcpgroup.yaml
+  - ./mcpoidcconfig.yaml
+  - ./mcpserverentries.yaml
+  - ./mcptelemetryconfig.yaml
+  - ./networkpolicy.yaml
+  - ./podmonitor.yaml
+  - ./rbac.yaml
+  - ./trommel-externalsecret.yaml
+  - ./virtualmcpserver.yaml

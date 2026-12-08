@@ -43,10 +43,13 @@ spec:
             parameters: "@kubernetes"
           # Pods can't resolve names that exist only on the internal gateway, because
           # the node resolvers are on the internet. Answer Pocket ID's name here, so
-          # an OIDC client in the cluster can use the issuer URL with the WAN down.
+          # an OIDC client in the cluster can use the issuer URL with the WAN down,
+          # and open-cowork's, so workspace and automation pods reach the internal
+          # gateway's workload listener (:10444), never the public address.
           - name: hosts
             configBlock: |-
               192.168.22.11 auth.${SECRET_DOMAIN}
+              192.168.22.11 cowork.${SECRET_DOMAIN}
               fallthrough
           # unifi-dns writes the name of every route on the internal gateway to the
           # UniFi console, so its resolver answers the names the node resolvers

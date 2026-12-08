@@ -1,0 +1,23 @@
+---
+# Flux creates this once and open-cowork owns the live spec after that (server-side
+# apply, fieldManager open-cowork). Keep this file in Git for good and never edit it:
+# removing it makes Flux prune the live policy.
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPAuthzConfig
+metadata:
+  name: mcp-policy
+  annotations:
+    kustomize.toolkit.fluxcd.io/ssa: IfNotPresent
+spec:
+  type: cedarv1
+  config:
+    # cedarv1 refuses an empty policy list, so the first never-matching permit
+    # anchors it. The four equal open-cowork's compilePolicy([]): the composite
+    # permits let the desktop probe pass before the first publish, and the
+    # automation guardrail is always present.
+    policies:
+      - '@id("default-deny-anchor") permit(principal, action, resource) when { false };'
+      - '@id("composite-execute_capability") permit(principal, action in [Action::"call_tool", Action::"read_tool"], resource == Tool::"execute_capability");'
+      - '@id("composite-search_capabilities") permit(principal, action in [Action::"call_tool", Action::"read_tool"], resource == Tool::"search_capabilities");'
+      - '@id("automation-guardrail") forbid(principal, action == Action::"call_tool", resource in MCP::"tools") when { principal has thv_client_id && principal.thv_client_id like "automation:*" } unless { (resource has readOnlyHint && resource.readOnlyHint == true) || resource == Tool::"execute_capability" || resource == Tool::"search_capabilities" };'
+    entities_json: "[]"

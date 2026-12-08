@@ -1,0 +1,23 @@
+---
+# vMCP checks each opaque ocw_m_ token with open-cowork (RFC 7662).
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPOIDCConfig
+metadata:
+  name: open-cowork
+spec:
+  type: inline
+  inline:
+    issuer: https://cowork.${SECRET_DOMAIN}
+    introspectionUrl: http://open-cowork.open-cowork.svc.cluster.local:8080/oauth/introspect
+    # Setting jwksUrl skips OIDC discovery on the public issuer. open-cowork serves
+    # an empty key set there, so every token goes to introspection.
+    jwksUrl: http://open-cowork.open-cowork.svc.cluster.local:8080/oauth/jwks
+    clientId: vmcp-tools
+    clientSecretRef:
+      name: mcp-introspection
+      key: client-secret
+    # Also opens the private-IP gate for the introspection client.
+    jwksAllowPrivateIP: true
+    # Needed for the http jwksUrl (operator validation and the JWKS client). At
+    # 0.77.0 it does not cover introspection; see the vmcp env in virtualmcpserver.yaml.
+    insecureAllowHTTP: true

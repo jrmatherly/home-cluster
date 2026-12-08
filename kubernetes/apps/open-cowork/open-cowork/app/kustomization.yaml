@@ -12,3 +12,4 @@ resources:
   - ./networkpolicy.yaml
   - ./ocirepository.yaml
   - ./scheduledbackup.yaml
+  - ./service-internal.yaml
