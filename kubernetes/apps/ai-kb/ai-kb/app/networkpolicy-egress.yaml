@@ -59,8 +59,9 @@ spec:
           port: 8080
     # Pods resolve auth.${SECRET_DOMAIN} to the internal gateway, whose Envoy
     # pods run in the network namespace and listen on 10443: the Service maps
-    # 443 to it, and Cilium's socket load balancer translates at connect time,
-    # so the policy sees the pod port.
+    # 443 to it, and Cilium translates before policy (the socket load balancer
+    # at connect time, or per packet at the pod's veth with gVisor's
+    # hostNamespaceOnly), so the policy sees the pod port.
     - to:
         - namespaceSelector:
             matchLabels:

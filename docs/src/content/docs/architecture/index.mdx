@@ -66,7 +66,9 @@ is wrapped in a check for `nvidia_enabled`, `components/postgres` renders only w
 
 Cilium is the CNI. Talos disables its built-in CNI and kube-proxy, and Cilium's load-balancer
 IPAM hands out the addresses in `[gateways]`. `[cilium.hubble]` turns on Hubble, its relay and its
-UI, which has no login of its own.
+UI, which has no login of its own. When any node sets `gvisor = true`, Cilium keeps its socket
+load balancer in the host namespace (`socketLB.hostNamespaceOnly`), so Service traffic from pods
+is translated per packet; see the [gVisor decision](/decisions/gvisor/).
 
 Envoy Gateway runs two gateways. `envoy-internal` serves routes meant for the LAN, and most apps
 use it. `envoy-external` sits behind the ingress path and serves what the public internet may

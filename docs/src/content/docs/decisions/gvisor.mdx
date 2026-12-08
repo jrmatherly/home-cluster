@@ -1,0 +1,67 @@
+---
+title: gVisor sandbox runtime decision
+description: Why per-user workspaces and automations run under gVisor on the non-GPU workers, what it changed in the cluster, and what it costs.
+sidebar:
+  order: 3
+---
+
+The question, on 2026-12-07, was how to run untrusted code for many users (per-user browser workspaces and scheduled automations for the open-cowork platform) on Talos without giving each workload the host kernel. The owner chose gVisor (decision D4 of the open-cowork platform design). It was rolled out on 2026-12-08, and this record follows what was built.
+
+## What was decided
+
+- The Talos extension `siderolabs/gvisor` runs on the four non-GPU workers (`k8s-worker-1` to `k8s-worker-4`). They share one Image Factory schematic: their previous `siderolabs/qemu-guest-agent` plus `siderolabs/gvisor`. The GPU worker and the control planes keep their schematics.
+- A per-node field, `[[nodes]].gvisor`, names those workers in `cluster.toml`. The validator refuses it on a controller and on a node that loads the nvidia kernel modules, so sandboxes stay off the GPU node. The computed `gvisor_enabled` gates the rest.
+- Each of those nodes carries the label `home-cluster.io/gvisor: "true"`, set through a Talos `KubeNodeConfig` patch. The extension's own label, `extensions.talos.dev/gvisor`, holds a version that changes on every upgrade, so a selector cannot use it.
+- The RuntimeClass `gvisor` uses the handler `runsc`, schedules only onto that label, and declares an overhead of 32Mi and 10m per pod. Workloads opt in with `runtimeClassName: gvisor`.
+- The handler is `runsc`, gVisor's systrap platform. The workers do have nested virtualization (`vmx` in the CPU flags and `/dev/kvm` present), so `runsc-kvm` would run, but systrap is gVisor's recommended platform inside a virtual machine. The KVM handler was not measured.
+- Cilium runs with `socketLB.hostNamespaceOnly`. The `user.max_user_namespaces` sysctl that gVisor needs was already set.
+
+## Why
+
+- Per-user workspaces and automations run code their users write, or that an agent writes for them. gVisor gives each pod its own user-space kernel, so a kernel exploit inside the pod meets gVisor's Sentry rather than the host's kernel.
+- OpenShell was rejected: its mandatory Landlock baseline returns `ENOSYS` under gVisor.
+- Kata Containers costs about 130 to 160Mi and 250m per pod, against the platform's per-user memory budget (D3). gVisor measured 24Mi idle (below).
+
+## What it changes
+
+- **Services inside pods.** gVisor's network stack never makes the host `connect()` call that Cilium's socket load balancer hooks, so Services would not work inside a gVisor pod. With `hostNamespaceOnly`, the socket load balancer serves only the host namespace, and pod traffic to a Service is translated per packet at the pod's veth. This applies to every pod on every node, not only gVisor pods. Translation still happens before policy, so NetworkPolicies that name a pod port, such as Envoy's 10443, are unchanged. On 2026-12-08 every agent reported `Socket LB Coverage: Hostns-only`, an AI KB pod still fetched Pocket ID's discovery document through the internal gateway (HTTP 200), and Hubble showed no new drops between namespaces.
+- **A known Cilium bug.** With socket load balancing off in pod namespaces, [cilium/cilium#49762](https://github.com/cilium/cilium/issues/49762) can send a new connection to a backend that has left a Service while another Service still selects it. CloudNativePG's `-r` and `-ro` Services keep a demoted primary, so after a switchover a client of `-rw` can keep reaching the old primary, which answers `cannot set transaction read-write mode during recovery`. The issue was still open on 2026-12-08. After every CloudNativePG switchover (a drain, a node upgrade, `just kube switchover`), watch the logs for 60 minutes. If a client logs that error, restart the client. The rollout avoided the exposure by upgrading all four workers before turning the setting on: the first switchover under it happens at the next maintenance.
+- **Upgrades.** Every Talos upgrade of those workers keeps the extension, because each worker's `schematic_id` names the gVisor schematic.
+- **Sizing.** Every gVisor pod is charged 32Mi and 10m more than its containers ask for, in scheduling, in ResourceQuota and in its cgroup limit. The RuntimeClass sets that only when a pod is created.
+
+## Alternatives declined
+
+- **Schematic files in topf** (`schematicId: "@file"`, with the ID computed from a file in the repository). One `gvisor = true` would then change a node's schematic and its label together, and lose the order that puts the extension on a node before the label that schedules sandboxes onto it.
+- **A `CiliumNodeConfig` that limits `hostNamespaceOnly` to the gVisor nodes.** The gVisor workers carry most of the database clients anyway, so it would not shrink the exposure to cilium/cilium#49762 enough to justify another object.
+
+## Measurements
+
+Measured 2026-12-08 on a non-GPU worker VM: three pairs of Jobs, alternating which runtime ran first. Each Job ran under PodSecurity `restricted` with a read-only root filesystem and an emptyDir work directory, 500m and 512Mi requested and a 2Gi limit, on the image `node:24-bookworm` pinned by digest. It ran `git clone --depth 1` of `expressjs/express` v5.1.0, then `npm ci` of TypeScript 5.9.3, ESLint 9.39.5, Vite 7.3.8 and `@modelcontextprotocol/sdk` 1.32.2 (5,216 files). Memory comes from the pod cgroup, which includes gVisor's Sentry and Gofer. The host CPU is a hybrid Intel i7-14700K, and the VM's vCPUs float over its performance and efficiency cores, so single runs vary. That is why the order alternates and the table uses medians.
+
+| Runtime | `git clone`, ms (median, min to max) | `npm ci`, ms | Peak memory (median, min to max) | Anon / file / shmem at peak |
+| --- | --- | --- | --- | --- |
+| gVisor (`runsc`) | 449 (435 to 617) | 2,553 (2,528 to 2,694) | 330 MiB (324 to 341) | 43 / 106 / 0.9 MiB |
+| runc | 454 (448 to 468) | 1,483 (1,430 to 1,515) | 262 MiB (261 to 266) | 0.1 / 105 / 0 MiB |
+| gVisor over runc | 0.99× | 1.72× | +68 MiB | the gap is anon and shmem |
+
+- Idle, five minutes after start: a gVisor pod used 24.9 MiB and 0.7m of CPU, a runc pod 0.6 MiB and none. The difference, rounded up, is the RuntimeClass overhead: 32Mi and 10m.
+- DNS and Service calls worked inside the sandbox.
+- The gate the platform set (gate G9: extra memory under 256Mi, `npm ci` and `git clone` under 3× runc) passed. The platform sizes its workspace requests on the anon and shmem part of the extra memory, about 44 MiB.
+- Not measured: the Prometheus container series against the pod series, a `tmpfs` work directory, and the `runsc-kvm` handler.
+
+## Rollback
+
+Run in this order; each step is safe to stop after.
+
+1. Stop every workload that sets `runtimeClassName: gvisor`, until `kubectl get pods -A -o json | jq '[.items[] | select(.spec.runtimeClassName=="gvisor")] | length'` is 0.
+2. Set `gvisor = false` on each node in `cluster.toml`, run `just configure`, commit and push. That removes the RuntimeClass and `hostNamespaceOnly`, and the Cilium agents roll. Then run `just talos apply-node <node>` on each worker. Talos removes the labels it set, which it tracks in the node's `talos.dev/owned-labels` annotation, with no reboot.
+3. Restore each worker's previous `schematic_id` and run `just talos upgrade-node <node>`, one node at a time.
+4. A worker that does not boot after its upgrade: `talosctl -n <worker-N address> rollback`, then restore its `schematic_id` so the next upgrade does not retry it.
+
+## Sources
+
+- gVisor platforms guide, on systrap and KVM inside a virtual machine: [platforms.md](https://github.com/google/gvisor/blob/master/g3doc/architecture_guide/platforms.md)
+- The Talos gVisor extension: [siderolabs/extensions](https://github.com/siderolabs/extensions/tree/main/container-runtime/gvisor)
+- Cilium's kube-proxy replacement guide, on `socketLB.hostNamespaceOnly` for gVisor: [kubeproxy-free](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)
+- The Cilium bug: [cilium/cilium#49762](https://github.com/cilium/cilium/issues/49762)
+- Kubernetes RuntimeClass, scheduling and overhead: [RuntimeClass](https://kubernetes.io/docs/concepts/containers/runtime-class/)
