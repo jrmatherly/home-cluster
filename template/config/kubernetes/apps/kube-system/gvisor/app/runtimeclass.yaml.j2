@@ -9,6 +9,13 @@ kind: RuntimeClass
 metadata:
   name: gvisor
 handler: runsc
+# The idle sandbox's own cost, measured 2026-12-08: 24.4 MiB and 0.7m over runc, rounded up
+# (16Mi steps, 10m floor). It counts toward scheduling, ResourceQuota and the pod cgroup
+# limit, and is set only when a pod is created.
+overhead:
+  podFixed:
+    memory: 32Mi
+    cpu: 10m
 scheduling:
   nodeSelector:
     home-cluster.io/gvisor: "true"
