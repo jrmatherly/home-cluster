@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / ".github/template-tests/valid/public.toml"
 WORKLOAD_NAMESPACES = ("llms", "mcp")
 WORKLOAD_ROUTES = {"cliproxyapi-cowork", "cowork-mcp-tools"}
+WORKLOAD_HOST = "cowork.${SECRET_DOMAIN}"
 
 
 @pytest.fixture(scope="module")
@@ -54,6 +55,31 @@ def route_specs(node: object, name: str) -> Iterator[tuple[str, dict]]:
             yield from route_specs(item, name)
 
 
+def attaches_to_workload(spec: dict) -> bool:
+    """Whether a route attaches to the workload listener under Gateway API rules.
+
+    A parentRef naming the listener attaches. One naming envoy-internal without a
+    sectionName attaches to every listener whose hostname intersects the route's:
+    no hostnames, the listener's own host, or a wildcard covering it.
+    """
+    hostnames = spec.get("hostnames") or []
+    host_matches = not hostnames or any(
+        host == WORKLOAD_HOST or (host.startswith("*.") and WORKLOAD_HOST.endswith(host[1:]))
+        for host in hostnames
+    )
+    for ref in spec["parentRefs"]:
+        if ref.get("name") != "envoy-internal":
+            continue
+        section = ref.get("sectionName")
+        if section == "workload" or (not section and host_matches):
+            return True
+    return False
+
+
+def names_workload(spec: dict) -> bool:
+    return any(ref.get("sectionName") == "workload" for ref in spec["parentRefs"])
+
+
 def workload_namespace_routes(rendered: Path) -> list[tuple[str, dict]]:
     routes = []
     for namespace in WORKLOAD_NAMESPACES:
@@ -80,24 +106,45 @@ def test_workload_listener_exists(rendered: Path):
     assert sorted(expression["values"]) == sorted(WORKLOAD_NAMESPACES)
 
 
-def test_workload_listener_routes_name_their_listener(rendered: Path):
-    unscoped = [
+def internal_ref(section: str | None = None) -> dict:
+    ref = {"name": "envoy-internal", "namespace": "network"}
+    return ref | {"sectionName": section} if section else ref
+
+
+@pytest.mark.parametrize(
+    ("hostnames", "section", "attaches"),
+    [
+        (None, None, True),
+        (["cowork.${SECRET_DOMAIN}"], None, True),
+        (["*.${SECRET_DOMAIN}"], None, True),
+        (["llms.${SECRET_DOMAIN}"], None, False),
+        (["cowork.${SECRET_DOMAIN}"], "https", False),
+        (None, "workload", True),
+    ],
+)
+def test_attaches_to_workload_follows_gateway_api_matching(hostnames, section, attaches):
+    spec = {"parentRefs": [internal_ref(section)]} | ({"hostnames": hostnames} if hostnames else {})
+    assert attaches_to_workload(spec) is attaches
+
+
+def test_no_route_attaches_to_the_workload_listener_by_default(rendered: Path):
+    implicit = [
         name
         for name, spec in workload_namespace_routes(rendered)
-        if not spec.get("hostnames")
-        and any(
-            ref.get("name") == "envoy-internal" and not ref.get("sectionName")
-            for ref in spec["parentRefs"]
-        )
+        if attaches_to_workload(spec) and not names_workload(spec)
     ]
-    assert unscoped == [], f"would attach to the workload listener: {unscoped}"
+    assert implicit == [], f"attach to the workload listener without naming it: {implicit}"
 
 
 def test_only_known_routes_use_the_workload_listener(rendered: Path):
     on_workload = {
-        name
-        for name, spec in workload_namespace_routes(rendered)
-        if any(ref.get("sectionName") == "workload" for ref in spec["parentRefs"])
+        name for name, spec in workload_namespace_routes(rendered) if attaches_to_workload(spec)
     }
     unexpected = sorted(on_workload - WORKLOAD_ROUTES)
     assert unexpected == [], f"only {sorted(WORKLOAD_ROUTES)} may use the workload listener"
+
+
+def test_mcp_tools_route_reaches_workload_pods(rendered: Path):
+    routes = dict(workload_namespace_routes(rendered))
+    assert "cowork-mcp-tools" in routes
+    assert names_workload(routes["cowork-mcp-tools"])
