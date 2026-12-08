@@ -1,6 +1,7 @@
 #% if open_cowork_enabled %#
 ---
-# Only the gateways reach the server. Kubelet probes are always admitted.
+# Only the gateways reach the server, plus vMCP with [toolhive]. Kubelet probes are
+# always admitted.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -19,6 +20,23 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+    #% if toolhive_enabled %#
+    # vMCP checks tokens on 8080 and calls the composite helper (and, with upstream
+    # providers, the token exchange) on the internal port 8081, which no route serves.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: mcp
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: virtualmcpserver
+              app.kubernetes.io/instance: tools
+      ports:
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 8081
+    #% endif %#
 ---
 # The server reaches DNS, its database and Pocket ID, plus the API server
 # (ciliumnetworkpolicy.yaml). No public egress: later plans add their own holes.

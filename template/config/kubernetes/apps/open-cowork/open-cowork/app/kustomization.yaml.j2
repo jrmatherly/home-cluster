@@ -13,4 +13,7 @@ resources:
   - ./networkpolicy.yaml
   - ./ocirepository.yaml
   - ./scheduledbackup.yaml
+  #% if toolhive_enabled %#
+  - ./service-internal.yaml
+  #% endif %#
 #% endif %#

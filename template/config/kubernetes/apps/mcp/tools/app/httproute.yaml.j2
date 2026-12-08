@@ -1,0 +1,58 @@
+#% if toolhive_enabled %#
+---
+# Exact /mcp/agent (the desktop and plugin mount openwork-cloud there) and the
+# /mcp/agent/connections/tools prefix (the CLI, workspaces and automations) go to
+# vMCP at /mcp. Exact and the longer prefix win over open-cowork's / rule, so
+# /mcp/agent/, /mcp/agentx and the rest still get open-cowork's 404. vMCP checks
+# the bearer itself, so no SecurityPolicy, and nothing may rewrite Authorization.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: cowork-mcp-tools
+spec:
+  hostnames: ["cowork.${SECRET_DOMAIN}"]
+  parentRefs:
+    - name: envoy-external
+      namespace: network
+      sectionName: https
+    - name: envoy-internal
+      namespace: network
+      sectionName: https
+    # Workspace and automation pods, same vMCP and same bearer check.
+    - name: envoy-internal
+      namespace: network
+      sectionName: workload
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /mcp/agent
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /mcp
+      backendRefs:
+        - name: vmcp-tools
+          port: 4483
+      # Above Trommel's 330 s MCP API timeout; a shorter cut cancels the search.
+      timeouts:
+        request: 360s
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /mcp/agent/connections/tools
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /mcp
+      backendRefs:
+        - name: vmcp-tools
+          port: 4483
+      # Above Trommel's 330 s MCP API timeout; a shorter cut cancels the search.
+      timeouts:
+        request: 360s
+#% endif %#
