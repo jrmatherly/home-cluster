@@ -28,7 +28,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/trommel-api
-              tag: 0.8.0@sha256:76ca32395f04b89b8604982f04dbf64147f089ee36f6e22c4b3c1d19b767f85c
+              tag: 0.9.0@sha256:6f7093083582b737ecf86375b6ce4c24222dc486576f4593869b374802102fa8
             # ENABLE_API_KEY_AUTH, RATE_LIMIT_ENABLED and ENABLE_METRICS stay unset, so the
             # image's defaults (on) apply: a flag that is set but blank stops the boot.
             env:
@@ -49,8 +49,11 @@ spec:
               EVER_JOBS_CRAWL_ROBOTS_TXT: respect
               # Lever's Crawl-delay paces its sources about 180 s under respect.
               EVER_JOBS_FANOUT_DEADLINE_MS: "300000"
-              # US-market sources only (Assay gate G15). Trommel 0.8.0 does not read it yet.
+              # US-market sources only (Assay gate G15); read since 0.9.0, which refuses to boot
+              # on anything but comma-separated ISO 3166-1 alpha-2 codes.
               EVER_JOBS_MARKETS: US
+              # Dice rows carry expiresAt (Trommel Q-160; Assay v0.3.16 and later read it).
+              DICE_SEND_EXPIRES_AT: "true"
             probes:
               startup:
                 enabled: true
@@ -100,7 +103,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/trommel-mcp
-              tag: 0.8.0@sha256:00e1425bd42c22c04daf59ee06c897a0d8e937c92372c4845e17a0699d90a9f8
+              tag: 0.9.0@sha256:3422c61e5850636c5fb5341f7cac0cdf044958e4daa546111f3d471c2eeda1bd
             env:
               MCP_HTTP_TOKEN:
                 valueFrom:
