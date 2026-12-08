@@ -108,6 +108,7 @@ jobs:
           - gvisor-with-nvidia
           - open-cowork-without-public-pocket-id
           - open-cowork-without-postgres-backup
+          - toolhive-without-open-cowork
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

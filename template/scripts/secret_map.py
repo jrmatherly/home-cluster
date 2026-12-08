@@ -173,6 +173,7 @@ _FIELDS: list[tuple[str, str, str | None]] = [
     ("open_cowork.better_auth_secret", "open_cowork_enabled", LONG_SECRET),
     ("open_cowork.key_encryption_keys", "open_cowork_enabled", KEYRING_LIST),
     ("open_cowork.pocket_id_api_key", "open_cowork_enabled", SECRET),
+    ("toolhive.introspection_client_secret", "toolhive_enabled", API_KEY),
     ("localai.api_key", "nvidia_enabled", API_KEY),
     ("localai.oidc_client_secret", "localai_webui_enabled", SECRET),
     ("github_runner.token", "github_runner_enabled", SECRET),

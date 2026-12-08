@@ -622,6 +622,11 @@ class OpenCowork(Model):
     oidc_client_id: str = Field(default="", pattern=r"^[A-Za-z0-9._~-]*$")
 
 
+class Toolhive(Model):
+    # Deploys the ToolHive operator and the org MCP gateway (vMCP) in the mcp namespace.
+    enabled: bool = False
+
+
 class Node(Model):
     name: str = Field(pattern=r"^[a-z0-9][a-z0-9\-]{0,61}[a-z0-9]$|^[a-z0-9]$")
     address: IPv4Address
@@ -695,6 +700,7 @@ class Config(Model):
     assay: Assay = Assay()
     trommel: Trommel = Trommel()
     open_cowork: OpenCowork = OpenCowork()
+    toolhive: Toolhive = Toolhive()
     localai: LocalAi = LocalAi()
     github_runner: GithubRunner = GithubRunner()
     nodes: list[Node]
@@ -958,6 +964,11 @@ class Config(Model):
     @property
     def open_cowork_enabled(self) -> bool:
         return self.open_cowork.oidc_client_id != ""
+
+    @computed_field
+    @property
+    def toolhive_enabled(self) -> bool:
+        return self.toolhive.enabled
 
     @computed_field
     @property
@@ -1268,6 +1279,11 @@ class Config(Model):
             raise ValueError(
                 "open_cowork requires pocket_id.public: desktop and CLI sign-in from the "
                 "internet must reach the Pocket ID login"
+            )
+        if self.toolhive_enabled and not self.open_cowork_enabled:
+            raise ValueError(
+                "toolhive requires open_cowork: vMCP validates tokens by introspection "
+                "against the open-cowork server"
             )
         if self.network_optimizer_enabled and not self.observability_enabled:
             raise ValueError(

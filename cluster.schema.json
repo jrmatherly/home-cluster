@@ -1077,6 +1077,18 @@
       "title": "Talos",
       "type": "object"
     },
+    "Toolhive": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        }
+      },
+      "title": "Toolhive",
+      "type": "object"
+    },
     "Trommel": {
       "additionalProperties": false,
       "properties": {
@@ -1389,6 +1401,12 @@
       "$ref": "#/$defs/OpenCowork",
       "default": {
         "oidc_client_id": ""
+      }
+    },
+    "toolhive": {
+      "$ref": "#/$defs/Toolhive",
+      "default": {
+        "enabled": false
       }
     },
     "localai": {

@@ -1344,6 +1344,24 @@ schematic_id = ""
 # oidc_client_id = ""
 
 # =============================================================================
+#    ToolHive, the org MCP gateway behind open-cowork. Deploys the ToolHive
+#    operator in toolhive-system and, in the mcp namespace, one virtual MCP
+#    server (vMCP) over the org's MCP backends. Desktops and the CLI reach it
+#    at https://cowork.<domain.name>/mcp/agent. vMCP checks every token with
+#    the open-cowork server, and open-cowork writes its Cedar policy, so this
+#    needs [open_cowork].
+#
+#    The vault item `toolhive` holds INTROSPECTION_CLIENT_SECRET, at least 32
+#    letters and digits, which vMCP sends when it checks a token.
+# =============================================================================
+[toolhive]
+
+# Deploys the ToolHive operator and the mcp namespace.
+# OPTIONAL. Default: false
+
+# enabled = false
+
+# =============================================================================
 #    A self-hosted GitHub Actions runner scale set in the cluster, which the
 #    weekly update-apps workflow uses for its apply job (`runs-on: home-cluster`).
 #    The runner registers at repository scope, scales from zero and runs one
