@@ -182,6 +182,9 @@ test-helmfile:
 [doc('Render a template-test fixture in a scratch copy and check it, as the Stop hook does')]
 [group('template')]
 render-fixture fixture:
+    case "{{ fixture }}" in
+        */* | "" ) just log fatal "fixture is a file name under valid/, without a path" fixture "{{ fixture }}" ;;
+    esac
     src="$PWD/.github/template-tests/valid/{{ fixture }}.toml"
     if [ ! -f "$src" ]; then
         just log fatal "no fixture at $src"
