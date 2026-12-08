@@ -11,8 +11,14 @@ spec:
   values:
     operator:
       rbac:
-        # The chart default. The operator watches the mcp namespace.
-        scope: cluster
+        # Binds the operator's role in mcp only, not cluster-wide, where it could read
+        # every Secret. Measured on kind with 0.77.0: vMCP deploys and every config is Valid.
+        scope: namespace
+        allowedNamespaces: ["mcp"]
+      features:
+        # Namespace scope requires it off; it migrates stored CRD versions, which a
+        # fresh install does not have.
+        storageVersionMigrator: false
       env:
         # Stops the update check and usage metrics, here and in every vMCP it deploys.
         - name: TOOLHIVE_SKIP_UPDATE_CHECK
