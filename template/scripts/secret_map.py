@@ -158,7 +158,6 @@ _FIELDS: list[tuple[str, str, str | None]] = [
     ("assay.supabase_url", "assay_enabled", r'^(https://[a-z0-9]+\.supabase\.co)?$'),
     ("assay.supabase_service_role_key", "assay_enabled", SECRET),
     ("assay.google_maps_browser_key", "assay.maps_map_id", GOOGLE_API_KEY),
-    ("assay.google_maps_server_key", "assay.maps_map_id", GOOGLE_API_KEY),
     ("trommel.assay_api_key", "trommel_enabled", API_KEY),
     ("trommel.mcp_api_key", "trommel_enabled", API_KEY),
     ("trommel.metrics_api_key", "trommel_enabled", API_KEY),

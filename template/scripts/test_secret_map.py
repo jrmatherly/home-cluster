@@ -118,7 +118,7 @@ def test_disabled_feature_needs_nothing():
         ({"firecrawl_enabled": True}, "firecrawl/GATEWAY_API_KEY"),
         ({"assay_enabled": True}, "assay/CRON_SECRET"),
         ({"assay_enabled": True}, "assay/SUPABASE_SERVICE_ROLE_KEY"),
-        ({"assay": {"maps_map_id": "8e0a97af9386fef"}}, "assay/GOOGLE_MAPS_SERVER_KEY"),
+        ({"assay": {"maps_map_id": "8e0a97af9386fef"}}, "assay/GOOGLE_MAPS_BROWSER_KEY"),
     ],
 )
 def test_enabled_feature_needs_its_fields(config, field):
@@ -205,13 +205,6 @@ def test_separate_accounts_must_not_share_a_value(item, label, other_item, other
         other_item: [{"label": other_label, "value": "samevalue1234567"}],
     }
     assert f"{item}/{label}: same as {other_item}/{other_label}" in check(found, {})
-
-
-def test_maps_browser_key_is_not_the_server_key():
-    key = "AIza" + "x" * 35
-    fields = [{"label": f"GOOGLE_MAPS_{kind}_KEY", "value": key} for kind in ("BROWSER", "SERVER")]
-    problem = "assay/GOOGLE_MAPS_BROWSER_KEY: same as assay/GOOGLE_MAPS_SERVER_KEY"
-    assert problem in check({"assay": fields}, {})
 
 
 def test_backup_bucket_must_not_be_the_database_bucket():
