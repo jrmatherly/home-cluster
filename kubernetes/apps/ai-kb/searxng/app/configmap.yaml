@@ -39,3 +39,7 @@ data:
         inactive: true
       - name: torch
         inactive: true
+  # Read for botdetection even with the limiter off; when missing, every start
+  # warns. Empty keeps upstream's defaults.
+  limiter.toml: |
+    # Upstream defaults (searx/limiter.toml); the limiter is off in settings.yml.
