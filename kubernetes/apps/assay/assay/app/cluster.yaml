@@ -7,13 +7,14 @@ spec:
   # Each instance is pinned to a node by its local-path volume, so a second one
   # lets a node go down without taking the app with it.
   instances: 2
-  # Started from ai-workspace-db's sizing. The limit went to 1Gi on 2026-12-08 with
-  # shared_buffers at 256MB: the jobs heap is about 100 MB and Best for me read about
-  # 6,000 blocks per run from the OS cache with the 128MB default.
+  # Started from ai-workspace-db's sizing. On 2026-12-08 shared_buffers went to 256MB
+  # and the limit to 1Gi: the jobs heap is about 100 MB and Best for me read about 6,000
+  # blocks per run from the OS cache with the 128MB default. CloudNativePG refuses a
+  # memory request below shared_buffers; 384Mi is the 229Mi working set plus the 128MB.
   resources:
     requests:
       cpu: 50m
-      memory: 128Mi
+      memory: 384Mi
     limits:
       memory: 1Gi
   postgresql:
