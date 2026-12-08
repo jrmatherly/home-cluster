@@ -8,13 +8,18 @@ spec:
   # Each instance is pinned to a node by its local-path volume, so a second one
   # lets a node go down without taking the app with it.
   instances: 2
-  # Not measured yet: ai-workspace-db's sizing as a starting point.
+  # Started from ai-workspace-db's sizing. The limit went to 1Gi on 2026-12-08 with
+  # shared_buffers at 256MB: the jobs heap is about 100 MB and Best for me read about
+  # 6,000 blocks per run from the OS cache with the 128MB default.
   resources:
     requests:
       cpu: 50m
       memory: 128Mi
     limits:
-      memory: 512Mi
+      memory: 1Gi
+  postgresql:
+    parameters:
+      shared_buffers: 256MB
   # Switch the primary over to the replica on a roll, instead of a restart in place
   # that refuses connections for up to the 180 s smart shutdown.
   primaryUpdateMethod: switchover
