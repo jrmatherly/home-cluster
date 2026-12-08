@@ -1,0 +1,42 @@
+# Negative fixture: [open_cowork] with Pocket ID that the internet cannot reach.
+# Expected to be rejected because desktop and CLI sign-in come from the internet.
+# expect: open_cowork requires pocket_id.public: desktop and CLI sign-in from the internet must reach the Pocket ID login
+[network]
+node_cidr = "10.10.10.0/24"
+
+[kubernetes.api]
+addr = "10.10.10.254"
+
+[gateways]
+internal = "10.10.10.252"
+dns = "10.10.10.253"
+external = "10.10.10.251"
+
+[domain]
+name = "example.com"
+
+[dns]
+
+[ingress]
+tunnel_id = "fake"
+
+[repository]
+url = "https://github.com/onedr0p/cluster-template.git"
+
+[postgres.backup]
+endpoint = "https://fake.r2.cloudflarestorage.com"
+bucket = "fake"
+
+[pocket_id]
+enabled = true
+
+[open_cowork]
+oidc_client_id = "fake"
+
+[[nodes]]
+name = "k8s-0"
+address = "10.10.10.100"
+controller = true
+disk = "/dev/sdfake"
+mac_addr = "00:00:00:00:00:00"
+schematic_id = "376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba"

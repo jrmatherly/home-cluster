@@ -179,6 +179,9 @@ maps_map_id = "8e0a97af9386fef"
 [trommel]
 enabled = true
 
+[open_cowork]
+oidc_client_id = "fake-open-cowork"
+
 [github_runner]
 enabled = true
 

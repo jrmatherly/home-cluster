@@ -236,3 +236,36 @@ def test_career_ops_needs_the_credential_its_mode_names():
     assert "career-ops/CLAUDE_OAUTH_TOKEN: missing" not in check({}, proxy)
     assert "career-ops/CLAUDE_OAUTH_TOKEN: missing" in check({}, oauth)
     assert "career-ops/ANTHROPIC_AUTH_TOKEN: missing" not in check({}, oauth)
+
+
+CFG_OCW = {"open_cowork_enabled": True}
+
+
+def test_open_cowork_fields_required():
+    problems = check({"open-cowork": []}, CFG_OCW)
+    for field in (
+        "OIDC_CLIENT_SECRET",
+        "BETTER_AUTH_SECRET",
+        "KEY_ENCRYPTION_KEYS",
+        "POCKET_ID_API_KEY",
+    ):
+        assert f"open-cowork/{field}: missing" in problems
+
+
+def test_open_cowork_keyring_pattern():
+    key = "A" * 43 + "="
+    for bad in (
+        "a" * 64,
+        key,
+        "x1:" + key,
+        "k1:" + key + ",",
+        "k1:" + key + " k2:" + key,
+        "k1:" + key + ",k1:" + key,
+    ):
+        row = {"label": "KEY_ENCRYPTION_KEYS", "value": bad}
+        assert "open-cowork/KEY_ENCRYPTION_KEYS: pattern" in check({"open-cowork": [row]}, CFG_OCW)
+    for good in ("k1:" + key, "k2:" + key + ",k1:" + key, "k1:" + key + ",k10:" + key):
+        row = {"label": "KEY_ENCRYPTION_KEYS", "value": good}
+        assert "open-cowork/KEY_ENCRYPTION_KEYS: pattern" not in check(
+            {"open-cowork": [row]}, CFG_OCW
+        )

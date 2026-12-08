@@ -857,6 +857,19 @@
       "title": "Onepassword",
       "type": "object"
     },
+    "OpenCowork": {
+      "additionalProperties": false,
+      "properties": {
+        "oidc_client_id": {
+          "default": "",
+          "pattern": "^[A-Za-z0-9._~-]*$",
+          "title": "Oidc Client Id",
+          "type": "string"
+        }
+      },
+      "title": "OpenCowork",
+      "type": "object"
+    },
     "PegaProx": {
       "additionalProperties": false,
       "properties": {
@@ -1370,6 +1383,12 @@
       "$ref": "#/$defs/Trommel",
       "default": {
         "enabled": false
+      }
+    },
+    "open_cowork": {
+      "$ref": "#/$defs/OpenCowork",
+      "default": {
+        "oidc_client_id": ""
       }
     },
     "localai": {

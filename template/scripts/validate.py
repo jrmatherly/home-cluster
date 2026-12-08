@@ -617,6 +617,11 @@ class Trommel(Model):
     enabled: bool = False
 
 
+class OpenCowork(Model):
+    # The OIDC client created in the Pocket ID admin UI for open-cowork's sign-in.
+    oidc_client_id: str = Field(default="", pattern=r"^[A-Za-z0-9._~-]*$")
+
+
 class Node(Model):
     name: str = Field(pattern=r"^[a-z0-9][a-z0-9\-]{0,61}[a-z0-9]$|^[a-z0-9]$")
     address: IPv4Address
@@ -689,6 +694,7 @@ class Config(Model):
     firecrawl: Firecrawl = Firecrawl()
     assay: Assay = Assay()
     trommel: Trommel = Trommel()
+    open_cowork: OpenCowork = OpenCowork()
     localai: LocalAi = LocalAi()
     github_runner: GithubRunner = GithubRunner()
     nodes: list[Node]
@@ -945,6 +951,13 @@ class Config(Model):
     @property
     def trommel_enabled(self) -> bool:
         return self.trommel.enabled
+
+    # Gates open-cowork. The client is created in Pocket ID first, so its ID being
+    # set means sign-in is ready.
+    @computed_field
+    @property
+    def open_cowork_enabled(self) -> bool:
+        return self.open_cowork.oidc_client_id != ""
 
     @computed_field
     @property
@@ -1245,6 +1258,17 @@ class Config(Model):
             )
         if self.trommel_enabled and not self.redis_enabled:
             raise ValueError("trommel requires redis: its search cache uses the Redis component")
+        if self.open_cowork_enabled and not self.postgres_backup_enabled:
+            raise ValueError(
+                "open_cowork requires postgres.backup: its database is backed up there"
+            )
+        if self.open_cowork_enabled and not self.pocket_id_enabled:
+            raise ValueError("open_cowork requires pocket_id: Pocket ID is its only login")
+        if self.open_cowork_enabled and not self.pocket_id.public:
+            raise ValueError(
+                "open_cowork requires pocket_id.public: desktop and CLI sign-in from the "
+                "internet must reach the Pocket ID login"
+            )
         if self.network_optimizer_enabled and not self.observability_enabled:
             raise ValueError(
                 "network_optimizer requires observability: Network Optimizer writes its "

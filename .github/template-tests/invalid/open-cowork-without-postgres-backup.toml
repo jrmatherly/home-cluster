@@ -1,0 +1,36 @@
+# Negative fixture: [open_cowork] without the Postgres backup store (and without
+# Pocket ID, whose own check would fire first).
+# Expected to be rejected because its database is backed up there.
+# expect: open_cowork requires postgres.backup: its database is backed up there
+[network]
+node_cidr = "10.10.10.0/24"
+
+[kubernetes.api]
+addr = "10.10.10.254"
+
+[gateways]
+internal = "10.10.10.252"
+dns = "10.10.10.253"
+external = "10.10.10.251"
+
+[domain]
+name = "example.com"
+
+[dns]
+
+[ingress]
+tunnel_id = "fake"
+
+[repository]
+url = "https://github.com/onedr0p/cluster-template.git"
+
+[open_cowork]
+oidc_client_id = "fake"
+
+[[nodes]]
+name = "k8s-0"
+address = "10.10.10.100"
+controller = true
+disk = "/dev/sdfake"
+mac_addr = "00:00:00:00:00:00"
+schematic_id = "376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba"

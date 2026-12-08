@@ -1117,3 +1117,17 @@ def test_itsaplan_git_webhooks_need_an_ingress():
     raw = config_from("internal.toml", **{"itsaplan.enabled": True, "itsaplan.git_webhooks": True})
     with pytest.raises(ConfigError, match="itsaplan.git_webhooks requires ingress.mode other"):
         _load_raw(raw)
+
+
+def test_open_cowork_gate_follows_client_id():
+    assert _load_raw(config_from("public.toml")).open_cowork_enabled is True
+    off = config_from("public.toml", **{"open_cowork.oidc_client_id": None})
+    assert _load_raw(off).open_cowork_enabled is False
+
+
+def test_open_cowork_needs_public_pocket_id():
+    raw = config_from("public.toml", **{"pocket_id.public": False})
+    for section in ("assay", "actual_budget", "media", "ai_workspace", "career_ops"):
+        raw.get(section, {}).pop("public", None)
+    with pytest.raises(ConfigError, match="open_cowork requires pocket_id.public"):
+        _load_raw(raw)

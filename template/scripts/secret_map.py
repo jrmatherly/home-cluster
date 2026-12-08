@@ -44,6 +44,12 @@ EMAIL_LIST = rf"^({_EMAIL})(,({_EMAIL}))*$"
 EMAIL_RULE_LIST = rf"^({_RULE})(,({_RULE}))*$"
 # Network Optimizer's identity store refuses a password without a digit.
 DIGIT_PASSWORD = r'^(?=[^"\\\s$]*[0-9])[^"\\\s$]{8,}$'
+# open-cowork's keyring: k<n>:<base64 of 32 bytes>, comma-separated, first is current, no id twice.
+# The server's parser also takes unpadded keys and spaces; the vault keeps the strict form.
+KEYRING_LIST = (
+    r"^(?!(?:.*,)?(k[0-9]{1,4}):.*,\1:)"
+    r"k[0-9]{1,4}:[A-Za-z0-9+/]{43}=(,k[0-9]{1,4}:[A-Za-z0-9+/]{43}=)*$"
+)
 
 # (cluster.toml path, requires, pattern), one row per field that maps to one label.
 # fmt: off
@@ -163,6 +169,10 @@ _FIELDS: list[tuple[str, str, str | None]] = [
     ("trommel.metrics_api_key", "trommel_enabled", API_KEY),
     ("trommel.mcp_http_token", "trommel_enabled", API_KEY),
     ("trommel.jooble_api_key", "trommel_enabled", SECRET),
+    ("open_cowork.oidc_client_secret", "open_cowork_enabled", SECRET),
+    ("open_cowork.better_auth_secret", "open_cowork_enabled", LONG_SECRET),
+    ("open_cowork.key_encryption_keys", "open_cowork_enabled", KEYRING_LIST),
+    ("open_cowork.pocket_id_api_key", "open_cowork_enabled", SECRET),
     ("localai.api_key", "nvidia_enabled", API_KEY),
     ("localai.oidc_client_secret", "localai_webui_enabled", SECRET),
     ("github_runner.token", "github_runner_enabled", SECRET),
