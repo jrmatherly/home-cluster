@@ -10,6 +10,9 @@ resources:
   #% if etcd_backup_enabled %#
   - ./etcd-snapshot/ks.yaml
   #% endif %#
+  #% if gvisor_enabled %#
+  - ./gvisor/ks.yaml
+  #% endif %#
   - ./metrics-server/ks.yaml
   #% if nvidia_enabled %#
   - ./nvidia-device-plugin/ks.yaml

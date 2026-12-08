@@ -1,0 +1,15 @@
+#% if gvisor_enabled %#
+---
+# Handler registered in containerd by the Talos siderolabs/gvisor extension. Only nodes with
+# gvisor = true carry home-cluster.io/gvisor, and they get it only after the extension is on.
+# runsc (systrap), not runsc-kvm: the workers have nested virtualization, so runsc-kvm would
+# run, but systrap is gVisor's recommended platform inside a VM.
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: gvisor
+handler: runsc
+scheduling:
+  nodeSelector:
+    home-cluster.io/gvisor: "true"
+#% endif %#
