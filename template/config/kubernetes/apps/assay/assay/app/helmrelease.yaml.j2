@@ -37,7 +37,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/assay-web
-              tag: 0.3.17@sha256:c5f2de28450dc0b76c355aeaa50738e5c26bd41c1b8585a20ecd61b1f45fce70
+              tag: 0.3.18@sha256:3e33d90a9198985b0bb9e9603b1a5ff6d78d3234b19d2d0134387b5f6f348056
             env:
               # postgres-js ignores PGSSLMODE, so TLS is chosen in the URL. CloudNativePG's
               # uri is percent-encoded, and its host is a name on the server certificate.
@@ -78,6 +78,9 @@ spec:
               # The defaults minus regional: Trommel's country-specific boards stay out.
               JOBS_SYNC_KEYWORD_SITE_CATEGORIES: job-board,niche,remote,government,freelance
               JOBS_SYNC_FULL_SITE_CATEGORIES: job-board,niche,remote,government,freelance,company
+              # Gate G13 (from 2026-12-08): counts and samples jobs outside the US in dry-run mode
+              # (JOBS_SYNC_COUNTRIES_MODE unset). After a week of samples, the owner's rule is drop.
+              JOBS_SYNC_COUNTRIES: US
             envFrom:
               - secretRef:
                   name: assay-secret
@@ -149,7 +152,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/assay-migrate
-              tag: 0.3.17@sha256:fbcbc21c0d571fe912eb1531672bbdcbecda2e9c007357d2c88e7e61be58793c
+              tag: 0.3.18@sha256:795ec23df36676531083afc894703dc9d1b98c0f5b78f949ad6b5bef2d2d47e8
             env:
               DB_URI: *dbUri
               DATABASE_URL: *databaseUrl
