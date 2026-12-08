@@ -50,6 +50,8 @@ spec:
               EVER_JOBS_CRAWL_ROBOTS_TXT: respect
               # Lever's Crawl-delay paces its sources about 180 s under respect.
               EVER_JOBS_FANOUT_DEADLINE_MS: "300000"
+              # US-market sources only (Assay gate G15). Trommel 0.8.0 does not read it yet.
+              EVER_JOBS_MARKETS: US
             probes:
               startup:
                 enabled: true
