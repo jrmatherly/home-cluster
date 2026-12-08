@@ -294,6 +294,84 @@ spec:
 apiVersion: batch/v1
 kind: CronJob
 metadata:
+  name: fill-search-terms
+spec:
+  schedule: "30 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            assay.io/role: cron
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: call
+              image: quay.io/curl/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+              env:
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: assay-secret
+                      key: CRON_SECRET
+              command:
+                - sh
+                - -c
+                - |
+                  body='{}'
+                  status=$(curl -sS -m 290 -o /tmp/out -w '%{http_code}' \
+                    -X POST http://assay.assay.svc.cluster.local:3000/api/cron/fill-search-terms \
+                    -H "Authorization: Bearer $CRON_SECRET" \
+                    -H 'Content-Type: application/json' \
+                    -d "$body")
+                  rc=$?
+                  cat /tmp/out 2>/dev/null; echo
+                  echo "HTTP $status, curl exit $rc"
+                  case "$rc:$status" in
+                    0:2??) ;;
+                    *) exit 1 ;;
+                  esac
+                  # The sync writes its own side rows, so any row the fill writes is a failed
+                  # side-row write. Failing the Job raises KubeJobFailed.
+                  written=$(sed -n 's/.*"written":\([0-9]*\).*/\1/p' /tmp/out)
+                  case "$written" in
+                    0) ;;
+                    '') echo "no written count in the response"; exit 1 ;;
+                    *) echo "[fill-search-terms] wrote $written missing side rows"; exit 2 ;;
+                  esac
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
   name: funnel-snapshots
 spec:
   schedule: "0 2 * * *"

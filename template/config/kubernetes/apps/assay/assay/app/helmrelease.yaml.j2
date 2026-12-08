@@ -75,6 +75,9 @@ spec:
               # Off until Jason turns the full corpus on: a full sync call then answers ok
               # and syncs nothing.
               JOBS_SYNC_FULL_ENABLED: "false"
+              # The defaults minus regional: Trommel's country-specific boards stay out.
+              JOBS_SYNC_KEYWORD_SITE_CATEGORIES: job-board,niche,remote,government,freelance
+              JOBS_SYNC_FULL_SITE_CATEGORIES: job-board,niche,remote,government,freelance,company
             envFrom:
               - secretRef:
                   name: assay-secret

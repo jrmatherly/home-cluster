@@ -4,6 +4,7 @@
   {"name": "job-alerts-evening", "schedule": "0 18 * * *", "path": "/api/cron/job-alerts", "frequencies": '["twice_daily"]'},
   {"name": "job-alerts-weekly", "schedule": "0 8 * * 1", "path": "/api/cron/job-alerts", "frequencies": '["weekly"]'},
   {"name": "cleanup", "schedule": "0 3 * * *", "path": "/api/cron/cleanup"},
+  {"name": "fill-search-terms", "schedule": "30 3 * * *", "path": "/api/cron/fill-search-terms", "backoff": 0, "check_written": true},
   {"name": "funnel-snapshots", "schedule": "0 2 * * *", "path": "/api/cron/funnel-snapshots"},
   {"name": "inbox-sync", "schedule": "0 * * * *", "path": "/api/inbox/cron-sync"},
   {"name": "jobs-sync", "schedule": "*/15 * * * *", "path": "/api/jobs/sync", "mode": "keywords", "deadline_ms": 550000, "timeout": 570, "active_deadline": 660},
@@ -104,6 +105,16 @@ spec:
                     0:2??) ;;
                     *) exit 1 ;;
                   esac
+#% if job.get("check_written") %#
+                  # The sync writes its own side rows, so any row the fill writes is a failed
+                  # side-row write. Failing the Job raises KubeJobFailed.
+                  written=$(sed -n 's/.*"written":\([0-9]*\).*/\1/p' /tmp/out)
+                  case "$written" in
+                    0) ;;
+                    '') echo "no written count in the response"; exit 1 ;;
+                    *) echo "[fill-search-terms] wrote $written missing side rows"; exit 2 ;;
+                  esac
+#% endif %#
 #% endif %#
               securityContext:
                 allowPrivilegeEscalation: false
