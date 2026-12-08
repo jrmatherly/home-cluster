@@ -1,0 +1,72 @@
+#% if open_cowork_enabled %#
+---
+# Only the gateways reach the server. Kubelet probes are always admitted.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: open-cowork
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: open-cowork
+      app.kubernetes.io/controller: open-cowork
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# The server reaches DNS, its database and Pocket ID, plus the API server
+# (ciliumnetworkpolicy.yaml). No public egress: later plans add their own holes.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: open-cowork-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: open-cowork
+      app.kubernetes.io/controller: open-cowork
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: open-cowork-db
+      ports:
+        - protocol: TCP
+          port: 5432
+    # Pods resolve auth.${SECRET_DOMAIN} to the internal gateway, whose Envoy
+    # pods run in the network namespace and listen on 10443: the Service maps
+    # 443 to it, and Cilium translates before policy (the socket load balancer
+    # at connect time, or per packet at the pod's veth with gVisor's
+    # hostNamespaceOnly), so the policy sees the pod port.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+      ports:
+        - protocol: TCP
+          port: 10443
+    # The gateway's own address too, in case the policy sees the packet before
+    # Cilium translates it to an Envoy pod.
+    - to:
+        - ipBlock:
+            cidr: #{ gateways.internal }#/32
+      ports:
+        - protocol: TCP
+          port: 443
+#% endif %#

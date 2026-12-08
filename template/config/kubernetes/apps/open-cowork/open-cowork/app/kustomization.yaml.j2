@@ -5,10 +5,12 @@ kind: Kustomization
 components:
   - ../../../../components/postgres
 resources:
+  - ./ciliumnetworkpolicy.yaml
   - ./cluster.yaml
   - ./externalsecret.yaml
   - ./helmrelease.yaml
   - ./httproute.yaml
+  - ./networkpolicy.yaml
   - ./ocirepository.yaml
   - ./scheduledbackup.yaml
 #% endif %#
