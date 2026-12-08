@@ -1,0 +1,19 @@
+#% if toolhive_enabled %#
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./externalsecret.yaml
+  - ./mcpauthzconfig.yaml
+  #% if trommel_enabled %#
+  - ./mcpexternalauthconfig.yaml
+  #% endif %#
+  - ./mcpgroup.yaml
+  - ./mcpoidcconfig.yaml
+  - ./mcpserverentries.yaml
+  - ./mcptelemetryconfig.yaml
+  #% if trommel_enabled %#
+  - ./trommel-externalsecret.yaml
+  #% endif %#
+  - ./virtualmcpserver.yaml
+#% endif %#

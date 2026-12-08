@@ -1,0 +1,14 @@
+#% if toolhive_enabled and trommel_enabled %#
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPExternalAuthConfig
+metadata:
+  name: trommel-bearer
+spec:
+  type: headerInjection
+  headerInjection:
+    headerName: Authorization
+    valueSecretRef:
+      name: mcp-backend-trommel
+      key: header-value
+#% endif %#

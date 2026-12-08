@@ -1,0 +1,79 @@
+#% if toolhive_enabled %#
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: VirtualMCPServer
+metadata:
+  name: tools
+spec:
+  groupRef:
+    name: tools
+  config:
+    aggregation:
+      conflictResolution: prefix
+      conflictResolutionConfig:
+        prefixFormat: "{workload}_"
+      # Hide the helper's raw tools; the composite steps below still call them.
+      tools:
+        - workload: openwork-helper
+          excludeAll: true
+    # The stock desktop's health probe needs these two names, unprefixed. Without
+    # them it re-mints its MCP token every 5 minutes and reconnects openwork-cloud.
+    # Never rename them without open-cowork's toolhive-smoke test passing.
+    compositeTools:
+      - name: search_capabilities
+        description: Search the tools your organization granted you.
+        parameters:
+          type: object
+          properties:
+            query:
+              type: string
+            intent:
+              type: string
+        steps:
+          - id: s
+            tool: openwork-helper.search_capabilities
+            arguments:
+              query: "{{.params.query}}"
+              intent: "{{.params.intent}}"
+      - name: execute_capability
+        description: Run one granted tool by name.
+        parameters:
+          type: object
+          properties:
+            name:
+              type: string
+            arguments:
+              type: object
+          required:
+            - name
+        steps:
+          - id: e
+            tool: openwork-helper.execute_capability
+            arguments:
+              name: "{{.params.name}}"
+              # The step receives this as a JSON string; the helper parses it.
+              arguments: "{{json .params.arguments}}"
+  incomingAuth:
+    type: oidc
+    oidcConfigRef:
+      name: open-cowork
+      audience: https://cowork.${SECRET_DOMAIN}/mcp/agent/connections/tools
+      resourceUrl: https://cowork.${SECRET_DOMAIN}/mcp/agent/connections/tools
+    authzConfigRef:
+      name: mcp-policy
+  outgoingAuth:
+    source: discovered
+  telemetryConfigRef:
+    name: tools
+  podTemplateSpec:
+    spec:
+      containers:
+        - name: vmcp
+          env:
+            # 0.77.0's RFC 7662 client ignores insecureAllowHTTP and refuses http://
+            # URLs. Process-wide: it lifts the HTTPS-only check, not the
+            # introspection private-IP gate. The NetworkPolicy is the fence. Remove
+            # it once ToolHive fixes introspection and the smoke test passes.
+            - name: INSECURE_DISABLE_URL_VALIDATION
+              value: "true"
+#% endif %#

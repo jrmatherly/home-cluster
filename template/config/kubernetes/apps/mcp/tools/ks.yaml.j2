@@ -1,0 +1,25 @@
+#% if toolhive_enabled %#
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: tools
+spec:
+  # Its manifests use the ToolHive CRDs, which the operator's dependency installs.
+  dependsOn:
+    - name: toolhive-operator
+      namespace: toolhive-system
+  interval: 1h
+  path: ./kubernetes/apps/mcp/tools/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: mcp
+  wait: false
+#% endif %#
