@@ -44,6 +44,12 @@ spec:
                   secretKeyRef:
                     name: trommel-secret
                     key: API_KEYS
+              # Read once at startup; a blank or wrong key still boots, and Jooble answers 403.
+              JOOBLE_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: trommel-secret
+                    key: JOOBLE_API_KEY
               # Goes into the crawler's User-Agent, so a site operator can reach the
               # maintainer. Never a personal address.
               EVER_JOBS_CRAWL_CONTACT: https://github.com/jrmatherly/Trommel/issues
@@ -55,6 +61,12 @@ spec:
               EVER_JOBS_MARKETS: US
               # Dice rows carry expiresAt (Trommel Q-160; Assay v0.3.16 and later read it).
               DICE_SEND_EXPIRES_AT: "true"
+              # Interim until Trommel 0.10.0's daily budget, whose deploy note says to remove it.
+              # Jooble's free key allows 100 requests a day and a daily-quota 429 never recovers:
+              # no retry on 429, and one request per 15 min per process (about 96 a day), refused
+              # as rate_limited within 2 s otherwise. The policy is the whole value: no preset or
+              # other policy is set. Adzuna is not used (no paid plan).
+              EVER_JOBS_CRAWL_POLICIES: '{"sites":{"jooble":{"retryStatuses":[502,503,504],"minIntervalMs":900000,"maxQueueWaitMs":2000}}}'
             probes:
               startup:
                 enabled: true

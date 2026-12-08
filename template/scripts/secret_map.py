@@ -162,6 +162,7 @@ _FIELDS: list[tuple[str, str, str | None]] = [
     ("trommel.mcp_api_key", "trommel_enabled", API_KEY),
     ("trommel.metrics_api_key", "trommel_enabled", API_KEY),
     ("trommel.mcp_http_token", "trommel_enabled", API_KEY),
+    ("trommel.jooble_api_key", "trommel_enabled", SECRET),
     ("localai.api_key", "nvidia_enabled", API_KEY),
     ("localai.oidc_client_secret", "localai_webui_enabled", SECRET),
     ("github_runner.token", "github_runner_enabled", SECRET),
