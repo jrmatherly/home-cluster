@@ -11,11 +11,11 @@ open-cowork is the org server for the OpenWork desktop app, the OpenCode CLI and
 
 | Step | State |
 | --- | --- |
-| Templates: section, database, routes, server, NetworkPolicies | Committed, not pushed |
-| Image `ghcr.io/jrmatherly/open-cowork:0.1.0` | Published and pinned by digest |
+| Templates: section, database, routes, server, NetworkPolicies | Live since 2026-12-08 |
+| Image `ghcr.io/jrmatherly/open-cowork:0.1.1` | Published and pinned by digest |
 | Pocket ID groups, client and `portal-bot` | Created; the API key expires 2027-12-08 |
 | Vault item `open-cowork` | Created, `secrets-check` clean |
-| First rollout and checks | Not run |
+| First rollout and checks | Deployed and Ready in under a minute; backup, admin-path 404s, network fence and account rights pass. Sign-in and memory checks pending |
 
 ## What it is
 
@@ -28,7 +28,7 @@ The server runs in the `open-cowork` namespace under the `restricted` pod securi
 | `cowork.${SECRET_DOMAIN}` | internal and external | Everything but `/admin`, `/api/admin` and `/oauth/introspect`, which answer 404 |
 | `cowork-admin.${SECRET_DOMAIN}` | internal only | The admin portal, the admin API and sign-in; the app answers other paths with 404 |
 
-Envoy answers the admin paths on the public host itself, before the request reaches the app. Paths Envoy does not decode, such as percent-encoded letters, reach the app, whose host gate refuses them.
+Envoy answers the admin paths on the public host itself, before the request reaches the app. Paths Envoy does not normalise, such as double-encoded letters and case variants, reach the app, whose host gate refuses them.
 
 ## Pocket ID setup
 
@@ -84,8 +84,8 @@ After the push and `just kube reconcile`:
     curl -sI --path-as-is "https://cowork.${SECRET_DOMAIN}/admin"
     ```
 
-    - `/admin`, `/api/admin/users`, `//admin`, `/admin/../admin`, `/oauth/introspect`: `404` with no `content-security-policy` header (Envoy answered).
-    - `/%61dmin`, `/api/%61dmin/x`, `/ADMIN`: `404` with a `content-security-policy` header (the app answered).
+    - `/admin`, `/api/admin/users`, `//admin`, `/admin/../admin`, `/oauth/introspect`, `/%61dmin`, `/api/%61dmin/x`: `404` with no `content-security-policy` header (Envoy answered).
+    - `/api/%2561dmin/me`, `/ADMIN`: `404` with a `content-security-policy` header (the app answered).
     - `/admin%2Fx`: a `307` to the unescaped path, which then 404s.
     - A `200`, `302` or `401` on any of them blocks go-live.
 4. `dig +short cowork-admin.${SECRET_DOMAIN} @1.1.1.1` is empty: the admin host is not public.
