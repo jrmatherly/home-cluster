@@ -179,6 +179,25 @@ test-helmfile:
     helmfile --file "{{ bootstrap_dir }}/helmfile/apps.yaml" template --quiet > /dev/null
     just log info "bootstrap charts rendered cleanly"
 
+[doc('Render a template-test fixture in a scratch copy and check it, as the Stop hook does')]
+[group('template')]
+render-fixture fixture:
+    src="$PWD/.github/template-tests/valid/{{ fixture }}.toml"
+    if [ ! -f "$src" ]; then
+        just log fatal "no fixture at $src"
+    fi
+    out="${TMPDIR:-/tmp}/render-fixture-{{ fixture }}"
+    rm -rf "$out"
+    mkdir -p "$out"
+    git ls-files -z --cached --others --exclude-standard | rsync -a --from0 --files-from=- ./ "$out/"
+    cd "$out"
+    HOME_CLUSTER_CONFIG="$src" PYTHONDONTWRITEBYTECODE=1 UV_PROJECT_ENVIRONMENT="{{ justfile_dir() }}/.venv" uv run --quiet --locked --no-dev makejinja
+    oxfmt --check ./bootstrap ./kubernetes ./talos
+    bash template/resources/kubeconform.sh kubernetes
+    cd talos
+    TALOSCONFIG="$out/talos/talosconfig" topf render --confirm=false --output "$out/.topf-out" >/dev/null
+    echo "rendered: $out"
+
 [private]
 validate-kubernetes:
     bash "{{ template_resources }}/kubeconform.sh" "{{ kubernetes_dir }}"

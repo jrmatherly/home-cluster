@@ -1,9 +1,11 @@
+import os
 from typing import Any
 
 import makejinja
 import validate
 
-CONFIG_FILE = 'cluster.toml'
+# `just template render-fixture` points this at a test fixture.
+CONFIG_FILE = os.environ.get('HOME_CLUSTER_CONFIG', 'cluster.toml')
 
 # SSH host keys as published by each provider. Must cover every host in
 # KNOWN_SSH_HOSTS in validate.py; any other host requires the user to set
