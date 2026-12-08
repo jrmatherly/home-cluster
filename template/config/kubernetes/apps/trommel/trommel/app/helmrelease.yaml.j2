@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/trommel-api
-              tag: 0.9.0@sha256:6f7093083582b737ecf86375b6ce4c24222dc486576f4593869b374802102fa8
+              tag: 0.10.0@sha256:77cade8039ba9310fa077b410ff70ee0b3fd5a1cce8b0106e360066821a424fc
             # ENABLE_API_KEY_AUTH, RATE_LIMIT_ENABLED and ENABLE_METRICS stay unset, so the
             # image's defaults (on) apply: a flag that is set but blank stops the boot.
             env:
@@ -61,13 +61,6 @@ spec:
               EVER_JOBS_MARKETS: US
               # Dice rows carry expiresAt (Trommel Q-160; Assay v0.3.16 and later read it).
               DICE_SEND_EXPIRES_AT: "true"
-              # Interim until Trommel 0.10.0's daily budget, whose deploy note says to remove it.
-              # Jooble's free key allows 100 requests a day and a daily-quota 429 never recovers:
-              # no retry on 429, and one request per 14.5 min per process (about 99 a day; 30 s of
-              # slack against Assay's 15-min keyword runs), refused as rate_limited within 2 s
-              # otherwise. The robots.txt fetch (cached 24 h) uses the same slot. The policy is
-              # the whole value: no preset or other policy is set. Adzuna is not used (no paid plan).
-              EVER_JOBS_CRAWL_POLICIES: '{"sites":{"jooble":{"retryStatuses":[502,503,504],"minIntervalMs":870000,"maxQueueWaitMs":2000}}}'
             probes:
               startup:
                 enabled: true
@@ -117,7 +110,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/trommel-mcp
-              tag: 0.9.0@sha256:3422c61e5850636c5fb5341f7cac0cdf044958e4daa546111f3d471c2eeda1bd
+              tag: 0.10.0@sha256:864a39bb6ff12969201c0aa70d899ed047a6ba5854e66f25e07c558ccdbc4855
             env:
               MCP_HTTP_TOKEN:
                 valueFrom:
