@@ -34,4 +34,10 @@ data:
         disabled: false
       - name: yahoo
         disabled: false
+      # Onion engines need Tor. inactive skips loading them, so the start log has
+      # no "can't register engine" errors; disabled would still try to load them.
+      - name: ahmia
+        inactive: true
+      - name: torch
+        inactive: true
 #% endif %#
