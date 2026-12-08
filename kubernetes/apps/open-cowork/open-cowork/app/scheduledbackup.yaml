@@ -1,0 +1,18 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: open-cowork-db
+spec:
+  # Six fields, seconds first: 06:45 UTC, after Assay's 06:30, every day.
+  schedule: "0 45 6 * * *"
+  immediate: true
+  backupOwnerReference: self
+  cluster:
+    name: open-cowork-db
+  # A standby cannot close the WAL segment a backup ends in, so on a quiet
+  # database the backup is not restorable until the next segment switch.
+  target: primary
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

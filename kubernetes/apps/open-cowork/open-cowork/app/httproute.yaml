@@ -1,0 +1,62 @@
+---
+# The public host never serves the admin portal, the admin API or token
+# introspection. /oauth/introspect is for vMCP inside the cluster, which calls
+# the Service directly, so the internet never probes tokens. Envoy merges
+# slashes and resolves dot segments before matching; percent-encoded letters
+# and case variants reach the app, whose host gate refuses them.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: open-cowork
+spec:
+  hostnames: ["cowork.${SECRET_DOMAIN}"]
+  parentRefs:
+    - name: envoy-internal
+      namespace: network
+      sectionName: https
+    - name: envoy-external
+      namespace: network
+      sectionName: https
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /admin }
+        - path: { type: PathPrefix, value: /api/admin }
+        - path: { type: PathPrefix, value: /oauth/introspect }
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: open-cowork-not-found
+    - backendRefs:
+        - name: open-cowork
+          port: 8080
+---
+# The admin host, on the internal gateway only.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: open-cowork-admin
+spec:
+  hostnames: ["cowork-admin.${SECRET_DOMAIN}"]
+  parentRefs:
+    - name: envoy-internal
+      namespace: network
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: open-cowork
+          port: 8080
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: open-cowork-not-found
+spec:
+  directResponse:
+    statusCode: 404
+    contentType: application/json
+    body:
+      type: Inline
+      # Quoted, or YAML reads the JSON as a map.
+      inline: '{"error":"not_found"}'
