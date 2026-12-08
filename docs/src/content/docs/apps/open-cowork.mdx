@@ -13,8 +13,8 @@ open-cowork is the org server for the OpenWork desktop app, the OpenCode CLI and
 | --- | --- |
 | Templates: section, database, routes, server, NetworkPolicies | Committed, not pushed |
 | Image `ghcr.io/jrmatherly/open-cowork:0.1.0` | Published and pinned by digest |
-| Pocket ID groups, client and `portal-bot` | Not created |
-| Vault item `open-cowork` | Not created |
+| Pocket ID groups, client and `portal-bot` | Created; the API key expires 2027-12-08 |
+| Vault item `open-cowork` | Created, `secrets-check` clean |
 | First rollout and checks | Not run |
 
 ## What it is
@@ -26,7 +26,7 @@ The server runs in the `open-cowork` namespace under the `restricted` pod securi
 | Host | Gateways | Serves |
 | --- | --- | --- |
 | `cowork.${SECRET_DOMAIN}` | internal and external | Everything but `/admin`, `/api/admin` and `/oauth/introspect`, which answer 404 |
-| `cowork-admin.${SECRET_DOMAIN}` | internal only | Everything, the admin portal and admin API included |
+| `cowork-admin.${SECRET_DOMAIN}` | internal only | The admin portal, the admin API and sign-in; the app answers other paths with 404 |
 
 Envoy answers the admin paths on the public host itself, before the request reaches the app. Paths Envoy does not decode, such as percent-encoded letters, reach the app, whose host gate refuses them.
 
@@ -94,6 +94,8 @@ After the push and `just kube reconcile`:
 7. From the LAN, sign in at `https://cowork-admin.${SECRET_DOMAIN}/auth/sign-in?next=/api/admin/me` and see `"isAdmin":true`.
 8. A Pocket ID user in no group is refused by Pocket ID. Delete that user afterwards.
 9. `kubectl -n open-cowork top pod` stays under the 384Mi limit, idle and after the sign-in checks.
+
+If the first install times out, for example on a wrong vault field, fix the cause, then run `flux reconcile hr open-cowork -n open-cowork --force`: the HelmRelease does not retry a failed install by itself.
 
 ## Sources
 

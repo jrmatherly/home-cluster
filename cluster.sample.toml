@@ -1332,8 +1332,8 @@ schematic_id = ""
 #    secret), BETTER_AUTH_SECRET (at least 32 characters), KEY_ENCRYPTION_KEYS
 #    (k1: followed by `openssl rand -base64 32`; rotate by prepending a new
 #    entry, never by changing one) and POCKET_ID_API_KEY (an API key of the
-#    portal-bot admin user). With [cliproxyapi] on, it also reads that item's
-#    MANAGEMENT_KEY.
+#    portal-bot admin user). With [cliproxyapi] on, it also reads
+#    MANAGEMENT_KEY from the `cliproxyapi` item.
 # =============================================================================
 [open_cowork]
 
