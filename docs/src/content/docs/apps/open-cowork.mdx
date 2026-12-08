@@ -1,0 +1,101 @@
+---
+title: Open CoWork
+description: Set up the Pocket ID client, groups and API key, and the vault item, that the open-cowork server needs, then check the first rollout.
+sidebar:
+  order: 25
+---
+
+open-cowork is the org server for the OpenWork desktop app, the OpenCode CLI and the admin portal. It is deployed from the `[open_cowork]` section of the cluster config and `kubernetes/apps/open-cowork/`. This page covers the steps outside Git: the Pocket ID objects, the vault item, and the checks after the first rollout.
+
+## Status on 2026-12-08
+
+| Step | State |
+| --- | --- |
+| Templates: section, database, routes, server, NetworkPolicies | Committed, not pushed |
+| Image `ghcr.io/jrmatherly/open-cowork:0.1.0` | Published and pinned by digest |
+| Pocket ID groups, client and `portal-bot` | Not created |
+| Vault item `open-cowork` | Not created |
+| First rollout and checks | Not run |
+
+## What it is
+
+The server runs in the `open-cowork` namespace under the `restricted` pod security level, with its own CloudNativePG database, `open-cowork-db`. The database has one instance at launch and is backed up daily at 06:45 UTC. Pocket ID is the only sign-in. The section needs `[pocket_id]` with `public = true`, because desktop and CLI sign-in come from the internet, and `[postgres.backup]`.
+
+## Hosts
+
+| Host | Gateways | Serves |
+| --- | --- | --- |
+| `cowork.${SECRET_DOMAIN}` | internal and external | Everything but `/admin`, `/api/admin` and `/oauth/introspect`, which answer 404 |
+| `cowork-admin.${SECRET_DOMAIN}` | internal only | Everything, the admin portal and admin API included |
+
+Envoy answers the admin paths on the public host itself, before the request reaches the app. Paths Envoy does not decode, such as percent-encoded letters, reach the app, whose host gate refuses them.
+
+## Pocket ID setup
+
+All in the admin UI at `https://auth.${SECRET_DOMAIN}`. The general recipe is on the [Pocket ID](/apps/pocket-id/) page.
+
+1. Create the groups `cowork-users` and `cowork-admins`. An admin joins both, because the client admits only `cowork-users`.
+2. Create the OIDC client `open-cowork`:
+    - Confidential, not public, with PKCE required.
+    - Two callback URLs, one per sign-in instance. Without the second, admin sign-in fails:
+        - `https://cowork.${SECRET_DOMAIN}/api/auth/callback/pocket-id`
+        - `https://cowork-admin.${SECRET_DOMAIN}/api/auth/callback/pocket-id`
+    - Allowed user groups: `cowork-users` only. Pocket ID then stops non-members on its own page.
+    - Copy the client ID and the secret. The secret goes only into the vault item.
+3. Create the user `portal-bot` with admin rights, in no `cowork-*` group. An API key needs a session: make a one-time access link for `portal-bot`, sign in with it, create an API key named `open-cowork` with a one-year expiry, and sign out.
+    - The key carries all of the user's admin rights, so it is as sensitive as an admin session.
+    - Pocket ID sends no expiry mail here. Record the expiry date in the rule file and set a reminder 30 days before it. A lapsed key shows as failed `identity.sync` audit rows; nothing is revoked.
+    - To rotate: create a new key as `portal-bot`, put it in the vault, let the pod restart, check one successful sync, then delete the old key.
+4. Keep two settings closed: "Allow user signups" disabled, and "Allow own account edit" off (its default is on).
+
+## Vault item
+
+The vault item `open-cowork` (see [External Secrets and 1Password](/apps/external-secrets/)) holds four fields, labels exact:
+
+| Field | Value |
+| --- | --- |
+| `OIDC_CLIENT_SECRET` | The `open-cowork` client's secret |
+| `BETTER_AUTH_SECRET` | `openssl rand -base64 48` |
+| `KEY_ENCRYPTION_KEYS` | `k1:` followed by the output of `openssl rand -base64 32`, no spaces |
+| `POCKET_ID_API_KEY` | The `portal-bot` API key |
+
+`KEY_ENCRYPTION_KEYS` is a keyring, and its first entry is the current key. Rotate it only by putting a new `kN:` entry first. Never change or remove an existing entry: every row sealed under that id becomes unreadable.
+
+With `[cliproxyapi]` on, the server also reads `MANAGEMENT_KEY` from the `cliproxyapi` item.
+
+Then set `oidc_client_id` in `[open_cowork]` and check the fields:
+
+```sh
+just template scaffold open_cowork
+just template check-layout
+just template secrets-check
+just configure
+```
+
+## Checks
+
+After the push and `just kube reconcile`:
+
+1. `flux get ks -n open-cowork` is Ready, `kubectl -n open-cowork get externalsecret open-cowork` shows `SecretSynced True`, and the pod is Ready.
+2. `kubectl cnpg status open-cowork-db -n open-cowork` is healthy with a first archived WAL, and `kubectl -n open-cowork get backup` shows the first backup `completed`.
+3. The admin paths on the public host, from the LAN and from a phone off Wi-Fi:
+
+    ```sh
+    curl -sI --path-as-is "https://cowork.${SECRET_DOMAIN}/admin"
+    ```
+
+    - `/admin`, `/api/admin/users`, `//admin`, `/admin/../admin`, `/oauth/introspect`: `404` with no `content-security-policy` header (Envoy answered).
+    - `/%61dmin`, `/api/%61dmin/x`, `/ADMIN`: `404` with a `content-security-policy` header (the app answered).
+    - `/admin%2Fx`: a `307` to the unescaped path, which then 404s.
+    - A `200`, `302` or `401` on any of them blocks go-live.
+4. `dig +short cowork-admin.${SECRET_DOMAIN} @1.1.1.1` is empty: the admin host is not public.
+5. `kubectl auth can-i list secrets -A --as=system:serviceaccount:open-cowork:open-cowork` is `no`.
+6. From off the LAN, `https://cowork.${SECRET_DOMAIN}/api/runtime-config` names the public host. Sign in at `https://cowork.${SECRET_DOMAIN}/auth/sign-in?next=/v1/me` and land on your user JSON.
+7. From the LAN, sign in at `https://cowork-admin.${SECRET_DOMAIN}/auth/sign-in?next=/api/admin/me` and see `"isAdmin":true`.
+8. A Pocket ID user in no group is refused by Pocket ID. Delete that user afterwards.
+9. `kubectl -n open-cowork top pod` stays under the 384Mi limit, idle and after the sign-in checks.
+
+## Sources
+
+- Repo: `[open_cowork]` in `cluster.sample.toml`, `template/config/kubernetes/apps/open-cowork/`, `.claude/rules/apps/open-cowork.md`.
+- open-cowork's P3 plan, `docs/superpowers/plans/2026-12-07-p3-open-cowork-deploy.md`, Task 7.

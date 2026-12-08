@@ -104,7 +104,7 @@ The export squashes every client to uid 1000, and the kubelet never chowns the s
 database includes `components/postgres`, which adds the `postgres-backup` ObjectStore from
 `[postgres.backup]`, the `postgresql` ImageCatalog and a `postgres` PodMonitor to its namespace.
 Each Cluster has two instances on different nodes, except `ai-kb-db`, which runs one because the
-community pg_search refuses to start on a standby. Cluster names are unique across
+community pg_search refuses to start on a standby, and `open-cowork-db`, which runs one at launch. Cluster names are unique across
 namespaces because backups land under the Cluster's name in the bucket. A `postgres-backup`
 PrometheusRule alerts on a failed backup, a backup older than 36 hours, failing WAL archiving, a
 missing backup metric, a lagging replica and a cluster down to one instance. The component's

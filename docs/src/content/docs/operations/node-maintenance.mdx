@@ -29,16 +29,21 @@ wherever they landed), and LocalAI, which needs the GPU only gpu-1 has. `just ta
 lists all three kinds before you touch anything. Pinned pods sit Pending while the node is down
 and schedule by themselves when it is back. That is expected, not a failure.
 
-Postgres: there are nine CloudNativePG clusters (`ai-kb-db`, `ai-workspace-db`, `itsaplan-db`, `kener-db`,
-`langfuse-db`, `matherlynet-db`, `pocket-id-db`, `radar-db`, `reactive-resume-db`), and each but
-`ai-kb-db` has two instances, kept on different nodes by required anti-affinity. A change to a
-Cluster or its image rolls the replica, then switches over (`primaryUpdateMethod: switchover`, about
-34 s a pair, measured 2026-11-01), and `ai-kb-db` restarts in place. The primary's PodDisruptionBudget blocks
-eviction, so a drain that meets a primary hangs. `just talos drain` switches every primary on the
-node over to its replica first (about 16 s each, measured). `ai-kb-db` has one instance, so
-`drain`, `stop-node` and `reboot-node` log a warning and skip its switchover: its pod goes down with
-the node, because its `local-path` volume is pinned there, and comes back when the node does. AI
-KB is down for that time.
+Postgres: there are eleven CloudNativePG clusters (`ai-kb-db`, `ai-workspace-db`, `assay-db`,
+`itsaplan-db`, `kener-db`, `langfuse-db`, `matherlynet-db`, `open-cowork-db`, `pocket-id-db`,
+`radar-db`, `reactive-resume-db`), and each but `ai-kb-db` and `open-cowork-db` has two instances,
+kept on different nodes by required anti-affinity. A change to a Cluster or its image rolls the
+replica, then switches over (`primaryUpdateMethod: switchover`, about 34 s a pair, measured
+2026-11-01), and `ai-kb-db` and `open-cowork-db` restart in place. The primary's
+PodDisruptionBudget blocks eviction, so a plain `kubectl drain` that meets a primary hangs.
+`just talos drain` switches every primary on the node over to its replica first (about 16 s each,
+measured). `ai-kb-db` and `open-cowork-db` have one instance, so for them `drain` (and `stop-node`
+and `reboot-node`, which call it) logs a warning, annotates the Cluster
+`home-cluster.io/maintenance-node`, and opens a CloudNativePG maintenance window
+(`nodeMaintenanceWindow` with `reusePVC: true`), which drops the budget and keeps the volume. The
+pod goes down with the node, because its `local-path` volume is pinned there, and the app (AI KB or
+open-cowork) is down until `just talos resume <node>` or `just talos end-maintenance <node>` ends
+the window.
 
 The gateway path has budgets of its own: `envoyPDB` keeps one Envoy pod of each gateway up and
 CoreDNS allows one unavailable. `cloudflared` runs two connectors with preferred anti-affinity and no

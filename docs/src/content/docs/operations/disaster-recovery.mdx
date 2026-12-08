@@ -68,7 +68,7 @@ Try to restore quorum first. Compare `talosctl -n <cp-1 address> etcd members` a
 
 ## Lost a database
 
-Seven clusters archive to the `postgres-backup` ObjectStore, each under its own name. `radar-db` has no backup by design, because it holds seven days of history. A lost one starts empty. Scheduled backups run on the primary (`target: primary`), because a backup taken on a replica of a quiet database ended in a WAL segment that stayed unarchived for days (read 2026-11-01).
+Ten clusters archive to the `postgres-backup` ObjectStore, each under its own name. `radar-db` has no backup by design, because it holds seven days of history. A lost one starts empty. Scheduled backups run on the primary (`target: primary`), because a backup taken on a replica of a quiet database ended in a WAL segment that stayed unarchived for days (read 2026-11-01).
 
 | Namespace | Cluster | Instances | Backup (UTC) |
 | --- | --- | --- | --- |
@@ -79,6 +79,9 @@ Seven clusters archive to the `postgres-backup` ObjectStore, each under its own 
 | `ai-workspace` | `ai-workspace-db` | 2 | 05:00 |
 | `ai-kb` | `ai-kb-db` | 1 | 05:30 |
 | `langfuse` | `langfuse-db` | 2 | 05:45 |
+| `itsaplan` | `itsaplan-db` | 2 | 06:00 |
+| `assay` | `assay-db` | 2 | 06:30 |
+| `open-cowork` | `open-cowork-db` | 1 | 06:45 |
 | `radar` | `radar-db` | 2 | none |
 
 Recreate the Cluster with the same name, because the name is the bucket key, and add this stanza:
