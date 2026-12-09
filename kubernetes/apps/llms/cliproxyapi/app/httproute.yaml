@@ -20,8 +20,10 @@ metadata:
   name: cliproxyapi-cowork
 spec:
   hostnames: ["cowork.${SECRET_DOMAIN}"]
+  # Not on envoy-external: Envoy matches query names undecoded and CPA decodes them, so
+  # ?k%65y=<service key> passes the reject rules. Public access waits for a filter that
+  # refuses any query string.
   parentRefs:
-    - { name: envoy-external, namespace: network, sectionName: https }
     - { name: envoy-internal, namespace: network, sectionName: https }
     - { name: envoy-internal, namespace: network, sectionName: workload }
   rules:
