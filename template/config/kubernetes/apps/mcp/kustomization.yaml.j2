@@ -7,4 +7,7 @@ namespace: mcp
 resources:
   - ./namespace.yaml
   - ./tools/ks.yaml
+  #% if toolhive_ms365_enabled %#
+  - ./ms365/ks.yaml
+  #% endif %#
 #% endif %#

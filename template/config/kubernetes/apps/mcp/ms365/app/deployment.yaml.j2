@@ -1,0 +1,69 @@
+#% if toolhive_ms365_enabled %#
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms365-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ms365-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ms365-mcp
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # The image's user is the name node, which the kubelet cannot check.
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: ghcr.io/softeria/ms-365-mcp-server:0.202.0@sha256:9f31df9332caf206a096ca35f4b7d70026c4d5e0c487ee769debc4855c287a2b
+          # The presets match the Graph scopes open-cowork requests. Never --discovery:
+          # its execute-tool is destructiveHint, so automations would get nothing.
+          args: ["--http", "3000", "--org-mode", "--preset", "mail,calendar,files"]
+          env:
+            # vMCP is the only caller, so the per-IP limit would be one budget for every user.
+            - name: MS365_MCP_RATE_LIMIT_DISABLED
+              value: "true"
+            # The audit file grows without bound; the events still go to stderr.
+            - name: MS365_MCP_AUDIT_LOG
+              value: "false"
+            - name: HOME
+              value: /home/node
+          ports:
+            - name: http
+              containerPort: 3000
+          readinessProbe:
+            tcpSocket:
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 192Mi
+            limits:
+              memory: 384Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: home
+              mountPath: /home/node
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: home
+          emptyDir:
+            sizeLimit: 64Mi
+#% endif %#

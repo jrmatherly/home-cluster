@@ -1,0 +1,23 @@
+#% if toolhive_ms365_enabled %#
+---
+# Microsoft has no hosted MCP server, so vMCP reaches Microsoft 365 through this
+# one. vMCP passes each user's exchanged Graph token as the bearer.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: ms365-mcp
+spec:
+  interval: 1h
+  path: ./kubernetes/apps/mcp/ms365/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: mcp
+  wait: false
+#% endif %#

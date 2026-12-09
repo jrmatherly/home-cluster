@@ -48,6 +48,31 @@ just template secrets-check
 just configure
 ```
 
+## Connect your accounts
+
+Off until `upstream_providers` in `[toolhive]` lists a provider: any of `github`, `google`, `microsoft`, `slack`, `atlassian`, `notion` and `linear`. Each person then connects their own account in Open CoWork, and their tools from that service appear in their MCP tool list.
+
+- Open CoWork is the OAuth client for each service and keeps each person's tokens, encrypted in its database. Listing a provider opens Open CoWork's public egress on 443, for sign-in, refresh and revoke.
+- vMCP swaps the person's MCP token for their service token at Open CoWork's internal port on every backend request, with no cache, so a disconnect or a revoked access takes effect at once. That port is never routed.
+- Google is five backends (Gmail, Drive, Calendar, Docs and Sheets) on one sign-in. Microsoft 365 has no hosted MCP server, so `microsoft` also deploys the `ms365-mcp` server in `mcp`, a pod of about 0.2 GiB, with the mail, calendar and files tools.
+- A newly connected account shows its tools in a new MCP session.
+
+GitHub, Google, Microsoft and Slack need an OAuth app registered with the service. Their client IDs and secrets go in the vault item `toolhive-upstream`, and the `toolhive` item gains `EXCHANGE_CLIENT_SECRET` (at least 32 letters and digits), which vMCP sends when it asks for a person's token:
+
+| Field | Value |
+| --- | --- |
+| `EXCHANGE_CLIENT_SECRET` (item `toolhive`) | Any provider listed. For example `openssl rand -hex 32` |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | `github` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `google` |
+| `MICROSOFT_TENANT_ID`, `MICROSOFT_CLIENT_ID` (both UUIDs), `MICROSOFT_CLIENT_SECRET` | `microsoft` |
+| `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` | `slack` |
+
+Atlassian, Notion and Linear register their own client, so they need no field. Each app's redirect URI is `https://cowork.${SECRET_DOMAIN}/oauth/upstream/callback/<provider>`. Fill the fields before listing the provider, then run `just template secrets-check` and `just configure`.
+
+## Automations and upstream accounts
+
+An automation gets a person's service token only when its owner allowed that service for automations in Open CoWork, which is off by default. Even then, it calls only tools that declare themselves read-only or that an admin put on the automation allow-list.
+
 ## Checks
 
 After the push and `just kube reconcile`:

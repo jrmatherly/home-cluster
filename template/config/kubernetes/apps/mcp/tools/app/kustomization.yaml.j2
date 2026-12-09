@@ -22,5 +22,9 @@ resources:
   #% if trommel_enabled %#
   - ./trommel-externalsecret.yaml
   #% endif %#
+  #% if toolhive_upstream %#
+  - ./upstream-authconfigs.yaml
+  - ./upstream-entries.yaml
+  #% endif %#
   - ./virtualmcpserver.yaml
 #% endif %#

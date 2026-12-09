@@ -1,0 +1,38 @@
+#% if toolhive_enabled %#
+#% set google = "https://%smcp.googleapis.com/mcp/v1self" %#
+#% set entries = {
+  "github": [["github", "https://api.githubcopilot.com/mcp/x/all"]],
+  "google": [
+    ["google-gmail", google | format("gmail")],
+    ["google-drive", google | format("drive")],
+    ["google-calendar", google | format("calendar")],
+    ["google-docs", google | format("docs")],
+    ["google-sheets", google | format("sheets")],
+  ],
+  "microsoft": [["ms365", "http://ms365-mcp.mcp.svc.cluster.local:3000/mcp"]],
+  "slack": [["slack", "https://mcp.slack.com/mcp"]],
+  "atlassian": [["atlassian", "https://mcp.atlassian.com/v2/mcp?tools=all"]],
+  "notion": [["notion", "https://mcp.notion.com/mcp"]],
+  "linear": [["linear", "https://mcp.linear.app/mcp"]],
+} %#
+#% for provider in toolhive_upstream %#
+#% for name, url in entries[provider] %#
+---
+# Entry names are open-cowork's vmcp_backends for the provider (Cedar Backend ids).
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: #{ name }#
+spec:
+  transport: streamable-http
+  groupRef:
+    name: tools
+  remoteUrl: #{ url }#
+  #% if provider == "microsoft" %#
+  allowPrivateEndpoint: true
+  #% endif %#
+  externalAuthConfigRef:
+    name: upstream-#{ provider }#
+#% endfor %#
+#% endfor %#
+#% endif %#

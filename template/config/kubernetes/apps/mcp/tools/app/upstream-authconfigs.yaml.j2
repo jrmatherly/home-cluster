@@ -1,0 +1,21 @@
+#% if toolhive_enabled %#
+#% for provider in toolhive_upstream %#
+---
+# vMCP trades the user's MCP token for their provider token at open-cowork's
+# internal port, once per backend HTTP request (no cache), so a revoke is immediate.
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPExternalAuthConfig
+metadata:
+  name: upstream-#{ provider }#
+spec:
+  type: tokenExchange
+  tokenExchange:
+    tokenUrl: http://open-cowork-internal.open-cowork.svc.cluster.local:8081/oauth/token
+    clientId: vmcp-tools
+    clientSecretRef:
+      name: mcp-introspection
+      key: exchange-client-secret
+    audience: urn:open-cowork:upstream:#{ provider }#
+    subjectTokenType: access_token
+#% endfor %#
+#% endif %#

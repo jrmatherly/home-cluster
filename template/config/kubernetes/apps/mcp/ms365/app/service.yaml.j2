@@ -1,0 +1,14 @@
+#% if toolhive_ms365_enabled %#
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ms365-mcp
+spec:
+  selector:
+    app.kubernetes.io/name: ms365-mcp
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+#% endif %#
