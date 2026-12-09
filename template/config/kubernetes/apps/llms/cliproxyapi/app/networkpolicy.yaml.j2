@@ -1,7 +1,8 @@
 #% if cliproxyapi_enabled %#
 ---
-# The gateways and the two consoles, plus Firecrawl's API pod and Assay's web pod when
-# they are deployed and the career-ops web pod when it is routed through the proxy.
+# The gateways and the two consoles, plus Firecrawl's API pod, Assay's web pod and the
+# open-cowork server pod when they are deployed and the career-ops web pod when it is
+# routed through the proxy.
 # Egress stays open: the proxy dials the providers and its version checks on the internet.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -43,6 +44,15 @@ spec:
             matchLabels:
               app.kubernetes.io/name: assay
               app.kubernetes.io/controller: assay
+        #% endif %#
+        #% if open_cowork_enabled %#
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: open-cowork
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: open-cowork
+              app.kubernetes.io/controller: open-cowork
         #% endif %#
         #% if firecrawl_enabled %#
         - namespaceSelector:

@@ -84,3 +84,14 @@ spec:
       ports:
         - protocol: TCP
           port: 443
+    # User keys and plans go through CPA's management API, and its usage stream is read here.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: llms
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cliproxyapi
+      ports:
+        - protocol: TCP
+          port: 8317
