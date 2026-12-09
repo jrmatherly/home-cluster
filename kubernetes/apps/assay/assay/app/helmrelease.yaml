@@ -36,7 +36,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/assay-web
-              tag: 0.3.20@sha256:13960b0a31b15b030abd15cf8665fbea16556378d46074b1113e9115c099f471
+              tag: 0.3.21@sha256:c7a10e2658cdbb59b2bdfb74e11b582b311b00f8f9632780d9de689575a527e9
             env:
               # postgres-js ignores PGSSLMODE, so TLS is chosen in the URL. CloudNativePG's
               # uri is percent-encoded, and its host is a name on the server certificate.
@@ -147,7 +147,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/assay-migrate
-              tag: 0.3.20@sha256:80f6d36e6e753fd230193ac212e040c08f8c861290211f8db1bee041f3595cf3
+              tag: 0.3.21@sha256:2cf4af8a2675b2c022dd22121ed71aeef72002383afe5f698901938f21d46f18
             env:
               DB_URI: *dbUri
               DATABASE_URL: *databaseUrl
