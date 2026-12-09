@@ -28,7 +28,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/trommel-api
-              tag: 0.11.0@sha256:bbdfd37cedbe271cce04b98a74f252115569017fa12d6b30cb06183573c18d83
+              tag: 0.11.1@sha256:7f02e10edd2144876d5b5c3a0017bd2a84cb95ad3b03077284d305c9e72e619a
             # ENABLE_API_KEY_AUTH, RATE_LIMIT_ENABLED and ENABLE_METRICS stay unset, so the
             # image's defaults (on) apply: a flag that is set but blank stops the boot.
             env:
@@ -109,7 +109,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/trommel-mcp
-              tag: 0.11.0@sha256:bcdce6d1d49372eb34377e10fe32bacc6f6bd92b2e87a2a928d8432ae722f044
+              tag: 0.11.1@sha256:71871d13e2f48b043c41c4a72c6b42af7f5df0bf512f82e3b2f7071449ad3680
             env:
               MCP_HTTP_TOKEN:
                 valueFrom:
