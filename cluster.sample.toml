@@ -1352,7 +1352,15 @@ schematic_id = ""
 #    needs [open_cowork].
 #
 #    The vault item `toolhive` holds INTROSPECTION_CLIENT_SECRET, at least 32
-#    letters and digits, which vMCP sends when it checks a token.
+#    letters and digits, which vMCP sends when it checks a token. With
+#    upstream_providers set it also holds EXCHANGE_CLIENT_SECRET (same form),
+#    which vMCP sends when it asks open-cowork for a user's provider token.
+#    The vault item `toolhive-upstream` holds the OAuth client of each static
+#    provider listed: GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET,
+#    GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, MICROSOFT_TENANT_ID,
+#    MICROSOFT_CLIENT_ID (both UUIDs) and MICROSOFT_CLIENT_SECRET, and
+#    SLACK_CLIENT_ID and SLACK_CLIENT_SECRET. Atlassian, Notion and Linear
+#    register their own client, so they need no field.
 # =============================================================================
 [toolhive]
 
@@ -1360,6 +1368,14 @@ schematic_id = ""
 # OPTIONAL. Default: false
 
 # enabled = false
+
+# Providers each user can connect their own account to, through open-cowork.
+# Any of github, google, microsoft, slack, atlassian, notion, linear. Each
+# opens open-cowork's public egress on 443. microsoft also deploys the
+# ms365-mcp server in mcp, a pod of about 0.2 GiB. Needs enabled = true.
+# OPTIONAL. Default: []
+
+# upstream_providers = ["github", "google"]
 
 # =============================================================================
 #    A self-hosted GitHub Actions runner scale set in the cluster, which the

@@ -625,6 +625,10 @@ class OpenCowork(Model):
 class Toolhive(Model):
     # Deploys the ToolHive operator and the org MCP gateway (vMCP) in the mcp namespace.
     enabled: bool = False
+    # Providers users connect their own accounts to; vMCP gets each user's token from open-cowork.
+    upstream_providers: list[
+        Literal["github", "google", "microsoft", "slack", "atlassian", "notion", "linear"]
+    ] = []
 
 
 class Node(Model):
@@ -972,6 +976,17 @@ class Config(Model):
 
     @computed_field
     @property
+    def toolhive_upstream(self) -> list[str]:
+        return list(self.toolhive.upstream_providers)
+
+    # Microsoft has no hosted MCP server, so it deploys the ms365-mcp pod in mcp.
+    @computed_field
+    @property
+    def toolhive_ms365_enabled(self) -> bool:
+        return "microsoft" in self.toolhive.upstream_providers
+
+    @computed_field
+    @property
     def github_runner_enabled(self) -> bool:
         return self.github_runner.enabled
 
@@ -1284,6 +1299,11 @@ class Config(Model):
             raise ValueError(
                 "toolhive requires open_cowork: vMCP validates tokens by introspection "
                 "against the open-cowork server"
+            )
+        if self.toolhive.upstream_providers and not self.toolhive_enabled:
+            raise ValueError(
+                "toolhive.upstream_providers requires toolhive.enabled: "
+                "vMCP is what calls the providers"
             )
         if self.network_optimizer_enabled and not self.observability_enabled:
             raise ValueError(

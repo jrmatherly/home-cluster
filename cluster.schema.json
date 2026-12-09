@@ -1084,6 +1084,15 @@
           "default": false,
           "title": "Enabled",
           "type": "boolean"
+        },
+        "upstream_providers": {
+          "default": [],
+          "items": {
+            "enum": ["github", "google", "microsoft", "slack", "atlassian", "notion", "linear"],
+            "type": "string"
+          },
+          "title": "Upstream Providers",
+          "type": "array"
         }
       },
       "title": "Toolhive",
@@ -1406,7 +1415,8 @@
     "toolhive": {
       "$ref": "#/$defs/Toolhive",
       "default": {
-        "enabled": false
+        "enabled": false,
+        "upstream_providers": []
       }
     },
     "localai": {

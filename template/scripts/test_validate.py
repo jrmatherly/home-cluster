@@ -1122,7 +1122,12 @@ def test_itsaplan_git_webhooks_need_an_ingress():
 def test_open_cowork_gate_follows_client_id():
     assert _load_raw(config_from("public.toml")).open_cowork_enabled is True
     off = config_from(
-        "public.toml", **{"open_cowork.oidc_client_id": None, "toolhive.enabled": None}
+        "public.toml",
+        **{
+            "open_cowork.oidc_client_id": None,
+            "toolhive.enabled": None,
+            "toolhive.upstream_providers": None,
+        },
     )
     assert _load_raw(off).open_cowork_enabled is False
 

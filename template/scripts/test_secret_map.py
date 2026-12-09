@@ -269,3 +269,42 @@ def test_open_cowork_keyring_pattern():
         assert "open-cowork/KEY_ENCRYPTION_KEYS: pattern" not in check(
             {"open-cowork": [row]}, CFG_OCW
         )
+
+
+UPSTREAM_FIELDS = {
+    "github": ("GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"),
+    "google": ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"),
+    "microsoft": ("MICROSOFT_TENANT_ID", "MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET"),
+    "slack": ("SLACK_CLIENT_ID", "SLACK_CLIENT_SECRET"),
+}
+
+
+def test_upstream_secret_rows_follow_providers():
+    """Only the listed static providers need client fields; any provider needs the exchange secret."""
+    assert not [
+        p for p in check({}, {"toolhive_upstream": []}) if "upstream" in p or "EXCHANGE" in p
+    ]
+    for listed in UPSTREAM_FIELDS:
+        problems = check({}, {"toolhive_upstream": [listed]})
+        assert "toolhive/EXCHANGE_CLIENT_SECRET: missing" in problems
+        for provider, fields in UPSTREAM_FIELDS.items():
+            for field in fields:
+                expected = provider == listed
+                assert (f"toolhive-upstream/{field}: missing" in problems) == expected, field
+    # A DCR provider registers its own client, so it needs only the exchange secret.
+    problems = check({}, {"toolhive_upstream": ["notion"]})
+    assert "toolhive/EXCHANGE_CLIENT_SECRET: missing" in problems
+    assert not [p for p in problems if p.startswith("toolhive-upstream/")]
+
+
+def test_microsoft_tenant_id_is_uuid():
+    cfg = {"toolhive_upstream": ["microsoft"]}
+    for bad in ("common", "contoso.onmicrosoft.com", "0B1C2D3E-0000-4000-8000-000000000000"):
+        row = {"label": "MICROSOFT_TENANT_ID", "value": bad}
+        assert "toolhive-upstream/MICROSOFT_TENANT_ID: pattern" in check(
+            {"toolhive-upstream": [row]}, cfg
+        )
+    row = {"label": "MICROSOFT_TENANT_ID", "value": "0b1c2d3e-0000-4000-8000-000000000000"}
+    assert "toolhive-upstream/MICROSOFT_TENANT_ID: pattern" not in check(
+        {"toolhive-upstream": [row]}, cfg
+    )

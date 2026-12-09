@@ -35,8 +35,9 @@ spec:
         - protocol: TCP
           port: 8081
 ---
-# The server reaches DNS, its database and Pocket ID, plus the API server
-# (ciliumnetworkpolicy.yaml). No public egress: later plans add their own holes.
+# The server reaches DNS, its database, Pocket ID and the model proxy, plus the API
+# server (ciliumnetworkpolicy.yaml). Public egress on 443 opens only with
+# toolhive.upstream_providers, for each user's provider OAuth.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

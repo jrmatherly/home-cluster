@@ -184,6 +184,7 @@ oidc_client_id = "fake-open-cowork"
 
 [toolhive]
 enabled = true
+upstream_providers = ["github", "google", "microsoft", "slack", "atlassian", "notion", "linear"]
 
 [github_runner]
 enabled = true

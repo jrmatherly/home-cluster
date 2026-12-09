@@ -38,6 +38,7 @@ BASE64URL = r"^[A-Za-z0-9_-]{40,}$"
 BUCKET = r"^([a-z0-9][a-z0-9.-]*[a-z0-9])?$"
 ALNUM_24 = r"^([A-Za-z0-9]{24,})?$"
 GOOGLE_API_KEY = r"^AIza[0-9A-Za-z_-]+$"
+UUID = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 MAIL_FROM = r'^[^"\\$\r\n]*$'
 EMAIL_ADDRESS = rf"^({_EMAIL})?$"
 EMAIL_LIST = rf"^({_EMAIL})(,({_EMAIL}))*$"
@@ -174,6 +175,17 @@ _FIELDS: list[tuple[str, str, str | None]] = [
     ("open_cowork.key_encryption_keys", "open_cowork_enabled", KEYRING_LIST),
     ("open_cowork.pocket_id_api_key", "open_cowork_enabled", SECRET),
     ("toolhive.introspection_client_secret", "toolhive_enabled", API_KEY),
+    ("toolhive.exchange_client_secret", "toolhive_upstream", API_KEY),
+    # Static OAuth clients registered with each provider; the DCR providers need none.
+    ("toolhive.upstream.github_client_id", "upstream_github", SECRET),
+    ("toolhive.upstream.github_client_secret", "upstream_github", SECRET),
+    ("toolhive.upstream.google_client_id", "upstream_google", SECRET),
+    ("toolhive.upstream.google_client_secret", "upstream_google", SECRET),
+    ("toolhive.upstream.microsoft_tenant_id", "upstream_microsoft", UUID),
+    ("toolhive.upstream.microsoft_client_id", "upstream_microsoft", UUID),
+    ("toolhive.upstream.microsoft_client_secret", "upstream_microsoft", SECRET),
+    ("toolhive.upstream.slack_client_id", "upstream_slack", SECRET),
+    ("toolhive.upstream.slack_client_secret", "upstream_slack", SECRET),
     ("localai.api_key", "nvidia_enabled", API_KEY),
     ("localai.oidc_client_secret", "localai_webui_enabled", SECRET),
     ("github_runner.token", "github_runner_enabled", SECRET),
@@ -231,6 +243,10 @@ GATES: dict[str, Callable[[dict[str, Any]], bool]] = {
     "career_ops_oauth": lambda c: bool(
         c.get("career_ops_enabled") and lookup(c, "career_ops.claude_credential") != "proxy"
     ),
+    "upstream_github": lambda c: "github" in (c.get("toolhive_upstream") or []),
+    "upstream_google": lambda c: "google" in (c.get("toolhive_upstream") or []),
+    "upstream_microsoft": lambda c: "microsoft" in (c.get("toolhive_upstream") or []),
+    "upstream_slack": lambda c: "slack" in (c.get("toolhive_upstream") or []),
 }
 
 

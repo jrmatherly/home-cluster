@@ -38,8 +38,9 @@ spec:
           port: 8081
     #% endif %#
 ---
-# The server reaches DNS, its database and Pocket ID, plus the API server
-# (ciliumnetworkpolicy.yaml). No public egress: later plans add their own holes.
+# The server reaches DNS, its database, Pocket ID and the model proxy, plus the API
+# server (ciliumnetworkpolicy.yaml). Public egress on 443 opens only with
+# toolhive.upstream_providers, for each user's provider OAuth.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -98,4 +99,17 @@ spec:
       ports:
         - protocol: TCP
           port: 8317
+    #% if toolhive_upstream %#
+    # Each user's provider OAuth: code exchange, refresh, revoke and client registration.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+#% for cidr in private_cidrs %#
+              - #{ cidr }#
+#% endfor %#
+      ports:
+        - protocol: TCP
+          port: 443
+    #% endif %#
 #% endif %#

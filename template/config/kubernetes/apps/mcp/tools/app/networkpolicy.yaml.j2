@@ -3,7 +3,8 @@
 # Only the gateways call vMCP, and Prometheus scrapes it. Its egress is DNS, the
 # open-cowork server (introspection on 8080, the composite helper and the token
 # exchange on 8081, all cleartext, so this rule is their fence), Trommel's MCP
-# server and public MCP backends on 443. The API server is in ciliumnetworkpolicy.yaml.
+# server, the ms365-mcp server and public MCP backends on 443. The API server is in
+# ciliumnetworkpolicy.yaml.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -69,6 +70,15 @@ spec:
       ports:
         - protocol: TCP
           port: 3002
+    #% endif %#
+    #% if toolhive_ms365_enabled %#
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ms365-mcp
+      ports:
+        - protocol: TCP
+          port: 3000
     #% endif %#
     - to:
         - ipBlock:
