@@ -4,6 +4,9 @@ paths:
     - "kubernetes/apps/toolhive-system/**"
     - "template/config/kubernetes/apps/mcp/**"
     - "kubernetes/apps/mcp/**"
+    - "template/config/kubernetes/apps/network/envoy-gateway/**"
+    - "kubernetes/apps/network/envoy-gateway/**"
+    - "template/scripts/test_workload_listener.py"
 ---
 
 # ToolHive (`[toolhive]`)

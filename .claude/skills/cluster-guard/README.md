@@ -1,6 +1,6 @@
 # cluster-guard
 
-A Claude Code hooks module for this repo. It refuses three things before the tool runs:
+A Claude Code hooks module for this repo. It refuses four things before the tool runs:
 
 - **Rendered files.** An Edit or Write under `bootstrap/`, `kubernetes/` or `talos/` is
   refused with a pointer to the `.j2` source. So is a Bash command that writes there: a redirect target, a file given to `tee`, the destination of `cp`, `install` or
@@ -22,8 +22,11 @@ A Claude Code hooks module for this repo. It refuses three things before the too
 - **The UniFi window.** Node maintenance is refused from 02:45 to 03:30 local time. That covers
   `just talos apply`, `apply-node`, `drain`, `stop-node`, `reboot-node`, `upgrade-node`, `upgrade-k8s` and
   `reset-node`, the all-node `upgrade` and `reset`, `talosctl` with
-  `upgrade`, `reset`, `apply-config`, `reboot` or `shutdown`, `topf` with `apply`, `upgrade` or
-  `reset`, and `kubectl drain`.
+  `upgrade`, `upgrade-k8s`, `reset`, `apply`, `apply-config`, `reboot` or `shutdown`, `topf` with `apply`,
+  `upgrade` or `reset`, `kubectl drain`, and a CloudNativePG switchover (`just kube switchover`,
+  `kubectl cnpg promote`).
+- **1Password reads.** `op read`, `op inject`, `op run`, `op item get` and `op document get` are refused
+  at any hour.
 
 ## Checks
 

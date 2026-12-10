@@ -10,7 +10,7 @@ paths:
 
 # External Secrets and 1Password (`[onepassword]`)
 
-Every deployment secret lives in one 1Password vault, and External Secrets Operator (ESO) reads it through a 1Password Connect server in the cluster. `cluster.toml` holds no secret, and no `*.sops.*` file is left under `kubernetes/`. The plan is `docs/superpowers/plans/2026-11-22-eso-1password-secrets.md` (gitignored). Its Tasks 1 to 11 are done: the Talos secrets bundle is the vault document `talos` (`.claude/rules/talos.md`), the Talos client config is a second document, and sops is gone (no `.sops.yaml`, no Flux decryption, no key readers in `plugin.py`). The old key files and the `sops-age` Secret are the owner's to delete after a week of healthy running. Git history still holds ciphertext for every old secret, so the age key's 1Password copy stays until those credentials are rotated.
+Every deployment secret lives in one 1Password vault, and External Secrets Operator (ESO) reads it through a 1Password Connect server in the cluster. `cluster.toml` holds no secret, and no `*.sops.*` file is left under `kubernetes/`. The plan is `docs/superpowers/plans/2026-11-22-eso-1password-secrets.md` (gitignored); its Task 12 is what remains. The old key files and the `sops-age` Secret are the owner's to delete. Git history still holds ciphertext for every old secret, so the age key's 1Password copy stays until those credentials are rotated. The migration's status notes and cutover results are in the gitignored `private/rule-history/external-secrets.md`.
 
 ## The store
 
@@ -48,17 +48,7 @@ Every deployment secret lives in one 1Password vault, and External Secrets Opera
 - Change the field in the vault item. Nothing is rendered or pushed. Every ExternalSecret has `refreshInterval: 1h`, so the Secret follows within an hour, and Reloader restarts a pod when the bytes of a Secret it reads change.
 - Two changes need more, because a Job has to run again. After a media key or the Plex token changes, raise `media.keys_revision`: the media HelmReleases are upgraded and their configure hooks push the new keys into the apps. After a RustFS consumer's pair changes, raise `rustfs.keys_revision`: the provisioning Job is recreated. Both then need `just configure` and a push. They fill the annotations the key checksums filled.
 - Some values are read once by the app and need a step inside it: the app rule files say which (`cliproxyapi`, `langfuse`, `ai-kb`'s Neo4j, `pocket-id`).
-
-## Cutover results (2026-11-22 and 2026-11-23)
-
-No sops Secret remains; the method is kept for reference. A cutover is two pushes. Push 1 adds `kustomize.toolkit.fluxcd.io/prune: disabled` to the sops Secret. Push 2 removes the Secret from Git and adds the ExternalSecret, and the rendered `secret.sops.yaml` needs a `git rm`, because makejinja never deletes output. Record a Secret's UID and `jsonpath='{.data}' | shasum` before push 2 and compare after. A changed hash with the same UID means the vault value differs from the live one, and Reloader restarts the app.
-
-- The runner's Secret (`f8b0ae50`): ESO adopted the live Secret with the same UID and the same data hash, became its controlling owner, kept Flux's labels, and no pod restarted.
-- The 15 leaf apps' 24 sops templates became 23 ExternalSecrets and one ConfigMap (`network-optimizer-identity`, which holds no credential). Every adopted Secret kept its UID and, compared key by key, its bytes. No pod restarted except Network Optimizer's, for the volume type change.
-- `postgres-backup`: two clusters archived a new WAL file within three minutes of the cutover. The six backup Secrets and the two RustFS Secrets kept their UIDs and bytes. The last seven app Secrets (17 keys), the DNS token (two Secrets from item `dns`), the tunnel token and the Flux webhook token kept their UIDs and bytes too, and neither cloudflare-tunnel pod restarted (measured 2026-11-23).
-- `cluster-secrets` moved last (`7e6af090`): all 27 copies kept their UIDs and value, with no owner reference. ESO's labels touched every copy, so every Kustomization reconciled once and nothing changed.
-- Task 9 (`8d20b478`) changed the two `keys_revision` annotations once. Five media apps restarted together, and Recyclarr's configure hook failed on its first try, because Radarr restarted under it; Helm rolled back, Flux retried and it passed.
-- After a push, a Kustomization with `dependsOn` reports `dependency ... is not ready` until its dependency reconciles the new revision. It cleared by itself within about two minutes.
+- After a push, a Kustomization with `dependsOn` reports `dependency ... is not ready` until its dependency reconciles the new revision. It clears by itself within about two minutes.
 
 ## What Claude does not run
 

@@ -113,7 +113,7 @@ runner's RBAC refuses; that is why the eight bootstrap charts are not in `auto-c
 - **Run `just configure` on a line of its own.** The sandbox exclusion matches the bare command. With a pipe or a
   second command it runs sandboxed and fails on the `uv` cache with "operation not permitted".
 - **Never print the validator's full output.** `template/scripts/validate.py cluster.toml` writes the whole
-  config, including `dns.token`, to stdout. Pipe it through `jq` and select the fields needed.
+  config to stdout. Pipe it through `jq` and select the fields needed.
 - **A chart that renders is not a chart that upgrades.** Immutable fields, such as a Deployment's selector
   labels, render cleanly and then fail on the live release. The comparison script shows them; read the diff.
 - **A release that has never succeeded cannot roll back.** When an install fails and the fix arrives as an
@@ -171,6 +171,8 @@ runner's RBAC refuses; that is why the eight bootstrap charts are not in `auto-c
 - `scripts/auto-merge.sh` — the apply step of the weekly run, described under "Runs in CI". Run it, do not
   read it; `--dry-run` prints the action per PR and touches nothing.
 - `scripts/test-auto-merge.sh` — its behaviour test.
+- `scripts/research-guard.jq` — the token and shape guard `.github/workflows/update-apps.yaml` runs on the
+  research output before anything is published. A change to the output's fields must keep it passing.
 - `references/auto-checks.yaml` — the apps the script may merge, each with the Flux object to wait on and the
   checks to run. An app not in it is only ever merged by hand.
 - `references/breaking-changes.md` — how to research an update and what counts as a finding. Read in step 3.
