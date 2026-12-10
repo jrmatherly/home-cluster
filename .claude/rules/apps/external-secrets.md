@@ -10,7 +10,7 @@ paths:
 
 # External Secrets and 1Password (`[onepassword]`)
 
-Every deployment secret lives in one 1Password vault, and External Secrets Operator (ESO) reads it through a 1Password Connect server in the cluster. `cluster.toml` holds no secret, and no `*.sops.*` file is left under `kubernetes/`. The plan is `docs/superpowers/plans/2026-11-22-eso-1password-secrets.md` (gitignored); its Task 12 is what remains. The old key files and the `sops-age` Secret are the owner's to delete. Git history still holds ciphertext for every old secret, so the age key's 1Password copy stays until those credentials are rotated. The migration's status notes and cutover results are in the gitignored `private/rule-history/external-secrets.md`.
+Every deployment secret lives in one 1Password vault, and External Secrets Operator (ESO) reads it through a 1Password Connect server in the cluster. `cluster.toml` holds no secret, and no `*.sops.*` file is left under `kubernetes/`. The plan is `docs/superpowers/plans/2026-11-22-eso-1password-secrets.md` (gitignored); its Task 12 is what remains. The old key files and the `sops-age` Secret are the owner's to delete after a week of healthy running. Git history still holds ciphertext for every old secret, so the age key's 1Password copy stays until those credentials are rotated. The migration's status notes and cutover results are in the gitignored `private/rule-history/external-secrets.md`.
 
 ## The store
 
