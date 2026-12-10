@@ -302,8 +302,8 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   initdb SQL does that on a fresh install). After an update, the app log's migration block must end with
   `Database migrated from version N to M`, not `Continuing with application startup`. A bump of the
   `paradedb-extension` image alone restarts the one Postgres pod (CNPG does that for any extension image
-  change; 3.5 minutes from push to the restart and 11 seconds down on 2026-10-24, with AI KB reconnecting
-  on its own), and the app's migrations only target the pg_search versions they pin (0.25.11 at
+  change; 11 seconds down on 2026-10-24 but about 3.5 minutes on 2026-12-10, when the 180 s smart
+  shutdown waited on open connections, so plan for minutes; AI KB reconnects on its own), and the app's migrations only target the pg_search versions they pin (0.25.11 at
   v2026.10.23), so when the new image is past that, run the catalog step by hand:
   `kubectl -n ai-kb exec ai-kb-db-1 -c postgres -- psql -U postgres -d app -c "ALTER EXTENSION pg_search UPDATE TO '<version>'"`
   as `postgres`, not `SET ROLE app`: the extension's owner is `app` but its 553 functions are owned by
