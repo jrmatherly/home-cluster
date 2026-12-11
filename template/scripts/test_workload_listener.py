@@ -21,6 +21,11 @@ FIXTURE = ROOT / ".github/template-tests/valid/public.toml"
 WORKLOAD_NAMESPACES = ("llms", "mcp")
 WORKLOAD_ROUTES = {"cliproxyapi-cowork", "cowork-mcp-tools"}
 WORKLOAD_HOST = "cowork.${SECRET_DOMAIN}"
+COWORK_MODEL_ROUTE = {
+    "group": "gateway.networking.k8s.io",
+    "kind": "HTTPRoute",
+    "name": "cliproxyapi-cowork",
+}
 
 
 @pytest.fixture(scope="module")
@@ -148,3 +153,21 @@ def test_mcp_tools_route_reaches_workload_pods(rendered: Path):
     routes = dict(workload_namespace_routes(rendered))
     assert "cowork-mcp-tools" in routes
     assert names_workload(routes["cowork-mcp-tools"])
+
+
+def test_cowork_model_route_refuses_any_query_string(rendered: Path):
+    # Envoy matches query names undecoded and CPA decodes them, so only refusing every query
+    # string stops a client key in ?k%65y=.
+    policies = [
+        doc
+        for path in (rendered / "kubernetes/apps/llms").rglob("*.yaml")
+        for doc in documents(path)
+        if doc.get("kind") == "SecurityPolicy"
+        and doc["spec"].get("targetRefs") == [COWORK_MODEL_ROUTE]
+    ]
+    assert len(policies) == 1, "cliproxyapi-cowork needs exactly one SecurityPolicy"
+    authorization = policies[0]["spec"]["authorization"]
+    assert authorization["defaultAction"] == "Deny"
+    assert authorization["rules"] == [
+        {"name": "no-query-string", "action": "Allow", "cel": "!request.path.contains('?')"}
+    ]

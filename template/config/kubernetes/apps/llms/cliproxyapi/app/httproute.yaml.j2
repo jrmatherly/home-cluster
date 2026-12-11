@@ -22,9 +22,8 @@ metadata:
   name: cliproxyapi-cowork
 spec:
   hostnames: ["cowork.${SECRET_DOMAIN}"]
-  # Not on envoy-external: Envoy matches query names undecoded and CPA decodes them, so
-  # ?k%65y=<service key> passes the reject rules. Public access waits for a filter that
-  # refuses any query string.
+  # Not on envoy-external yet: SecurityPolicy/cliproxyapi-cowork-no-query below closes the
+  # encoded query-key bypass, and the off-LAN checks are still to run.
   parentRefs:
     - { name: envoy-internal, namespace: network, sectionName: https }
     - { name: envoy-internal, namespace: network, sectionName: workload }
@@ -156,5 +155,24 @@ spec:
     statusCode: 404
     contentType: application/json
     body: { type: Inline, inline: '{"error":"not_found"}' }
+---
+# Envoy matches query names undecoded and CPA decodes them, so ?k%65y=<service key> passes the
+# reject rules above. The OpenAI-compatible client sends no query string, so refuse any (403).
+# Allow plus default Deny fails closed: a false, null or erroring expression denies.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: cliproxyapi-cowork-no-query
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: cliproxyapi-cowork
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: no-query-string
+        action: Allow
+        cel: "!request.path.contains('?')"
 #% endif %#
 #% endif %#
