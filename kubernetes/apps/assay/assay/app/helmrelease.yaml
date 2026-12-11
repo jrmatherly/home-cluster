@@ -36,7 +36,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/assay-web
-              tag: 0.3.32@sha256:a11781508e2f5af89489c08877ece2a71551c590997767d3cbe98430dc388d7b
+              tag: 0.3.33@sha256:80b39a090dc6580c27dbc3e5729b0d1713273a02ae7adda82336d1aa75182518
             env:
               # postgres-js ignores PGSSLMODE, so TLS is chosen in the URL. CloudNativePG's
               # uri is percent-encoded, and its host is a name on the server certificate.
@@ -65,7 +65,11 @@ spec:
               # Only the value false turns a sign-in method off.
               AUTH_EMAIL_PASSWORD_ENABLED: "false"
               AUTH_GUEST_ENABLED: "false"
+              # Both gateways append the peer to X-Forwarded-For and trust only the pod
+              # range, so the rightmost entry outside it is the client. The header is read
+              # first while it is set; it goes once a public sign-in proves the XFF path.
               CLIENT_IP_HEADER: cf-connecting-ip
+              CLIENT_IP_TRUSTED_PROXIES: "10.42.0.0/16"
               ANTHROPIC_BASE_URL: http://cliproxyapi.llms.svc.cluster.local:8317/v1
               LANGFUSE_BASE_URL: http://langfuse-web.langfuse.svc.cluster.local:3000
               OTEL_METRICS_EXPORTER: none
@@ -153,7 +157,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/assay-migrate
-              tag: 0.3.32@sha256:5aa91d6e0c46a58b9175391c32235ac8971804e312ca133e65cee5de4bd41299
+              tag: 0.3.33@sha256:cf6b3b5acacc89f86e385fe9043ae011be49f4b980b4ecba4c7062285153dd0e
             env:
               DB_URI: *dbUri
               DATABASE_URL: *databaseUrl
