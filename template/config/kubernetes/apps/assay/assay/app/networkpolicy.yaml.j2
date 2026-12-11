@@ -1,7 +1,7 @@
 #% if assay_enabled %#
 ---
-# The gateways and Assay's own CronJobs. The rate limits key on cf-connecting-ip,
-# which a client that reaches the pod another way could set itself.
+# The gateways and Assay's own CronJobs. The rate limits trust every X-Forwarded-For
+# hop in the pod range, so any pod allowed here could pick its own bucket.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

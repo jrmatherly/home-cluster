@@ -66,9 +66,7 @@ spec:
               AUTH_EMAIL_PASSWORD_ENABLED: "false"
               AUTH_GUEST_ENABLED: "false"
               # Both gateways append the peer to X-Forwarded-For and trust only the pod
-              # range, so the rightmost entry outside it is the client. The header is read
-              # first while it is set; it goes once a public sign-in proves the XFF path.
-              CLIENT_IP_HEADER: cf-connecting-ip
+              # range, so the rightmost entry outside it is the client.
               CLIENT_IP_TRUSTED_PROXIES: "10.42.0.0/16"
               ANTHROPIC_BASE_URL: http://cliproxyapi.llms.svc.cluster.local:8317/v1
               LANGFUSE_BASE_URL: http://langfuse-web.langfuse.svc.cluster.local:3000
