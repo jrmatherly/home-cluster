@@ -13,3 +13,11 @@ paths:
 - A CRD version bump follows upstream `docs/api-migration-guide.md` "Helm Upgrade Ordering". If a rollback (the cluster patch's `RemediateOnFailure`) could strand stored Sandboxes in the new version, label the release `home-cluster.io/remediation: manual` first.
 - From v1.0.14, controller-managed Services select by `agents.x-k8s.io/sandbox-uid`, and upstream asks Cilium users who exclude identity labels to exclude it before upgrading. P7 sets `spec.service: false` and selects its own Service by `cowork/user`, so routing is unaffected; the label adds one identity label per Sandbox pod.
 - P7 uses no `volumeClaimTemplates`. The controller garbage-collects a template PVC with its Sandbox, and the field is immutable (`sandbox_types.go:313-320`, `:356`, v1.0.14), so open-cowork owns each claim `data-ws-<slug>`.
+- Live check on v1.0.14 (P7 Task 3 Step 8, 2026-12-12):
+    - Suspend sets `Suspended=True` with reason `PodTerminated`, deletes the pod and leaves the claim `Bound`. Resume brings the pod back with `/data` intact.
+    - Deleting a Sandbox leaves its separately created claim and volume, with no owner reference, and a new Sandbox reads the same data. `kubectl delete sandbox --wait` returns before the pod is gone, so wait for the pod's deletion before reusing the name.
+    - A plain create under `open-cowork-mode` followed by a server-side apply under `open-cowork` keeps `operatingMode` owned by `open-cowork-mode`.
+    - All 17 admission-guard cases match and type checking is clean.
+    - A claim with no class lands on `local-path` and is refused by the quota.
+    - An unlabelled gVisor node gets no workspace volume: the provisioner reports that its config does not contain that node.
+    - A pod with no labels is still fenced from the LAN and CPA.
