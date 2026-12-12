@@ -20,6 +20,21 @@ spec:
           - /var/mnt/local-path
     storageClass:
       defaultClass: true
+    # Once this map is set, the chart renders and the provisioner serves only the
+    # classes in it, so local-path stays listed here. The top-level nodePathMap and
+    # storageClass above are ignored then, and are the fallback if the map empties.
+    storageClassConfigs:
+      local-path:
+        storageClass:
+          create: true
+          defaultClass: true
+          defaultVolumeType: hostPath
+          reclaimPolicy: Delete
+          volumeBindingMode: WaitForFirstConsumer
+        nodePathMap:
+          - node: DEFAULT_PATH_FOR_NON_LISTED_NODES
+            paths:
+              - /var/mnt/local-path
     resources:
       requests:
         cpu: 10m
