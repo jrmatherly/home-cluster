@@ -2,7 +2,9 @@
 ---
 # The verbs open-cowork's kube client calls: server-side apply, read, create and
 # delete, never list, watch or update. No get on secrets: the server keeps what it
-# needs in its own database.
+# needs in its own database. A patch returns the object, so patch still lets it read
+# every Secret here, ws-oidc included; accepted because a compromised server already
+# holds the Pocket ID API key and can point a SecurityPolicy at ws-oidc anyway.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
