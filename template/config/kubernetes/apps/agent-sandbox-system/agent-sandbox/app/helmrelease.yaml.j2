@@ -1,0 +1,48 @@
+#% if open_cowork_workspaces_enabled %#
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: agent-sandbox
+spec:
+  chart:
+    spec:
+      chart: ./helm
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: agent-sandbox
+  interval: 1h
+  values:
+    namespace:
+      create: false
+    image:
+      repository: registry.k8s.io/agent-sandbox/agent-sandbox-controller
+      # Tag only: the chart copies it into the app.kubernetes.io/version label,
+      # which cannot hold a digest.
+      tag: v1.0.13
+    controller:
+      leaderElect: false
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+    podSecurityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: ["ALL"]
+    #% if observability_enabled %#
+    metrics:
+      serviceMonitor:
+        enabled: true
+      prometheusRule:
+        enabled: true
+    #% endif %#
+#% endif %#

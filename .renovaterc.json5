@@ -97,6 +97,18 @@
       minimumGroupSize: 2,
     },
     {
+      description: "agent-sandbox Group: the chart's Git tag and the controller image move together and are never automerged; a bump follows .claude/rules/apps/agent-sandbox.md. No matchDatasources, because the chart tag comes from github-tags, not docker",
+      groupName: "agent-sandbox",
+      matchPackageNames: [
+        "/kubernetes-sigs\\/agent-sandbox/",
+        "registry.k8s.io/agent-sandbox/agent-sandbox-controller",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+      automerge: false,
+    },
+    {
       description: "Actions Runner Controller Group",
       groupName: "actions-runner-controller",
       matchDatasources: ["docker"],
