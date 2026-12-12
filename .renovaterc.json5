@@ -286,6 +286,11 @@
       allowedVersions: "<4",
     },
     {
+      description: "cross-spawn 8 is ESM-only, and nimbus-docs loads it through createRequire and calls it as a function, so the docs build logs 'Pagefind failed: crossSpawn is not a function' and ships no search index (PR #249, 2026-12-12). The docs override stays on 7.x until nimbus-docs moves",
+      matchPackageNames: ["cross-spawn"],
+      allowedVersions: "<8",
+    },
+    {
       description: "ClickHouse 26.11 (Langfuse's events store) is deferred by Jason on 2026-12-05 (PR #193); 26.10 patches still come. Lift this when Langfuse's own ClickHouse support or a planned upgrade calls for it",
       matchDatasources: ["docker"],
       matchPackageNames: ["docker.io/clickhouse/clickhouse-server"],

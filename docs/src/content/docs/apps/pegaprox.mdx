@@ -9,7 +9,7 @@ This guide takes PegaProx from a freshly deployed pod to a working console for a
 
 PegaProx is served at `https://pegaprox.${SECRET_DOMAIN}` on the internal gateway only. The name has no public DNS record and the Cloudflare tunnel refuses it, so only the LAN reaches it.
 
-Each step names its source. "Docs" is [docs.pegaprox.com](https://docs.pegaprox.com), read on 2026-10-05. "Source" is the 1.2.0 code; the pin is 1.3.0 since 2026-10-10, and the source references were not re-read against it. Pocket ID sign-in has no documentation page upstream, so that section rests on the source and the settings form.
+Each step names its source. "Docs" is [docs.pegaprox.com](https://docs.pegaprox.com), read on 2026-10-05. "Source" is the 1.2.0 code; the template pins a later release, and the source references were not re-read against it. Pocket ID sign-in has no documentation page upstream, so that section rests on the source and the settings form.
 
 ## Status on 2026-10-06
 
@@ -109,7 +109,7 @@ PegaProx exposes Prometheus metrics at `/api/metrics`, gated by an API token fro
 
 ## Updates
 
-Renovate opens a pull request for each new image tag. Never automerge them. Two critical authorization bugs were fixed in 1.1.1, the 1.2.0 release lists sixteen behaviour changes (the pin is 1.3.0 since 2026-10-10), and the console port scheme has changed before. Read the release notes, then merge, then open a console again.
+Renovate opens a pull request for each new image tag. Never automerge them. Two critical authorization bugs were fixed in 1.1.1, the 1.2.0 release lists sixteen behaviour changes, and the console port scheme has changed before. Read the release notes, then merge, then open a console again.
 
 ## If you lose access
 
@@ -120,5 +120,5 @@ Renovate opens a pull request for each new image tag. Never automerge them. Two 
 ## Sources
 
 - [docs.pegaprox.com](https://docs.pegaprox.com), read 2026-10-05: Getting Started (Installation, Quick Start, Updating, Requirements), Configuration (Environment Variables, Ports and Network, Reverse Proxy, Proxmox Permissions), Access (Plugin System), Automation (Syslog, Prometheus Exporter), Management (Multi-Cluster).
-- PegaProx 1.2.0 source (the pin is 1.3.0 since 2026-10-10; not re-read against it): `pegaprox/api/clusters.py` (add-cluster fields), `pegaprox/core/manager.py` (token creation with `privsep=0`, the `sudo -n bash` path), `pegaprox/utils/oidc.py` (group matching, the private-address guard), `pegaprox/api/auth.py` and `web/src/settings_modal.js` (the `/oidc/callback` redirect URI), `pegaprox/api/plugins.py` (no install endpoint), `web/src/node_modals.js` (console WebSocket URLs).
+- PegaProx 1.2.0 source (the template pins a later release; not re-read against it): `pegaprox/api/clusters.py` (add-cluster fields), `pegaprox/core/manager.py` (token creation with `privsep=0`, the `sudo -n bash` path), `pegaprox/utils/oidc.py` (group matching, the private-address guard), `pegaprox/api/auth.py` and `web/src/settings_modal.js` (the `/oidc/callback` redirect URI), `pegaprox/api/plugins.py` (no install endpoint), `web/src/node_modals.js` (console WebSocket URLs).
 - This repo: `kubernetes/apps/pegaprox/pegaprox/app/` and `.claude/rules/apps/pegaprox.md`.
