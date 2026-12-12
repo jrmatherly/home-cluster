@@ -13,6 +13,19 @@ spec:
         kind: GitRepository
         name: agent-sandbox
   interval: 1h
+  # Revision makes source-controller version the chart 0.1.5+<commit>, and the chart
+  # writes that into the helm.sh/chart label, where "+" is invalid. Revision stays,
+  # because upstream does not bump the chart version on every tag (0.1.5 at v1.0.12
+  # and v1.0.13), so ChartVersion would keep an old chart and its CRDs.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              labelSelector: helm.sh/chart
+            patch: |
+              - op: replace
+                path: /metadata/labels/helm.sh~1chart
+                value: agent-sandbox
   values:
     namespace:
       create: false
