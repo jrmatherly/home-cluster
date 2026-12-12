@@ -11,13 +11,15 @@ spec:
     kind: OCIRepository
     name: pocket-id
   interval: 1h
+  # A migration can keep the pod unready for minutes, and with retries 0 a timed-out upgrade stalls.
+  timeout: 15m
   install:
     crds: CreateReplace
     strategy:
       name: RetryOnFailure
-  # Pocket ID refuses to start on a database a newer version migrated, so a rollback after a
-  # migrated-then-failed upgrade crash-loops every SSO login. A failed upgrade stays on the new
-  # image, image-pull failures included; the fix is forward or a restore from pocket-id-db's backup.
+  # A rollback never undoes a migration by itself: v3 to v2 needs a restore from pocket-id-db's
+  # backup, and an older v3 needs ALLOW_DOWNGRADE set by hand. A failed upgrade stays on the new
+  # image, image-pull failures included; the fix is forward, a manual downgrade or a restore.
   upgrade:
     cleanupOnFail: true
     crds: CreateReplace
@@ -57,21 +59,20 @@ spec:
             envFrom:
               - secretRef:
                   name: pocket-id-secret
+            # During start and migrations /livez answers 204 and /healthz 503, so a long migration
+            # is never killed, and the pod takes traffic only once it serves requests.
             probes:
-              liveness: &probes
+              liveness:
                 enabled: true
                 custom: true
                 spec:
                   httpGet:
-                    path: /healthz
+                    path: /livez
                     port: &port 1411
                   periodSeconds: 10
                   timeoutSeconds: 3
                   failureThreshold: 3
-              readiness: *probes
-              # A first start on an older major's database runs the upgrade tool, and every
-              # request, /healthz included, answers 503 until it finishes.
-              startup:
+              readiness:
                 enabled: true
                 custom: true
                 spec:
@@ -80,7 +81,7 @@ spec:
                     port: *port
                   periodSeconds: 10
                   timeoutSeconds: 3
-                  failureThreshold: 60
+                  failureThreshold: 3
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true

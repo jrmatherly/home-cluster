@@ -254,9 +254,11 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   tag: from v3 it is the distroless image (user 65532), and v3 publishes no `-distroless` tags. A major
   upgrade runs `github.com/pocket-id/upgrade` on the first start (upgrade guide:
   <https://pocket-id.org/docs/setup/upgrade-to-v3>), and open-cowork's Pocket ID API client must follow
-  any API path change (v3 moved admin endpoints under `/api/admin/`). It migrates its database on start and refuses to start on a database a newer
-  version migrated, so a rollback after a migration means restoring `pocket-id-db` from its backup: read the notes
-  for a migration before updating, and confirm a recent backup with `kubectl -n security get backup`. Its
+  any API path change (v3 moved admin endpoints under `/api/admin/`). It migrates its database on start, and
+  no rollback undoes that by itself: v3 to v2 means restoring `pocket-id-db` from its backup, and an older v3
+  needs `ALLOW_DOWNGRADE=true` for one start. Read the notes for a migration before updating, and take an
+  on-demand backup first (`kubectl cnpg backup pocket-id-db -n security --method plugin --plugin-name
+  barman-cloud.cloudnative-pg.io`, then `kubectl -n security get backup`). Its
   HelmRelease carries `home-cluster.io/remediation: manual`, so Flux never rolls a failed upgrade back, image-pull
   failures included: read the pod log, then fix forward or restore, and never roll back with `flux`. Its hostname
   must never change, because passkeys are bound to it. Recovery after losing every passkey is
