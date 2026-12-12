@@ -1,0 +1,132 @@
+---
+# open-cowork may create routes, Services and Sandboxes here, and both https
+# listeners admit routes from every namespace. These guards keep its writes to the
+# shapes it renders, so a compromised or buggy server cannot take another host, a
+# path on it, or a DNS record. Status subresources are not matched, so the
+# controller's and Envoy Gateway's status writes pass. Break-glass: suspend the
+# workspaces Kustomization, delete the binding, fix the rule.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: workspaces-guard-routes
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["gateway.networking.k8s.io"]
+        apiVersions: ["*"]
+        resources: ["httproutes"]
+        operations: ["CREATE", "UPDATE"]
+  variables:
+    - name: domain
+      expression: "'.${SECRET_DOMAIN}'"
+  validations:
+    - expression: >-
+        has(object.spec.hostnames) && size(object.spec.hostnames) == 1
+        && object.spec.hostnames[0].startsWith('ws-')
+        && object.spec.hostnames[0].endsWith(variables.domain)
+        && size(object.spec.hostnames[0]) == 13 + size(variables.domain)
+        && !object.spec.hostnames[0].substring(3, 13).matches('[^0-9a-f]')
+      message: an HTTPRoute in workspaces has exactly one hostname, ws-<10 hex>.<domain>
+    - expression: >-
+        has(object.spec.parentRefs) && object.spec.parentRefs.all(p,
+        (!has(p.group) || p.group == 'gateway.networking.k8s.io')
+        && (!has(p.kind) || p.kind == 'Gateway')
+        && p.name in ['envoy-internal', 'envoy-external']
+        && has(p.namespace) && p.namespace == 'network'
+        && has(p.sectionName) && p.sectionName == 'https' && !has(p.port))
+      message: an HTTPRoute in workspaces attaches only to envoy-internal or envoy-external, listener https
+    # Envoy Gateway's Backend kind can point at any address, and filters can mirror
+    # traffic or attach extensions, so both are refused.
+    - expression: >-
+        !has(object.spec.rules) || object.spec.rules.all(r, !has(r.filters)
+        && (!has(r.backendRefs) || r.backendRefs.all(b,
+        (!has(b.group) || b.group == '') && (!has(b.kind) || b.kind == 'Service')
+        && !has(b.filters) && has(b.port)
+        && ((b.name.startsWith('ws-') && (!has(b.namespace) || b.namespace == 'workspaces') && b.port == 8787)
+        || (b.name == 'open-cowork' && has(b.namespace) && b.namespace == 'open-cowork' && b.port == 8080)))))
+      message: an HTTPRoute in workspaces sends only to a ws- Service on 8787 or open-cowork/open-cowork on 8080, with no filters
+    # external-dns would publish any name from this annotation.
+    - expression: >-
+        !has(object.metadata.annotations)
+        || !object.metadata.annotations.exists(k, k.contains('external-dns'))
+      message: an HTTPRoute in workspaces carries no external-dns annotation
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: workspaces-guard-routes
+spec:
+  policyName: workspaces-guard-routes
+  validationActions: ["Deny"]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: workspaces
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: workspaces-guard-services
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["services"]
+        operations: ["CREATE", "UPDATE"]
+  validations:
+    - expression: >-
+        (!has(object.spec.type) || object.spec.type == 'ClusterIP') && !has(object.spec.externalIPs)
+      message: a Service in workspaces is ClusterIP with no externalIPs
+    # unifi-dns reads Services too.
+    - expression: >-
+        !has(object.metadata.annotations)
+        || !object.metadata.annotations.exists(k, k.contains('external-dns'))
+      message: a Service in workspaces carries no external-dns annotation
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: workspaces-guard-services
+spec:
+  policyName: workspaces-guard-services
+  validationActions: ["Deny"]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: workspaces
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: workspaces-guard-sandboxes
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["agents.x-k8s.io"]
+        apiVersions: ["*"]
+        resources: ["sandboxes"]
+        operations: ["CREATE", "UPDATE"]
+  # Not unconditional: ensure first creates a Suspended seed with no
+  # runtimeClassName, and an absent mode counts as not Suspended.
+  validations:
+    - expression: >-
+        (has(object.spec.operatingMode) && object.spec.operatingMode == 'Suspended')
+        || (has(object.spec.podTemplate.spec.runtimeClassName)
+        && object.spec.podTemplate.spec.runtimeClassName == 'gvisor')
+      message: a Sandbox in workspaces runs under runtimeClassName gvisor unless Suspended
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: workspaces-guard-sandboxes
+spec:
+  policyName: workspaces-guard-sandboxes
+  validationActions: ["Deny"]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: workspaces

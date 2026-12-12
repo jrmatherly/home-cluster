@@ -13,3 +13,4 @@ resources:
   - ./ocirepository.yaml
   - ./scheduledbackup.yaml
   - ./service-internal.yaml
+  - ./referencegrant.yaml

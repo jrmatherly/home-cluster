@@ -1,0 +1,11 @@
+---
+# Prune stays off: turning the flag off must never delete members' volumes
+# (local-path reclaim is Delete).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: workspaces
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled

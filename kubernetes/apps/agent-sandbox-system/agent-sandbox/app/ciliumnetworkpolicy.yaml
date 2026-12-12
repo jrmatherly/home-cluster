@@ -1,0 +1,13 @@
+---
+# Cilium unions this with the egress NetworkPolicy.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: agent-sandbox-apiserver
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: agent-sandbox
+  egress:
+    # A CIDR rule cannot reach the API server under Cilium; the entity can.
+    - toEntities: ["kube-apiserver"]

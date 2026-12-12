@@ -1,0 +1,57 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: agent-sandbox
+spec:
+  chart:
+    spec:
+      chart: ./helm
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: agent-sandbox
+  interval: 1h
+  # Revision makes source-controller version the chart 0.1.5+<commit>, and the chart
+  # writes that into the helm.sh/chart label, where "+" is invalid. Revision stays,
+  # because upstream does not bump the chart version on every tag (0.1.5 at v1.0.12
+  # and v1.0.13), so ChartVersion would keep an old chart and its CRDs.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              labelSelector: helm.sh/chart
+            patch: |
+              - op: replace
+                path: /metadata/labels/helm.sh~1chart
+                value: agent-sandbox
+  values:
+    namespace:
+      create: false
+    image:
+      repository: registry.k8s.io/agent-sandbox/agent-sandbox-controller
+      # Tag only: the chart copies it into the app.kubernetes.io/version label,
+      # which cannot hold a digest.
+      tag: v1.0.13
+    controller:
+      leaderElect: false
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+    podSecurityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: ["ALL"]
+    metrics:
+      serviceMonitor:
+        enabled: true
+      prometheusRule:
+        enabled: true

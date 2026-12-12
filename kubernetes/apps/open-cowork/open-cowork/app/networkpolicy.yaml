@@ -97,3 +97,13 @@ spec:
       ports:
         - protocol: TCP
           port: 8317
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: workspaces
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: open-cowork-workspace
+      ports:
+        - protocol: TCP
+          port: 8787
