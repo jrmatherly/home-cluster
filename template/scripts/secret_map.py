@@ -154,6 +154,7 @@ _FIELDS: list[tuple[str, str, str | None]] = [
     ("assay.cron_secret", "assay_enabled", LONG_SECRET),
     ("assay.pocket_id_client_secret", "assay_enabled", SECRET),
     ("assay.anthropic_api_key", "assay_enabled", SECRET),
+    ("assay.byok_encryption_key", "assay_enabled", LONG_SECRET),
     ("assay.langfuse_public_key", "assay_enabled", SECRET),
     ("assay.langfuse_secret_key", "assay_enabled", SECRET),
     ("assay.smtp_host", "assay_enabled", r"^\S+$"),
