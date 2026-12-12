@@ -30,5 +30,6 @@ nodes:
       mtu: #{ item.mtu }#
       encryptDisk: #{ item.encrypt_disk | string | lower }#
       gvisor: #{ item.gvisor | string | lower }#
+      workspaceNode: #{ item.workspace_node | string | lower }#
       kernelModules: [#{ item.kernel_modules | join(', ') }#]
   #% endfor %#

@@ -21,6 +21,7 @@ nodes:
       mtu: 1500
       encryptDisk: false
       gvisor: false
+      workspaceNode: false
       kernelModules: []
   - host: "k8s-cp-2"
     ip: "192.168.22.22"
@@ -33,6 +34,7 @@ nodes:
       mtu: 1500
       encryptDisk: false
       gvisor: false
+      workspaceNode: false
       kernelModules: []
   - host: "k8s-worker-1"
     ip: "192.168.22.32"
@@ -45,6 +47,7 @@ nodes:
       mtu: 1500
       encryptDisk: false
       gvisor: true
+      workspaceNode: false
       kernelModules: []
   - host: "k8s-worker-2"
     ip: "192.168.22.33"
@@ -57,6 +60,7 @@ nodes:
       mtu: 1500
       encryptDisk: false
       gvisor: true
+      workspaceNode: false
       kernelModules: []
   - host: "k8s-worker-3"
     ip: "192.168.22.34"
@@ -69,6 +73,7 @@ nodes:
       mtu: 1500
       encryptDisk: false
       gvisor: true
+      workspaceNode: false
       kernelModules: []
   - host: "k8s-cp-3"
     ip: "192.168.22.23"
@@ -81,6 +86,7 @@ nodes:
       mtu: 1500
       encryptDisk: false
       gvisor: false
+      workspaceNode: false
       kernelModules: []
   - host: "k8s-gpu-1"
     ip: "192.168.22.31"
@@ -93,6 +99,7 @@ nodes:
       mtu: 1500
       encryptDisk: false
       gvisor: false
+      workspaceNode: false
       kernelModules: [nvidia, nvidia_uvm, nvidia_drm, nvidia_modeset]
   - host: "k8s-worker-4"
     ip: "192.168.22.35"
@@ -105,4 +112,5 @@ nodes:
       mtu: 1500
       encryptDisk: false
       gvisor: true
+      workspaceNode: false
       kernelModules: []

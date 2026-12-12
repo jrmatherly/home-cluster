@@ -1,0 +1,76 @@
+#% if open_cowork_workspaces_enabled %#
+---
+# Agent code runs here. This is the SSRF fence: DNS, public 80/443, and the internal
+# gateway's workload listener on 10444 for models (/llm/v1) and org tools
+# (/mcp/agent/connections/tools). Never CPA, open-cowork, vMCP or any other cluster
+# Service directly, and never the LAN. It selects every pod in the namespace, so a
+# pod without the workspace label is fenced too.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: workspace
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+      ports:
+        - protocol: TCP
+          port: 8787
+    # open-cowork's health and activity probes.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: open-cowork
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: open-cowork
+              app.kubernetes.io/controller: open-cowork
+      ports:
+        - protocol: TCP
+          port: 8787
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Pods resolve cowork.${SECRET_DOMAIN} to the internal gateway, whose workload
+    # listener is 10444 on both the Service and the Envoy pods, so the rule holds
+    # whether Cilium translates before or after policy.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+      ports:
+        - protocol: TCP
+          port: 10444
+    - to:
+        - ipBlock:
+            cidr: #{ gateways.internal }#/32
+      ports:
+        - protocol: TCP
+          port: 10444
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+#% for cidr in private_cidrs %#
+              - #{ cidr }#
+#% endfor %#
+      ports:
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 443
+#% endif %#

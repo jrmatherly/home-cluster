@@ -250,6 +250,12 @@ def test_open_cowork_fields_required():
         "POCKET_ID_API_KEY",
     ):
         assert f"open-cowork/{field}: missing" in problems
+    assert "open-cowork/WS_OIDC_CLIENT_SECRET: missing" not in problems
+
+
+def test_workspaces_need_the_ws_client_secret():
+    problems = check({"open-cowork": []}, {**CFG_OCW, "open_cowork_workspaces_enabled": True})
+    assert "open-cowork/WS_OIDC_CLIENT_SECRET: missing" in problems
 
 
 def test_open_cowork_keyring_pattern():

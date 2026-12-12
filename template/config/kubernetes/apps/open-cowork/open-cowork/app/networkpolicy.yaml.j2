@@ -40,7 +40,8 @@ spec:
 ---
 # The server reaches DNS, its database, Pocket ID and the model proxy, plus the API
 # server (ciliumnetworkpolicy.yaml). Public egress on 443 opens only with
-# toolhive.upstream_providers, for each user's provider OAuth.
+# toolhive.upstream_providers, for each user's provider OAuth. With
+# open_cowork.workspaces it also reaches each workspace pod on 8787.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -99,6 +100,18 @@ spec:
       ports:
         - protocol: TCP
           port: 8317
+    #% if open_cowork_workspaces_enabled %#
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: workspaces
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: open-cowork-workspace
+      ports:
+        - protocol: TCP
+          port: 8787
+    #% endif %#
     #% if toolhive_upstream %#
     # Each user's provider OAuth: code exchange, refresh, revoke and client registration.
     - to:

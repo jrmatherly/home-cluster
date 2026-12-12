@@ -649,6 +649,8 @@ class Node(Model):
     kernel_modules: list[str] = []
     # This node's schematic includes siderolabs/gvisor; labels it for the gvisor RuntimeClass.
     gvisor: bool = False
+    # Holds open-cowork's workspace disk (Proxmox slot scsi1); labels it for workspace pods.
+    workspace_node: bool = False
 
     @model_validator(mode="after")
     def check(self) -> Self:
@@ -1072,6 +1074,10 @@ class Config(Model):
                     f"nodes[{i}].gvisor conflicts with nvidia kernel_modules: "
                     "sandboxes stay off the GPU node"
                 )
+            if node.workspace_node and not node.gvisor:
+                raise ValueError(
+                    f"nodes[{i}].workspace_node requires gvisor = true: workspaces run only under gVisor"
+                )
         if self.ingress.mode != "none" and self.dns.provider != "cloudflare":
             raise ValueError(
                 f"ingress.mode {self.ingress.mode!r} requires dns.provider 'cloudflare'"
@@ -1313,10 +1319,10 @@ class Config(Model):
             raise ValueError(
                 "open_cowork.workspaces_oidc_client_id is required when open_cowork.workspaces is true"
             )
-        if self.open_cowork_workspaces_enabled and not self.gvisor_enabled:
+        if self.open_cowork_workspaces_enabled and not any(n.workspace_node for n in self.nodes):
             raise ValueError(
-                "open_cowork.workspaces requires a [[nodes]] entry with gvisor = true: "
-                "workspaces run only under gVisor"
+                "open_cowork.workspaces requires a [[nodes]] entry with workspace_node = true: "
+                "workspace volumes live on that node's dedicated disk"
             )
         if self.toolhive_enabled and not self.open_cowork_enabled:
             raise ValueError(

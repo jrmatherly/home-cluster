@@ -35,6 +35,24 @@ spec:
           - node: DEFAULT_PATH_FOR_NON_LISTED_NODES
             paths:
               - /var/mnt/local-path
+      #% if open_cowork_workspaces_enabled %#
+      # open-cowork's workspace volumes, on the dedicated disk Talos mounts at
+      # /var/mnt/workspaces. No default entry: a claim on an unlisted node is
+      # refused instead of landing on nodefs, since a node can set its own labels.
+      local-path-workspaces:
+        storageClass:
+          create: true
+          defaultClass: false
+          defaultVolumeType: hostPath
+          reclaimPolicy: Delete
+          volumeBindingMode: WaitForFirstConsumer
+        nodePathMap:
+          #% for node in nodes if node.workspace_node %#
+          - node: #{ node.name }#
+            paths:
+              - /var/mnt/workspaces
+          #% endfor %#
+      #% endif %#
     resources:
       requests:
         cpu: 10m

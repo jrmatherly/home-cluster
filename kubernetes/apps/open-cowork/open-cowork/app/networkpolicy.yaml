@@ -37,7 +37,8 @@ spec:
 ---
 # The server reaches DNS, its database, Pocket ID and the model proxy, plus the API
 # server (ciliumnetworkpolicy.yaml). Public egress on 443 opens only with
-# toolhive.upstream_providers, for each user's provider OAuth.
+# toolhive.upstream_providers, for each user's provider OAuth. With
+# open_cowork.workspaces it also reaches each workspace pod on 8787.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

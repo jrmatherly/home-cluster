@@ -1,0 +1,16 @@
+---
+paths:
+    - "template/config/kubernetes/apps/workspaces/**"
+    - "kubernetes/apps/workspaces/**"
+    - "template/config/talos/all/32-workspaces.yaml.tpl.j2"
+---
+
+# workspaces (`open_cowork_workspaces_enabled`)
+
+- `workspaces/workspaces` holds open-cowork's per-user browser workspaces (P7). The open-cowork server creates every per-member object (Sandbox, Service, route, SecurityPolicy, Secret, claim). Flux ships only the frame: the namespace, the `open-cowork` Role and RoleBinding, the `ws-oidc` ExternalSecret, the quota, the fence and the admission guard. open-cowork's own folder gains the `workspaces-routes` ReferenceGrant and egress to workspace pods on 8787. Each file's header comment says why it is shaped as it is.
+- The Role's verbs mirror what open-cowork's `kube.ts` calls, so change them only together with it.
+- **Admission guard, the repo's first `ValidatingAdmissionPolicy`.** There are three policy-and-binding pairs, `workspaces-guard-{routes,services,sandboxes}`, one resource each. They pin the shapes open-cowork's `render.ts` emits, so a shape change there needs the policy changed in the same release window. When editing:
+    - Guard every optional field with `has()`. Absent fields are normal, and an error under `failurePolicy: Fail` refuses the write.
+    - The domain reaches the CEL only through Flux substitution (the Kustomization's `substituteFrom: cluster-secrets`). Keep `$` out of every expression, so write no anchored regex.
+    - kustomize leaves the cluster-scoped objects unnamespaced, so they live in the app folder.
+- Workspace nodes: `[[nodes]]` `workspace_node = true` needs `gvisor`, and `open_cowork.workspaces` needs one such node. It renders `talos/all/32-workspaces.yaml`, which adds the label `open-cowork.dev/workspace-node: "true"` (open-cowork's pods select it) and a `UserVolumeConfig` `workspaces` at `/var/mnt/workspaces` on the Proxmox `scsi1` disk. The global `FilesystemTrimConfig` trims that volume, so it has no `trim` section. It is not encrypted even when the node sets `encrypt_disk` (`60-encryption` covers STATE and EPHEMERAL only); no node does today. Add a luks2 block with `allowDiscards` before turning both on. Its StorageClass is in `.claude/rules/apps/storage.md`.

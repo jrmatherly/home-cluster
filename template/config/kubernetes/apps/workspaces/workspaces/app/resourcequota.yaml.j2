@@ -1,0 +1,26 @@
+#% if open_cowork_workspaces_enabled %#
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: workspaces
+spec:
+  hard:
+    # Backstop for the app's max-running rule: 3 x (768Mi request + 32Mi gVisor
+    # overhead) = 2400Mi; 3 x (2Gi limit + 32Mi) = 6240Mi. Every container sets a
+    # memory limit, so the overhead counts toward the pod cgroup limit too.
+    requests.memory: 3Gi
+    limits.memory: 7Gi
+    # 10 workspaces x 10Gi request; this is the workspace cap (departed members'
+    # volumes count until purged); raise both lines together; local-path enforces
+    # no size.
+    local-path-workspaces.storageclass.storage.k8s.io/persistentvolumeclaims: "10"
+    local-path-workspaces.storageclass.storage.k8s.io/requests.storage: 100Gi
+    # No claim here lands on nodefs, a claim with no class included: it gets the
+    # default class local-path at admission.
+    local-path.storageclass.storage.k8s.io/persistentvolumeclaims: "0"
+    local-path.storageclass.storage.k8s.io/requests.storage: "0"
+    # The same cap over every class, so a class added later is capped too.
+    persistentvolumeclaims: "10"
+    requests.storage: 100Gi
+#% endif %#

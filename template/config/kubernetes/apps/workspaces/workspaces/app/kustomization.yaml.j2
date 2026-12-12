@@ -1,0 +1,11 @@
+#% if open_cowork_workspaces_enabled %#
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./admissionpolicy.yaml
+  - ./networkpolicy.yaml
+  - ./oidc-externalsecret.yaml
+  - ./rbac.yaml
+  - ./resourcequota.yaml
+#% endif %#

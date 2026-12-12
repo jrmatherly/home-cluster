@@ -1,0 +1,43 @@
+#% if open_cowork_workspaces_enabled %#
+---
+# The verbs open-cowork's kube client calls: server-side apply, read, create and
+# delete, never list, watch or update. No get on secrets: the server keeps what it
+# needs in its own database.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: open-cowork
+rules:
+  - apiGroups: ["agents.x-k8s.io"]
+    resources: ["sandboxes"]
+    verbs: ["get", "create", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["secrets", "services"]
+    verbs: ["create", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["create", "get", "delete"]
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["httproutes"]
+    verbs: ["get", "create", "patch", "delete"]
+  - apiGroups: ["gateway.envoyproxy.io"]
+    resources: ["securitypolicies"]
+    verbs: ["create", "patch", "delete"]
+  # The reaper restarts a pod to give it a fresh token.
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: open-cowork
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: open-cowork
+subjects:
+  - kind: ServiceAccount
+    name: open-cowork
+    namespace: open-cowork
+#% endif %#

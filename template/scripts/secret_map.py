@@ -174,6 +174,7 @@ _FIELDS: list[tuple[str, str, str | None]] = [
     ("open_cowork.better_auth_secret", "open_cowork_enabled", LONG_SECRET),
     ("open_cowork.key_encryption_keys", "open_cowork_enabled", KEYRING_LIST),
     ("open_cowork.pocket_id_api_key", "open_cowork_enabled", SECRET),
+    ("open_cowork.ws_oidc_client_secret", "open_cowork_workspaces_enabled", SECRET),
     ("toolhive.introspection_client_secret", "toolhive_enabled", API_KEY),
     ("toolhive.exchange_client_secret", "toolhive_upstream", API_KEY),
     # Static OAuth clients registered with each provider; the DCR providers need none.

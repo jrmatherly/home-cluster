@@ -218,3 +218,4 @@ controller = false
 disk = "/dev/sdfake"
 mac_addr = "00:00:00:00:00:02"
 gvisor = true
+workspace_node = true

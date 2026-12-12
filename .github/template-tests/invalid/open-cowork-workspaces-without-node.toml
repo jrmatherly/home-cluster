@@ -1,6 +1,6 @@
-# Negative fixture: [open_cowork] workspaces on with no gVisor node.
-# Expected to be rejected because every Sandbox pod uses the gvisor RuntimeClass.
-# expect: open_cowork.workspaces requires a [[nodes]] entry with gvisor = true: workspaces run only under gVisor
+# Negative fixture: [open_cowork] workspaces on with a gVisor node but no workspace_node.
+# Expected to be rejected because workspace volumes live on a dedicated disk on that node.
+# expect: open_cowork.workspaces requires a [[nodes]] entry with workspace_node = true: workspace volumes live on that node's dedicated disk
 [network]
 node_cidr = "10.10.10.0/24"
 
@@ -43,3 +43,12 @@ controller = true
 disk = "/dev/sdfake"
 mac_addr = "00:00:00:00:00:00"
 schematic_id = "376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba"
+
+[[nodes]]
+name = "k8s-1"
+address = "10.10.10.101"
+controller = false
+disk = "/dev/sdfake"
+mac_addr = "00:00:00:00:00:01"
+schematic_id = "376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba"
+gvisor = true

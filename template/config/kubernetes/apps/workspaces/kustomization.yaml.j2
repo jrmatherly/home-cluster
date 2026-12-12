@@ -1,0 +1,10 @@
+#% if open_cowork_workspaces_enabled %#
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: workspaces
+
+resources:
+  - ./namespace.yaml
+  - ./workspaces/ks.yaml
+#% endif %#

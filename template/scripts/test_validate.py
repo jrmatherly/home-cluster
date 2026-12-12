@@ -1153,14 +1153,23 @@ def test_workspaces_enabled_flag():
     assert _load_raw(off).open_cowork_workspaces_enabled is False
 
 
-def test_workspaces_requires_a_gvisor_node():
+def test_workspaces_requires_a_workspace_node():
     raw = config_from("public.toml")
     for node in raw["nodes"]:
-        node.pop("gvisor", None)
+        node.pop("workspace_node", None)
     with pytest.raises(
         ConfigError,
-        match=r"open_cowork.workspaces requires a \[\[nodes\]\] entry with gvisor = true",
+        match=r"open_cowork.workspaces requires a \[\[nodes\]\] entry with workspace_node = true",
     ):
+        _load_raw(raw)
+
+
+def test_workspace_node_requires_gvisor():
+    raw = config_from("public.toml", **{"open_cowork.workspaces": False})
+    for node in raw["nodes"]:
+        node["gvisor"] = False
+    raw["nodes"][0]["workspace_node"] = True
+    with pytest.raises(ConfigError, match=r"nodes\[0\].workspace_node requires gvisor = true"):
         _load_raw(raw)
 
 

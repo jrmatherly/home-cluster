@@ -1336,8 +1336,9 @@ schematic_id = ""
 #    MANAGEMENT_KEY from the `cliproxyapi` item.
 #
 #    `workspaces` turns on per-user browser workspaces, run under gVisor, so it
-#    needs a [[nodes]] entry with gvisor = true. It also needs a second Pocket
-#    ID client, open-cowork-ws, restricted to cowork_users, with the callback
+#    needs a [[nodes]] entry with gvisor = true and workspace_node = true. It
+#    also needs a second Pocket ID client, open-cowork-ws, restricted to
+#    cowork_users, with the callback
 #    https://ws-*.<domain.name>/oauth2/callback. Its secret is
 #    WS_OIDC_CLIENT_SECRET in the `open-cowork` item.
 # =============================================================================
@@ -1444,3 +1445,4 @@ schematic_id = ""
 # encrypt_disk   = false                      # TPM-bound full-disk encryption.
 # kernel_modules = ["nvidia", "nvidia_uvm"]   # Only for schematics shipping matching extensions.
 # gvisor         = false                      # Worker only, not with nvidia kernel_modules: its schematic includes siderolabs/gvisor. Labels it for runtimeClassName gvisor.
+# workspace_node = false                      # Needs gvisor: holds open-cowork's workspace disk in Proxmox slot scsi1, mounted at /var/mnt/workspaces. Labels it for workspace pods.

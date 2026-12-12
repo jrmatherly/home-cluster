@@ -772,6 +772,11 @@
           "default": false,
           "title": "Gvisor",
           "type": "boolean"
+        },
+        "workspace_node": {
+          "default": false,
+          "title": "Workspace Node",
+          "type": "boolean"
         }
       },
       "required": ["name", "address", "controller", "disk", "mac_addr"],

@@ -1,0 +1,17 @@
+#% if open_cowork_workspaces_enabled %#
+---
+# Lets workspace routes in workspaces send to the open-cowork Service.
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: workspaces-routes
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: workspaces
+  to:
+    - group: ""
+      kind: Service
+      name: open-cowork
+#% endif %#

@@ -109,7 +109,7 @@ jobs:
           - open-cowork-without-public-pocket-id
           - open-cowork-without-postgres-backup
           - open-cowork-workspaces-without-client
-          - open-cowork-workspaces-without-gvisor
+          - open-cowork-workspaces-without-node
           - toolhive-without-open-cowork
           - upstream-without-toolhive
     steps:
