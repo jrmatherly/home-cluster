@@ -1334,6 +1334,12 @@ schematic_id = ""
 #    entry, never by changing one) and POCKET_ID_API_KEY (an API key of the
 #    portal-bot admin user). With [cliproxyapi] on, it also reads
 #    MANAGEMENT_KEY from the `cliproxyapi` item.
+#
+#    `workspaces` turns on per-user browser workspaces, run under gVisor, so it
+#    needs a [[nodes]] entry with gvisor = true. It also needs a second Pocket
+#    ID client, open-cowork-ws, restricted to cowork_users, with the callback
+#    https://ws-*.<domain.name>/oauth2/callback. Its secret is
+#    WS_OIDC_CLIENT_SECRET in the `open-cowork` item.
 # =============================================================================
 [open_cowork]
 
@@ -1342,6 +1348,16 @@ schematic_id = ""
 # OPTIONAL.
 
 # oidc_client_id = ""
+
+# Deploys a gVisor workspace per member at https://ws-<hash>.<domain.name>.
+# OPTIONAL. Default: false
+
+# workspaces = false
+
+# Client ID of the open-cowork-ws OIDC client.
+# REQUIRED when workspaces is true.
+
+# workspaces_oidc_client_id = ""
 
 # =============================================================================
 #    ToolHive, the org MCP gateway behind open-cowork. Deploys the ToolHive

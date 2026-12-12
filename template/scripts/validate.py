@@ -620,6 +620,10 @@ class Trommel(Model):
 class OpenCowork(Model):
     # The OIDC client created in the Pocket ID admin UI for open-cowork's sign-in.
     oidc_client_id: str = Field(default="", pattern=r"^[A-Za-z0-9._~-]*$")
+    # Per-user browser workspaces (agent-sandbox Sandboxes under gVisor).
+    workspaces: bool = False
+    # The second OIDC client, shared by every workspace route's SecurityPolicy.
+    workspaces_oidc_client_id: str = Field(default="", pattern=r"^[A-Za-z0-9._~-]*$")
 
 
 class Toolhive(Model):
@@ -971,6 +975,11 @@ class Config(Model):
 
     @computed_field
     @property
+    def open_cowork_workspaces_enabled(self) -> bool:
+        return self.open_cowork.workspaces
+
+    @computed_field
+    @property
     def toolhive_enabled(self) -> bool:
         return self.toolhive.enabled
 
@@ -1294,6 +1303,20 @@ class Config(Model):
             raise ValueError(
                 "open_cowork requires pocket_id.public: desktop and CLI sign-in from the "
                 "internet must reach the Pocket ID login"
+            )
+        if self.open_cowork.workspaces and not self.open_cowork_enabled:
+            raise ValueError(
+                "open_cowork.workspaces requires open_cowork.oidc_client_id: "
+                "workspaces sign in through the open-cowork server"
+            )
+        if self.open_cowork_workspaces_enabled and not self.open_cowork.workspaces_oidc_client_id:
+            raise ValueError(
+                "open_cowork.workspaces_oidc_client_id is required when open_cowork.workspaces is true"
+            )
+        if self.open_cowork_workspaces_enabled and not self.gvisor_enabled:
+            raise ValueError(
+                "open_cowork.workspaces requires a [[nodes]] entry with gvisor = true: "
+                "workspaces run only under gVisor"
             )
         if self.toolhive_enabled and not self.open_cowork_enabled:
             raise ValueError(

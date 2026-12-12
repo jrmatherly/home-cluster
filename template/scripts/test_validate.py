@@ -145,10 +145,7 @@ def test_nvidia_enabled_follows_kernel_modules():
 
 def test_gvisor_gate_follows_nodes():
     assert _load_raw(config_from("public.toml")).gvisor_enabled is True
-    raw = config_from("public.toml")
-    for node in raw["nodes"]:
-        node.pop("gvisor", None)
-    assert _load_raw(raw).gvisor_enabled is False
+    assert _load_raw(config_from("private.toml")).gvisor_enabled is False
 
 
 def test_localai_webui_requires_nvidia():
@@ -1125,11 +1122,46 @@ def test_open_cowork_gate_follows_client_id():
         "public.toml",
         **{
             "open_cowork.oidc_client_id": None,
+            "open_cowork.workspaces": None,
             "toolhive.enabled": None,
             "toolhive.upstream_providers": None,
         },
     )
     assert _load_raw(off).open_cowork_enabled is False
+
+
+def test_workspaces_requires_client_id():
+    raw = config_from("public.toml", **{"open_cowork.workspaces_oidc_client_id": None})
+    with pytest.raises(
+        ConfigError,
+        match="open_cowork.workspaces_oidc_client_id is required when open_cowork.workspaces is true",
+    ):
+        _load_raw(raw)
+
+
+def test_workspaces_requires_the_open_cowork_client():
+    raw = config_from("public.toml", **{"open_cowork.oidc_client_id": None})
+    with pytest.raises(
+        ConfigError, match="open_cowork.workspaces requires open_cowork.oidc_client_id"
+    ):
+        _load_raw(raw)
+
+
+def test_workspaces_enabled_flag():
+    assert _load_raw(config_from("public.toml")).open_cowork_workspaces_enabled is True
+    off = config_from("public.toml", **{"open_cowork.workspaces": False})
+    assert _load_raw(off).open_cowork_workspaces_enabled is False
+
+
+def test_workspaces_requires_a_gvisor_node():
+    raw = config_from("public.toml")
+    for node in raw["nodes"]:
+        node.pop("gvisor", None)
+    with pytest.raises(
+        ConfigError,
+        match=r"open_cowork.workspaces requires a \[\[nodes\]\] entry with gvisor = true",
+    ):
+        _load_raw(raw)
 
 
 def test_open_cowork_needs_public_pocket_id():

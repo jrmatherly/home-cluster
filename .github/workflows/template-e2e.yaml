@@ -108,6 +108,8 @@ jobs:
           - gvisor-with-nvidia
           - open-cowork-without-public-pocket-id
           - open-cowork-without-postgres-backup
+          - open-cowork-workspaces-without-client
+          - open-cowork-workspaces-without-gvisor
           - toolhive-without-open-cowork
           - upstream-without-toolhive
     steps:

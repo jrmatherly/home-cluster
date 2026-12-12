@@ -865,6 +865,17 @@
           "pattern": "^[A-Za-z0-9._~-]*$",
           "title": "Oidc Client Id",
           "type": "string"
+        },
+        "workspaces": {
+          "default": false,
+          "title": "Workspaces",
+          "type": "boolean"
+        },
+        "workspaces_oidc_client_id": {
+          "default": "",
+          "pattern": "^[A-Za-z0-9._~-]*$",
+          "title": "Workspaces Oidc Client Id",
+          "type": "string"
         }
       },
       "title": "OpenCowork",
@@ -1409,7 +1420,9 @@
     "open_cowork": {
       "$ref": "#/$defs/OpenCowork",
       "default": {
-        "oidc_client_id": ""
+        "oidc_client_id": "",
+        "workspaces": false,
+        "workspaces_oidc_client_id": ""
       }
     },
     "toolhive": {

@@ -181,6 +181,8 @@ enabled = true
 
 [open_cowork]
 oidc_client_id = "fake-open-cowork"
+workspaces = true
+workspaces_oidc_client_id = "fake-open-cowork-ws"
 
 [toolhive]
 enabled = true
