@@ -2,9 +2,9 @@
 # open-cowork's workspace volumes get their own disk, so a full workspace never
 # fills nodefs. Proxmox gives the disk no serial or WWN, so the selector names the
 # scsi1 slot's by-id link (the system disk is scsi0); a selector that matches no
-# disk fails silently. No system_disk clause: a disk volume reuses the selector as
-# its locator, which has no such attribute ("no such attribute(s): system_disk",
-# Talos v1.14.7). The global FilesystemTrimConfig in 71-filesystem trims it.
+# disk fails silently. No system_disk clause: with it the volume failed on Talos
+# v1.14.7 ("error evaluating disk locator: no such attribute(s): system_disk"); the
+# docs are silent on why. The global FilesystemTrimConfig in 71-filesystem trims it.
 apiVersion: v1alpha1
 kind: UserVolumeConfig
 name: workspaces
