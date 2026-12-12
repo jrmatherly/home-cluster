@@ -1,0 +1,53 @@
+---
+# open-cowork may create CronJobs and Jobs here with any pod spec. This guard keeps
+# agent code under gVisor even if the server's render drops runtimeClassName (a bug
+# or a compromised server); PodSecurity restricted covers the host fields. open-cowork
+# cannot create pods directly, so the Job's template is the last point to check.
+# Status subresources are not matched. Break-glass: suspend the automations
+# Kustomization, delete the binding, fix the rule.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: automations-guard-gvisor
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["batch"]
+        apiVersions: ["*"]
+        resources: ["cronjobs", "jobs"]
+        operations: ["CREATE", "UPDATE"]
+  # An object being deleted is exempt, so the garbage collector's finalizer-removal
+  # update on an older render can never be refused and stall a Foreground delete.
+  matchConditions:
+    - name: not-deleting
+      expression: "!has(object.metadata.deletionTimestamp)"
+  variables:
+    - name: pod
+      expression: >-
+        request.resource.resource == 'cronjobs'
+        ? object.spec.jobTemplate.spec.template.spec
+        : object.spec.template.spec
+  validations:
+    - expression: >-
+        has(variables.pod.runtimeClassName) && variables.pod.runtimeClassName == 'gvisor'
+      message: a CronJob or Job in automations runs under runtimeClassName gvisor
+    # The shape open-cowork renders: one OpenCode container, pinned by digest. Not the
+    # exact digest, which a Renovate bump changes in the HelmRelease only.
+    - expression: >-
+        !has(variables.pod.initContainers)
+        && variables.pod.containers.all(c,
+        c.image.matches('^ghcr\\.io/anomalyco/opencode(:[^@]+)?@sha256:[a-f0-9]{64}$'))
+      message: a CronJob or Job in automations runs only ghcr.io/anomalyco/opencode by digest, with no init containers
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: automations-guard-gvisor
+spec:
+  policyName: automations-guard-gvisor
+  validationActions: ["Deny"]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: automations

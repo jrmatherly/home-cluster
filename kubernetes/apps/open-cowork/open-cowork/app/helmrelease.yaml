@@ -91,6 +91,9 @@ spec:
               WORKSPACE_MAX_RUNNING: "3"
               # A new claim's request; a change reaches only claims created later.
               WORKSPACE_STORAGE: 10Gi
+              # Setting the image turns automations on; the server refuses one without a digest.
+              OCW_AUTOMATION_IMAGE: ghcr.io/anomalyco/opencode:1.18.33@sha256:ee31dff80f8347b4705317de808b01fce1cfbf35cff560ddc573cda9718be0f7
+              OCW_AUTOMATION_NAMESPACE: automations
             envFrom:
               - secretRef:
                   name: open-cowork-secret
