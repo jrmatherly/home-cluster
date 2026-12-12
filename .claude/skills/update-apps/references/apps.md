@@ -250,8 +250,11 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
 - **influxdb** stays on 2.x: InfluxDB 3 is a different database with no Flux, and a Renovate rule holds the image
   below 3. The admin password and token are read on the first start only, so changing them in `cluster.toml`
   later changes nothing in the database. The Proxmox hosts write to it over the internal gateway.
-- **pocket-id** is the identity provider, so a broken update locks every login that goes through it. Stay on the
-  `-distroless` image variant. It migrates its database on start and refuses to start on a database a newer
+- **pocket-id** is the identity provider, so a broken update locks every login that goes through it. Use the plain
+  tag: from v3 it is the distroless image (user 65532), and v3 publishes no `-distroless` tags. A major
+  upgrade runs `github.com/pocket-id/upgrade` on the first start (upgrade guide:
+  <https://pocket-id.org/docs/setup/upgrade-to-v3>), and open-cowork's Pocket ID API client must follow
+  any API path change (v3 moved admin endpoints under `/api/admin/`). It migrates its database on start and refuses to start on a database a newer
   version migrated, so a rollback after a migration means restoring `pocket-id-db` from its backup: read the notes
   for a migration before updating, and confirm a recent backup with `kubectl -n security get backup`. Its
   HelmRelease carries `home-cluster.io/remediation: manual`, so Flux never rolls a failed upgrade back, image-pull
