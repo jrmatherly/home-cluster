@@ -73,7 +73,7 @@ nodes:
       mtu: 1500
       encryptDisk: false
       gvisor: true
-      workspaceNode: false
+      workspaceNode: true
       kernelModules: []
   - host: "k8s-cp-3"
     ip: "192.168.22.23"
