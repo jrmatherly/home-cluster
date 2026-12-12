@@ -5,7 +5,7 @@ metadata:
   name: automations
 spec:
   hard:
-    # Three concurrent runs: 3 x (512Mi request + 32Mi gVisor overhead) = 1632Mi;
+    # Three concurrent runs: 3 x (640Mi request + 32Mi gVisor overhead) = 2016Mi;
     # 3 x (1Gi limit + 32Mi) = 3168Mi. Every container sets a memory limit, so the
     # overhead counts toward the pod cgroup limit too. A fourth pod is refused on
     # memory before the pod count.
