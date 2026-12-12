@@ -1,0 +1,43 @@
+#% if open_cowork_automations_enabled %#
+---
+# open-cowork may create CronJobs and Jobs here with any pod spec. This guard keeps
+# agent code under gVisor even if the server's render drops runtimeClassName (a bug
+# or a compromised server); PodSecurity restricted covers the host fields. open-cowork
+# cannot create pods directly, so the Job's template is the last point to check.
+# Status subresources are not matched. Break-glass: suspend the automations
+# Kustomization, delete the binding, fix the rule.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: automations-guard-gvisor
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["batch"]
+        apiVersions: ["*"]
+        resources: ["cronjobs", "jobs"]
+        operations: ["CREATE", "UPDATE"]
+  variables:
+    - name: pod
+      expression: >-
+        request.resource.resource == 'cronjobs'
+        ? object.spec.jobTemplate.spec.template.spec
+        : object.spec.template.spec
+  validations:
+    - expression: >-
+        has(variables.pod.runtimeClassName) && variables.pod.runtimeClassName == 'gvisor'
+      message: a CronJob or Job in automations runs under runtimeClassName gvisor
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: automations-guard-gvisor
+spec:
+  policyName: automations-guard-gvisor
+  validationActions: ["Deny"]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: automations
+#% endif %#
