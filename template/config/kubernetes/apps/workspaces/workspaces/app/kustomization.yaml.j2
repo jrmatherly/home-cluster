@@ -6,6 +6,9 @@ resources:
   - ./admissionpolicy.yaml
   - ./networkpolicy.yaml
   - ./oidc-externalsecret.yaml
+  #% if observability_enabled %#
+  - ./prometheusrule.yaml
+  #% endif %#
   - ./rbac.yaml
   - ./resourcequota.yaml
 #% endif %#

@@ -84,6 +84,18 @@ spec:
               # route serves this port.
               INTERNAL_PORT: "8081"
               #% endif %#
+              #% if open_cowork_workspaces_enabled %#
+              # The flag needs the image and the client id beside it, or config
+              # validation fails and the pod never starts.
+              WORKSPACES_ENABLED: "true"
+              WORKSPACE_NAMESPACE: workspaces
+              WORKSPACE_IMAGE: ghcr.io/jrmatherly/open-cowork-workspace:0.1.0@sha256:9f7ef415bdc4cb1efaaad854da0d4d87d395a08b96d73e0dea5da110c42f9762
+              WORKSPACE_OIDC_CLIENT_ID: "#{ open_cowork.workspaces_oidc_client_id }#"
+              WORKSPACE_IDLE_MINUTES: "30"
+              WORKSPACE_MAX_RUNNING: "3"
+              # A new claim's request; a change reaches only claims created later.
+              WORKSPACE_STORAGE: 10Gi
+              #% endif %#
             envFrom:
               - secretRef:
                   name: open-cowork-secret

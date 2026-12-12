@@ -46,6 +46,15 @@
       ],
       datasourceTemplate: "docker",
     },
+    {
+      description: "open-cowork takes its workspace image as an env value (WORKSPACE_IMAGE), which no built-in manager reads",
+      customType: "regex",
+      managerFilePatterns: ["/open-cowork/app/helmrelease\\.ya?ml(?:\\.j2)?$/"],
+      matchStrings: [
+        'WORKSPACE_IMAGE: "?(?<depName>[^:\\s]+):(?<currentValue>[^\\s@"]+)@(?<currentDigest>sha256:[a-f0-9]{64})',
+      ],
+      datasourceTemplate: "docker",
+    },
   ],
   packageRules: [
     {
@@ -245,6 +254,7 @@
         "!ghcr.io/firecrawl/firecrawl",
         "!ghcr.io/firecrawl/playwright-service",
         "!ghcr.io/firecrawl/nuq-postgres",
+        "!ghcr.io/jrmatherly/open-cowork-workspace",
       ],
       minimumReleaseAge: "3 days",
       automerge: true,

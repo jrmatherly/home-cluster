@@ -1,0 +1,77 @@
+---
+title: Workspaces
+description: Per-member browser workspaces from Open CoWork, what they own, how their disk and quota work, and what to tell members.
+sidebar:
+  order: 27
+---
+
+Per-member browser workspaces from [Open CoWork](/apps/open-cowork/) (P7): an OpenWork server and OpenCode in a gVisor pod, one per member, at `ws-<slug>.${SECRET_DOMAIN}`. Deployed from `open_cowork.workspaces` and `workspace_node` in the cluster config, `kubernetes/apps/workspaces/`, `kubernetes/apps/agent-sandbox-system/` and open-cowork's env.
+
+## Status on 2026-12-12
+
+| Step | State |
+| --- | --- |
+| Frame: agent-sandbox controller, namespace, Role, admission guard, fence, quota, `ws-oidc`, StorageClass `local-path-workspaces` | Live since 07:12 UTC |
+| Workspace disk on k8s-worker-3 | Live, volume `u-workspaces` ready |
+| Pocket ID client `open-cowork-ws` and `WS_OIDC_CLIENT_SECRET` | Done |
+| open-cowork env (`WORKSPACES_ENABLED` and the rest) and the disk alert | Pushed 2026-12-12 (P7 Task 4) |
+| Admission dry-runs (P7 Task 3 Step 8) and the smoke Sandboxes (Task 4 Step 5) | Not run |
+| Live verification (Task 11) | Not run |
+
+The controller has run on the cluster since 07:12 UTC 12-12 (G7). Its first live Sandbox is the Task 4 Step 5 smoke.
+
+## What open-cowork owns
+
+open-cowork creates every per-member object in `workspaces` at run time, labelled `app.kubernetes.io/managed-by: open-cowork`, with field managers `open-cowork` and `open-cowork-mode`: the claim `data-ws-<slug>`, the Sandbox, the Service `ws-<slug>`, the Secret, the HTTPRoute and the SecurityPolicy. Git never declares them. Flux ships only the frame. The admission guard `workspaces-guard-{routes,services,sandboxes}` refuses any route, Service or Sandbox outside the shapes open-cowork renders.
+
+The claim belongs to open-cowork, not to the Sandbox. A Sandbox deleted by hand loses no files; only an admin's purge deletes the claim.
+
+## Wake path and DNS
+
+While a Sandbox is not Ready, the member's route points at open-cowork on 8080, which serves the wait page, resumes the Sandbox if a slot is free (at most 3 running), and moves the route to `ws-<slug>:8787` once the workspace answers. The reaper suspends a workspace after 30 idle minutes and moves the route back.
+
+Each route sits on both gateways, so a member's first launch creates a proxied Cloudflare record `ws-<slug>.${SECRET_DOMAIN}` through `envoy-external`, and a UniFi record through `envoy-internal` while `[unifi_dns]` is on. The slug is a hash, so no record carries a name. Removing the route deletes both.
+
+## Models and tools
+
+A workspace reaches models and tools only through the internal gateway's `workload` listener: port 10444, host `cowork.${SECRET_DOMAIN}`, routes from `llms` and `mcp` that name `sectionName: workload`. It never uses 443. The fence opens DNS, public 80 and 443, and 10444 to the internal gateway, nothing else in the cluster.
+
+## Volumes
+
+- Claims use `local-path-workspaces` on the dedicated disk of each node labelled `open-cowork.dev/workspace-node`, mounted at `/var/mnt/workspaces`, so a full workspace never fills a node's `/var`. Workspaces on one node share its disk.
+- A claim asks for 10Gi. local-path enforces no size, so 10Gi is a request, not a limit.
+- The quota caps claims on that class at 10 and 100Gi requested. That is a hard cap of 10 stored workspaces, departed members' included until they are purged. The 11th launch is refused with 409 `workspace_quota_exceeded` ("No room for a new workspace right now. An admin needs to purge a departed member's workspace."). Purge a departed member's workspace, or raise both quota lines together.
+- A volume is kept until an admin purges the workspace, and purge is final. Losing access suspends the workspace and removes its route, policy and DNS record, but keeps the volume. Purge about 30 days after a member leaves, by hand; there is no timer.
+- No backup. A lost or reset worker loses its workspaces.
+- local-path volumes have no per-volume metrics. The `WorkspaceNodeFilesystemLow` alert fires when `/var` or `/var/mnt/workspaces` on a workspace node stays under 20% free for 15 minutes, above the kubelet's 10% eviction line.
+- A volume is pinned to its node. While k8s-worker-3 is drained or upgraded, its workspaces stay Pending until `just talos resume k8s-worker-3`. Tell members before node maintenance.
+
+## Config reaches a workspace at pod start
+
+A workspace reads its OpenCode config and tokens when its pod starts. An org-config publish or a model-list change reaches a running workspace at its next resume or its 60-hour cycle.
+
+## What to tell members
+
+- Your files live on one server, and your workspace cannot start while that server is being drained or upgraded. Push your work to a git remote: there is no backup.
+- Your workspace keeps its files while you are a member and for about 30 days after you leave; rejoining before then gets them back.
+- A workspace asks for 10 GB. That is not a hard cap, and filling the disk stops other workspaces on the same server, so clean up large build output.
+- SSH git (port 22) is blocked; use HTTPS remotes.
+- The root filesystem is read-only, so installs go under `/data`. A repo's own `opencode.json` is ignored.
+- A workspace stops after 30 idle minutes and restarts at about 60 hours of uptime.
+
+## Workspace disk
+
+Workspace volumes live on a dedicated virtual disk, never on a node's system disk. Proxmox creates the disk by hand; Talos claims it through the `workspaces` UserVolumeConfig rendered from `template/config/talos/`.
+
+In place since 2026-12-12: k8s-worker-3, slot `scsi1` on `local-zfs`, 128 GiB, `discard=on,ssd=1`. Talos sees it as `/dev/sdb` with the stable symlink `/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1`, which the volume's disk selector matches.
+
+To add a workspace node:
+
+1. On its host: `qm config <vmid> | grep -E '^(scsi|hotplug)'` (scsi1 must be free; no `hotplug:` line means disk hot-plug is on) and `pvesm status` for free space.
+2. `qm set <vmid> --scsi1 local-zfs:128,discard=on,ssd=1` (copy scsi0's options).
+3. `talosctl -n <worker-N address> get disks` shows a new 137 GB disk with the `drive-scsi1` symlink, and `get discoveredvolumes` shows it with no filesystem. If `qm config` lists it as pending, power-cycle the VM with `just talos stop-node` and `just talos resume`.
+4. Set `workspace_node = true` on that node, run `just configure` and `just talos diff` (only the UserVolumeConfig and the label change), then `just talos apply-node <node>`. Check `talosctl -n <worker-N address> get volumestatus u-workspaces` reports `ready` and the node carries `open-cowork.dev/workspace-node=true`.
+
+## Break-glass
+
+If the admission guard blocks legitimate work: `flux suspend kustomization workspaces -n flux-system`, delete the binding that refuses, then fix the rule in Git and resume.

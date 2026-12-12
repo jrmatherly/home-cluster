@@ -1,0 +1,27 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: workspaces
+spec:
+  groups:
+    # Chart rules fire below 5%, under the 10% eviction line, and local-path has no volume stats.
+    - name: workspaces
+      rules:
+        - alert: WorkspaceNodeFilesystemLow
+          expr: >-
+            node_filesystem_avail_bytes{job="node-exporter", mountpoint=~"/var|/var/mnt/workspaces"}
+            / node_filesystem_size_bytes{job="node-exporter", mountpoint=~"/var|/var/mnt/workspaces"}
+            < 0.20
+            and on (instance)
+            node_filesystem_size_bytes{job="node-exporter", mountpoint="/var/mnt/workspaces"}
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.mountpoint }} on {{ $labels.instance }} is below 20% free"
+            description: >-
+              A workspace node's {{ $labels.mountpoint }} has had under 20% free for 15 minutes.
+              The kubelet evicts pods at 10% free on /var, and a full /var/mnt/workspaces stops
+              every workspace on the node. Ask members to clean up build output, or purge a
+              departed member's workspace.
