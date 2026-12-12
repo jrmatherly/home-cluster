@@ -40,7 +40,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/open-cowork
-              tag: 0.4.2@sha256:54049c6fd436fe74ccb37168037f8565882574ef9ba513370310dd2b18d5ee85
+              tag: 0.4.3@sha256:44d83f7950d5a9af962985cd7e6fd119371cc2a884395b69e26f193eb249b514
             # No NODE_OPTIONS: the image's CMD passes --max-old-space-size=192,
             # which beats it, so changing the heap cap needs an image change.
             env:
