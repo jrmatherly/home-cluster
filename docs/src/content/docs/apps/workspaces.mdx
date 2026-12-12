@@ -43,7 +43,7 @@ A workspace reaches models and tools only through the internal gateway's `worklo
 - The quota caps claims on that class at 10 and 100Gi requested. That is a hard cap of 10 stored workspaces, departed members' included until they are purged. The 11th launch is refused with 409 `workspace_quota_exceeded` ("No room for a new workspace right now. An admin needs to purge a departed member's workspace."). Purge a departed member's workspace, or raise both quota lines together.
 - A volume is kept until an admin purges the workspace, and purge is final. Losing access suspends the workspace and removes its route, policy and DNS record, but keeps the volume. Purge about 30 days after a member leaves, by hand; there is no timer.
 - No backup. A lost or reset worker loses its workspaces.
-- local-path volumes have no per-volume metrics. The `WorkspaceNodeFilesystemLow` alert fires when `/var` or `/var/mnt/workspaces` on a workspace node stays under 20% free for 15 minutes, above the kubelet's 10% eviction line.
+- local-path volumes have no per-volume metrics. The `WorkspaceDiskLow` alert fires when `/var/mnt/workspaces` stays under 20% free for 15 minutes. `NodeVarFilesystemLow` watches every node's `/var` at the same line, above the kubelet's imagefs eviction line at 15% (both image and node filesystems are `/var` on Talos).
 - A volume is pinned to its node. While k8s-worker-3 is drained or upgraded, its workspaces stay Pending until `just talos resume k8s-worker-3`. Tell members before node maintenance.
 
 ## Config reaches a workspace at pod start

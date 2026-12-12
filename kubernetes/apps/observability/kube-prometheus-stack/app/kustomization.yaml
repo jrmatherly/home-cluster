@@ -7,6 +7,7 @@ resources:
   - ./grafana-llm-app.yaml
   - ./helmrelease.yaml
   - ./networkpolicy.yaml
+  - ./node-filesystem-prometheusrule.yaml
   - ./ocirepository.yaml
   - ./proxmox-hosts-prometheusrule.yaml
   - ./proxmox-hosts-scrapeconfig.yaml

@@ -1,0 +1,25 @@
+#% if observability_enabled %#
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: node-filesystem
+spec:
+  groups:
+    # The kubelet evicts at nodefs 10% and imagefs 15% free (read live 2026-12-12), and on Talos
+    # both are /var. The chart's NodeFilesystem* rules fire statically only below 5%.
+    - name: node-filesystem
+      rules:
+        - alert: NodeVarFilesystemLow
+          expr: >-
+            node_filesystem_avail_bytes{job="node-exporter", mountpoint="/var"}
+            / node_filesystem_size_bytes{job="node-exporter", mountpoint="/var"} < 0.20
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "/var on {{ $labels.instance }} is below 20% free"
+            description: >-
+              /var on {{ $labels.instance }} has had under 20% free for 15 minutes. The kubelet
+              starts evicting pods at 15% free. Prune images or grow the node's disk.
+#% endif %#
