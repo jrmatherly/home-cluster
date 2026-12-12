@@ -1,0 +1,39 @@
+#% if open_cowork_automations_enabled %#
+---
+# The verbs open-cowork's kube client calls. Secrets have no get or list: open-cowork
+# writes them by server-side apply and never reads them back (a patch still returns
+# the object). Pods get and list find a run's pod for its log.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: open-cowork
+rules:
+  - apiGroups: ["batch"]
+    resources: ["cronjobs"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "delete"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: open-cowork
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: open-cowork
+subjects:
+  - kind: ServiceAccount
+    name: open-cowork
+    namespace: open-cowork
+#% endif %#

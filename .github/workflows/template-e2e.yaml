@@ -110,6 +110,7 @@ jobs:
           - open-cowork-without-postgres-backup
           - open-cowork-workspaces-without-client
           - open-cowork-workspaces-without-node
+          - open-cowork-automations-without-gvisor
           - toolhive-without-open-cowork
           - upstream-without-toolhive
     steps:

@@ -1123,6 +1123,7 @@ def test_open_cowork_gate_follows_client_id():
         **{
             "open_cowork.oidc_client_id": None,
             "open_cowork.workspaces": None,
+            "open_cowork.automations": None,
             "toolhive.enabled": None,
             "toolhive.upstream_providers": None,
         },
@@ -1151,6 +1152,46 @@ def test_workspaces_enabled_flag():
     assert _load_raw(config_from("public.toml")).open_cowork_workspaces_enabled is True
     off = config_from("public.toml", **{"open_cowork.workspaces": False})
     assert _load_raw(off).open_cowork_workspaces_enabled is False
+
+
+def test_automations_requires_gvisor_node():
+    # Workspaces off and no workspace_node, or P7's per-node gVisor check fires first.
+    raw = config_from(
+        "public.toml",
+        **{
+            "open_cowork.automations": True,
+            "open_cowork.workspaces": None,
+            "open_cowork.workspaces_oidc_client_id": None,
+        },
+    )
+    raw["nodes"] = [{**n, "gvisor": False, "workspace_node": False} for n in raw["nodes"]]
+    with pytest.raises(
+        ConfigError,
+        match=r"open_cowork.automations requires a \[\[nodes\]\] entry with gvisor = true",
+    ):
+        _load_raw(raw)
+
+
+def test_automations_requires_open_cowork():
+    # Workspaces off, or P7's "workspaces requires open_cowork.oidc_client_id" fires first.
+    raw = config_from(
+        "public.toml",
+        **{
+            "open_cowork.automations": True,
+            "open_cowork.oidc_client_id": None,
+            "open_cowork.workspaces": None,
+        },
+    )
+    with pytest.raises(
+        ConfigError, match="open_cowork.automations requires open_cowork.oidc_client_id"
+    ):
+        _load_raw(raw)
+
+
+def test_automations_enabled_flag():
+    assert _load_raw(config_from("public.toml")).open_cowork_automations_enabled is True
+    off = config_from("public.toml", **{"open_cowork.automations": None})
+    assert _load_raw(off).open_cowork_automations_enabled is False
 
 
 def test_workspaces_requires_a_workspace_node():

@@ -1341,6 +1341,9 @@ schematic_id = ""
 #    cowork_users, with the callback
 #    https://ws-*.<domain.name>/oauth2/callback. Its secret is
 #    WS_OIDC_CLIENT_SECRET in the `open-cowork` item.
+#
+#    `automations` turns on scheduled `opencode run` automations (P8); it needs
+#    at least one [[nodes]] entry with gvisor = true.
 # =============================================================================
 [open_cowork]
 
@@ -1359,6 +1362,11 @@ schematic_id = ""
 # REQUIRED when workspaces is true.
 
 # workspaces_oidc_client_id = ""
+
+# Runs admin-scheduled `opencode run` prompts as CronJobs under gVisor.
+# OPTIONAL. Default: false
+
+# automations = false
 
 # =============================================================================
 #    ToolHive, the org MCP gateway behind open-cowork. Deploys the ToolHive

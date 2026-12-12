@@ -47,11 +47,11 @@
       datasourceTemplate: "docker",
     },
     {
-      description: "open-cowork takes its workspace image as an env value (WORKSPACE_IMAGE), which no built-in manager reads",
+      description: "open-cowork takes its workspace and automation images as env values (WORKSPACE_IMAGE, OCW_AUTOMATION_IMAGE), which no built-in manager reads",
       customType: "regex",
       managerFilePatterns: ["/open-cowork/app/helmrelease\\.ya?ml(?:\\.j2)?$/"],
       matchStrings: [
-        'WORKSPACE_IMAGE: "?(?<depName>[^:\\s]+):(?<currentValue>[^\\s@"]+)@(?<currentDigest>sha256:[a-f0-9]{64})',
+        '(?:WORKSPACE_IMAGE|OCW_AUTOMATION_IMAGE): "?(?<depName>[^:\\s]+):(?<currentValue>[^\\s@"]+)@(?<currentDigest>sha256:[a-f0-9]{64})',
       ],
       datasourceTemplate: "docker",
     },
@@ -171,6 +171,12 @@
       allowedVersions: "<3",
     },
     {
+      description: "open-cowork's automation pods run OpenCode's CLI flags as built for 1.x; a move to 2.x is its own review in open-cowork's P8 plan (gate U17)",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/anomalyco/opencode"],
+      allowedVersions: "<2",
+    },
+    {
       description: "Postgres 19 needs CloudNativePG 1.31 (1.30 supports 15 to 18), a major-version upgrade per cluster, and a ParadeDB build for ai-kb-db; stay on 18 until that is planned",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
@@ -255,6 +261,7 @@
         "!ghcr.io/firecrawl/playwright-service",
         "!ghcr.io/firecrawl/nuq-postgres",
         "!ghcr.io/jrmatherly/open-cowork-workspace",
+        "!ghcr.io/anomalyco/opencode",
       ],
       minimumReleaseAge: "3 days",
       automerge: true,

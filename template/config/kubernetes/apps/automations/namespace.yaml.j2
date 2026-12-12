@@ -1,0 +1,11 @@
+#% if open_cowork_automations_enabled %#
+---
+# Prune stays on: the database is the source of truth and the reconciler re-creates
+# every object, so turning the flag off may delete the CronJobs open-cowork made.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: automations
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+#% endif %#

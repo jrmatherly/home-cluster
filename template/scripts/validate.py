@@ -624,6 +624,8 @@ class OpenCowork(Model):
     workspaces: bool = False
     # The second OIDC client, shared by every workspace route's SecurityPolicy.
     workspaces_oidc_client_id: str = Field(default="", pattern=r"^[A-Za-z0-9._~-]*$")
+    # Scheduled `opencode run` automations: CronJobs in the automations namespace, under gVisor.
+    automations: bool = False
 
 
 class Toolhive(Model):
@@ -982,6 +984,11 @@ class Config(Model):
 
     @computed_field
     @property
+    def open_cowork_automations_enabled(self) -> bool:
+        return self.open_cowork_enabled and self.open_cowork.automations
+
+    @computed_field
+    @property
     def toolhive_enabled(self) -> bool:
         return self.toolhive.enabled
 
@@ -1323,6 +1330,16 @@ class Config(Model):
             raise ValueError(
                 "open_cowork.workspaces requires a [[nodes]] entry with workspace_node = true: "
                 "workspace volumes live on that node's dedicated disk"
+            )
+        if self.open_cowork.automations and not self.open_cowork_enabled:
+            raise ValueError(
+                "open_cowork.automations requires open_cowork.oidc_client_id: "
+                "automations are scheduled by the open-cowork server"
+            )
+        if self.open_cowork_automations_enabled and not self.gvisor_enabled:
+            raise ValueError(
+                "open_cowork.automations requires a [[nodes]] entry with gvisor = true: "
+                "automations run only under gVisor"
             )
         if self.toolhive_enabled and not self.open_cowork_enabled:
             raise ValueError(

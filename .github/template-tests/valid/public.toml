@@ -183,6 +183,7 @@ enabled = true
 oidc_client_id = "fake-open-cowork"
 workspaces = true
 workspaces_oidc_client_id = "fake-open-cowork-ws"
+automations = true
 
 [toolhive]
 enabled = true

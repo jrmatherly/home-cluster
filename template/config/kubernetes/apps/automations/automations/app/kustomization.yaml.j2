@@ -1,0 +1,9 @@
+#% if open_cowork_automations_enabled %#
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./networkpolicy.yaml
+  - ./rbac.yaml
+  - ./resourcequota.yaml
+#% endif %#

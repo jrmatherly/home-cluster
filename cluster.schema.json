@@ -881,6 +881,11 @@
           "pattern": "^[A-Za-z0-9._~-]*$",
           "title": "Workspaces Oidc Client Id",
           "type": "string"
+        },
+        "automations": {
+          "default": false,
+          "title": "Automations",
+          "type": "boolean"
         }
       },
       "title": "OpenCowork",
@@ -1427,7 +1432,8 @@
       "default": {
         "oidc_client_id": "",
         "workspaces": false,
-        "workspaces_oidc_client_id": ""
+        "workspaces_oidc_client_id": "",
+        "automations": false
       }
     },
     "toolhive": {
