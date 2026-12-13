@@ -13,7 +13,7 @@ Fork of onedr0p/cluster-template (origin jrmatherly/home-cluster). Talos + Kuber
 - `template/scripts/validate.py` — pydantic schema for `cluster.toml` (defaults, cross-field checks); `plugin.py` — makejinja `Plugin` (data = validated config + secrets/key helpers); `check_layout.py` — section order vs the sample; `test_validate.py` — pytest.
 - `template/mod.just` — `just template …` recipes (configure/doctor/init/schema/check-layout/reset/tidy/test-helmfile).
 - `cluster.sample.toml` (documented config, layout of record) → `just init` copies to the gitignored config; `cluster.schema.json` generated from validate.py.
-- `.github/template-tests/{valid,invalid,e2e}` — fixtures; `.github/workflows/` — template-e2e and template-e2e-cluster (gated to `onedr0p/cluster-template`, skip on this fork), template-release (unguarded, monthly), plus flate, model-images, docs-image, label sync.
+- `.github/template-tests/{valid,invalid,e2e}` — fixtures; `.github/workflows/` — template-checks (pytest, oxfmt, zizmor, a render of every valid fixture), plus flate, model-images, docs-image, label sync.
 - `images/<model>/Dockerfile` — model image recipes (GGUF in a scratch image) that `ai/localai` mounts as image volumes.
 - `docs/` — public Nimbus (Astro) docs site; pages are scrubbed copies of the gitignored `private/` guides.
 - Apps and their `cluster.toml` sections: the "Detected Patterns" section of `CLAUDE.md` is the one list; do not copy it here.
@@ -22,7 +22,7 @@ Fork of onedr0p/cluster-template (origin jrmatherly/home-cluster). Talos + Kuber
 
 - makejinja delimiters are custom: `#{ var }#`, `#% block %#`, `#| comment #|`. Plain `{{ }}` passes through untouched — used for topf Go templates in `*.tpl.j2` (e.g. `{{ .Node.Host }}`) and Helm/Flux syntax.
 - `undefined = "strict"`: any missing var fails render.
-- A schema change touches validate.py, the sample, `cluster.schema.json` (`just template schema`; tests fail on drift) and the fixtures; a new invalid fixture also goes into the `validate-invalid` matrix in `template-e2e.yaml` (`.claude/rules/validator.md`).
+- A schema change touches validate.py, the sample, `cluster.schema.json` (`just template schema`; tests fail on drift) and the fixtures; CI finds new fixtures by directory (`.claude/rules/validator.md`).
 - The key files, kubeconfig, talosconfig and the config are gitignored (`.gitignore`); never print the config, read it through the validator. `*.sops.*` files are re-encrypted by every `just configure`; restore the unchanged ones before committing (`CLAUDE.md` Detected Patterns, last bullet). A Secret whose input changed in that render must be excluded from the restore (`':(exclude)<path>'`), or the rendered Secret silently loses the new key.
 - `just template tidy` is one-way: archives all template tooling to `.private/<ts>/`.
 
