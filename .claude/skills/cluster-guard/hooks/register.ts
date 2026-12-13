@@ -455,13 +455,16 @@ function printsSecretData(ws: Word[]): boolean {
       return secretWord;
     case "exec": {
       const run = rest.slice(rest.indexOf("--") + 1);
-      return run.some((w) => /^(?:env|printenv)$/.test(basename(w)) || /\/var\/run\/secrets|environ/.test(w));
+      return run.some(
+        (w) => /^(?:env|printenv)$/.test(basename(w)) || /\/var\/run\/secrets|environ/.test(w),
+      );
     }
     case "cp":
       return rest.some((w) => w.includes("/var/run/secrets"));
     default: {
       const raw = rest.findIndex((w) => w === "--raw" || w.startsWith("--raw="));
-      if (raw >= 0) return /\/secrets\b/.test(rest[raw] === "--raw" ? (rest[raw + 1] ?? "") : rest[raw]);
+      if (raw >= 0)
+        return /\/secrets\b/.test(rest[raw] === "--raw" ? (rest[raw + 1] ?? "") : rest[raw]);
       if (!secretWord) return false;
       const outputs = rest.flatMap((w, i) =>
         w === "-o" || w === "--output"

@@ -540,7 +540,10 @@ test("Secret data reads are refused", async ($, on) => {
   world(on);
   await denied(
     $,
-    [...SECRET_READS, ...SECRET_READS.filter((c) => c.startsWith("kubectl")).map((c) => `k${c.slice(7)}`)],
+    [
+      ...SECRET_READS,
+      ...SECRET_READS.filter((c) => c.startsWith("kubectl")).map((c) => `k${c.slice(7)}`),
+    ],
     /reading Secret data is refused/,
   );
 });
