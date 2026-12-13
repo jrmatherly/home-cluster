@@ -1,0 +1,21 @@
+---
+# Only the ESO controller may reach Connect, which answers for the whole vault.
+# The cert-controller and webhook carry other name labels. Egress stays open for
+# 1Password.com; connect-api and connect-sync talk over localhost.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: onepassword-connect
+spec:
+  podSelector:
+    matchLabels:
+      app: onepassword-connect
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: external-secrets
+      ports:
+        - protocol: TCP
+          port: 8080
