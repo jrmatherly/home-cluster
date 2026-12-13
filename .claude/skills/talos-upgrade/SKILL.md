@@ -1,0 +1,35 @@
+---
+name: talos-upgrade
+description: Walks the owner through a Talos or Kubernetes version upgrade of this cluster, one node at a time, after a pre-flight that stops on any problem. The owner runs every node operation and the etcd snapshot in his Terminal panel; the skill checks health between nodes and names the next one. Run only by hand.
+argument-hint: "talos <version> | k8s <version>"
+disable-model-invocation: true
+---
+
+# Talos upgrade
+
+The pins live in `template/config/talos/topf.yaml.j2` (`talosVersion` and `kubernetesVersion`, each behind a `# renovate:` comment). Renovate or the owner bumps the pin and it is merged first; this skill rolls the merged pin onto the nodes. It never runs a node operation, a drain or an etcd snapshot itself: those run in the owner's Terminal panel (`.claude/rules/talos.md`). It reads and checks.
+
+## Pre-flight
+
+In order. A failure at any step stops the run with the reason.
+
+1. **The window.** Read the local time. Between 02:45 and 03:30 the cluster-guard refuses node maintenance, because the UniFi gear auto-updates at 03:00 and a switch reboot mid-drain loses etcd quorum. Refuse inside it, and say when it ends.
+2. **Something to upgrade.** The argument's version must differ from what runs (`kubectl get nodes -o wide` for the kubelet and OS image) and equal the pin in `template/config/talos/topf.yaml.j2` on `origin/main`. If the running version already equals the argument, reply "nothing to upgrade" and stop. If the pin does not equal it, the bump is not merged: stop and say so.
+3. **Health.** Run `just talos health`. It checks Talos, nodes, pods, Flux and CloudNativePG, and fails when a node or Flux object is not Ready.
+4. **Config drift.** Run `just talos diff`. Name every committed but unapplied change to the owner (for example a logging patch left for the next upgrade): the upgrade applies it too. The owner decides whether to go on.
+5. **Kubernetes readiness** (a `k8s` bump only). Use the `k8s-upgrade-readiness` skill for what applies to Talos:
+    - PodDisruptionBudgets with no allowed disruptions, which hang a drain (a one-instance CloudNativePG cluster is handled by `just talos drain`'s maintenance window, see `CLAUDE.md`);
+    - admission webhooks with `failurePolicy: Fail` whose Service has no endpoints;
+    - deprecated APIs still requested (`kubectl get --raw /metrics`, `apiserver_requested_deprecated_apis`) and CRD `storedVersions` on a deprecated version;
+    - kubelet and API server version skew.
+      Not applicable here: its managed-cluster steps (AKS, EKS, GKE node pools) and the cgroup v1 and containerd 1.x checks, because Talos ships its own runtime and cgroup v2.
+6. **Snapshot.** Ask the owner to run `just talos etcd-snapshot <absolute directory outside the repo>` in his Terminal panel and confirm it wrote a file. The snapshot holds every object in the cluster, Secrets included, so the skill never runs it and never reads the file.
+
+## Rolling the nodes
+
+- **Talos:** one node at a time, control planes first, then workers. For each, the owner runs `just talos upgrade-node <node>` in his Terminal panel. The recipe drains the node (its preflight and CloudNativePG switchover included), upgrades it with topf, and resumes it. Between nodes the skill runs `just talos health` and `just kube primaries`, reports the result, and only then names the next node. Any failure stops the roll; the owner decides the next step.
+- **Kubernetes:** after Talos is current on every node, the owner runs `just talos upgrade-k8s` in his Terminal panel. Then the skill runs `just talos health`.
+
+## Finish
+
+Report the versions now running (`kubectl get nodes -o wide`), the health result, the drift from step 4 that was applied, and any node or step skipped. Point the owner at `docs/src/content/docs/operations/node-maintenance.mdx` for host-side steps.

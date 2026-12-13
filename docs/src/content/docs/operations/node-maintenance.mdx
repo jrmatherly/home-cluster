@@ -84,6 +84,8 @@ rolled back by a timeout; “When a recipe stops” says what to do.
 
 ## Pre-flight, every time
 
+For a Talos or Kubernetes version upgrade, the `talos-upgrade` Claude skill (`.claude/skills/talos-upgrade/SKILL.md`, run by hand as `/talos-upgrade talos <version>` or `/talos-upgrade k8s <version>`) walks this pre-flight, asks for the etcd snapshot and checks health between nodes. The owner runs every node operation.
+
 1. `just talos health` passes. Do not start maintenance on a cluster that is already unhealthy; the
    drain's preflight refuses anyway, but find out why first.
 2. `just talos status <node>` for each node that goes down. Read the pinned list and decide whether

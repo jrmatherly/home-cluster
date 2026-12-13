@@ -1,0 +1,42 @@
+---
+name: cluster-triage
+description: Read-only diagnosis of a broken app or Flux object in this cluster. Use when something is not Ready, a HelmRelease fails, a pod crash-loops, a route returns errors, or the user asks "why is X down" or "what's wrong with the cluster". It walks Flux source, Kustomization, HelmRelease, workload and pod, reads the app's rule file, and ends with a proposed change to a .j2 template. It changes nothing in the cluster. Not for version bumps (update-apps) or node upgrades (talos-upgrade).
+argument-hint: "[<namespace>/<app> | <symptom>]"
+context: fork
+background: false
+allowed-tools: Bash(kubectl get *), Bash(kubectl describe *), Bash(kubectl logs *), Bash(kubectl events *), Bash(kubectl top *), Bash(kubectl * get *), Bash(kubectl * describe *), Bash(kubectl * logs *), Bash(kubectl * events *), Bash(flux get *), Bash(flux events *), Bash(flux * get *), Bash(just talos health), Read, Grep, Glob
+---
+
+# Cluster triage
+
+Find the first layer that is wrong, name the root cause, and propose the Git change that fixes it. Triage reads. It never applies, patches, edits, scales, annotates, labels, restarts, drains, cordons, execs into a pod, or reconciles, suspends or resumes Flux. A live patch is at most a test the owner runs, and the fix is always a change to a `.j2` source under `template/config/`.
+
+## How it reads
+
+- `kubectl` and `flux` run outside the sandbox through `sandbox.excludedCommands` in `.claude/settings.local.json`, so they reach the cluster. Never curl a LAN address.
+- Prometheus and VictoriaLogs are read through the API server proxy: `kubectl get --raw "/api/v1/namespaces/observability/services/<service>:<port>/proxy/<path>"`, for example a PromQL `api/v1/query?query=...` or a LogsQL `select/logsql/query?query=...`.
+- Secret data is never read: the cluster-guard refuses it ("reading Secret data is refused"). Read a Secret's key names with `kubectl describe secret`, and its ExternalSecret's status instead.
+- Start with `just talos health` when the symptom is cluster-wide (many apps, restart bursts); `docs/src/content/docs/operations/restart-burst-triage.mdx` covers bursts.
+
+## The walk
+
+Stop at the first layer that is not healthy, explain it, and only then look further down if the cause is below it.
+
+1. **Flux source.** `flux get sources all -A` for the app's OCIRepository or HelmRepository: a failed fetch or a missing tag. Use the `k8s-flux-troubleshooting` skill.
+2. **Kustomization.** `flux get ks -A`, then `kubectl -n <ns> describe kustomization <app>`: a `dependsOn` not ready, a substitution failure, a manifest the API refuses. Flux Kustomizations of an app live in `flux-system` or the app namespace as `ks.yaml` sets.
+3. **HelmRelease.** `flux get hr -A`, `kubectl -n <ns> describe helmrelease <app>`, `flux events --for HelmRelease/<app> -n <ns>`: an upgrade failure, an immutable field, a remediation loop, a values error. Use `k8s-helm-troubleshooting`.
+4. **Workload.** `kubectl -n <ns> get deploy,sts,ds,job,cronjob`, `describe` the one that is not ready: replicas, rollout, PVC binding (`k8s-storage-troubleshooting`), scheduling.
+5. **Pod.** `kubectl -n <ns> get pods`, `describe pod`, `logs --previous`: crash loop, probe failure, image pull, OOM, a missing Secret key (`k8s-external-secrets-troubleshooting`, then the ExternalSecret's status and `template/scripts/secret_map.py` for the field it expects).
+6. **Network.** For errors on a route or a dial that times out: the HTTPRoute and Gateway (`k8s-gateway-api-troubleshooting`, `k8s-envoy-gateway-troubleshooting`), the app's `networkpolicy.yaml` and the receiver's, DNS (`k8s-coredns-troubleshooting`), Cilium (`k8s-cilium-troubleshooting`).
+
+At each layer, read the app's rule file `.claude/rules/apps/<app>.md` first: it records the app's known quirks, its dependencies and the decisions behind its settings. The matching upstream skill (`k8s-cert-manager-troubleshooting`, `k8s-cloudnative-pg-troubleshooting`, `k8s-prometheus-troubleshooting`, `k8s-grafana-troubleshooting`, `k8s-fluent-bit-troubleshooting` and the ones above) gives the generic checks; the rule file wins where they differ.
+
+## The reply
+
+End with, in this order:
+
+1. The root cause in one sentence, and the evidence (the command and the line of its output).
+2. The proposed change: the `.j2` file under `template/config/` and the edit, then "run `just configure`, commit, push, and reconcile with the owner's go".
+3. What was not checked.
+
+If the cause is outside Git (a node, the host, an upstream outage, a vault value), say so and hand the step to the owner.

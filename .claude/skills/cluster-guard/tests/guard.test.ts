@@ -35,6 +35,8 @@ test("node maintenance is refused inside the UniFi window", async ($, on) => {
       "kubectl cnpg promote kener-db kener-db-2 -n kener",
       "kubectl -n kener cnpg promote kener-db kener-db-2",
       "kubectl-cnpg promote kener-db kener-db-2 -n kener",
+      "just talos upgrade-node k8s-worker-1",
+      "just talos upgrade-k8s",
     ],
     /02:45 to 03:30/,
   );
