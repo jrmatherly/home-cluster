@@ -1284,6 +1284,10 @@ class Config(Model):
                 "assay.public requires pocket_id.public: a visitor from the internet "
                 "must reach the Pocket ID login"
             )
+        if self.assay_enabled and not self.volume_backup_enabled:
+            raise ValueError(
+                "assay requires volume_backup: its database is backed up by a nightly dump there"
+            )
         if self.trommel_enabled and not self.redis_enabled:
             raise ValueError("trommel requires redis: its search cache uses the Redis component")
         if self.open_cowork_enabled and not self.postgres_backup_enabled:

@@ -68,7 +68,7 @@ Try to restore quorum first. Compare `talosctl -n <cp-1 address> etcd members` a
 
 ## Lost a database
 
-Ten clusters archive to the `postgres-backup` ObjectStore, each under its own name. `radar-db` has no backup by design, because it holds seven days of history. A lost one starts empty. Scheduled backups run on the primary (`target: primary`), because a backup taken on a replica of a quiet database ended in a WAL segment that stayed unarchived for days (read 2026-11-01).
+Nine clusters archive to the `postgres-backup` ObjectStore, each under its own name, and it keeps seven days (30 until 2026-12-13). `radar-db` has no backup by design, because it holds seven days of history. A lost one starts empty. `assay-db` keeps no WAL archive: the `assay-db-dump` CronJob writes a nightly `pg_dump` to `volumes/assay/` in the volume-backup bucket (seven days), so it restores to the last dump, not to a point in time. To restore it, suspend the `assay` Kustomization, scale the web Deployment to 0 and suspend its CronJobs, recreate the Cluster empty, download the newest dump and run `pg_restore -d app --no-owner` as the app user before any `migrate` hook runs, then resume; the job corpus re-syncs from Trommel. Scheduled backups run on the primary (`target: primary`), because a backup taken on a replica of a quiet database ended in a WAL segment that stayed unarchived for days (read 2026-11-01).
 
 | Namespace | Cluster | Instances | Backup (UTC) |
 | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ Ten clusters archive to the `postgres-backup` ObjectStore, each under its own na
 | `ai-kb` | `ai-kb-db` | 1 | 05:30 |
 | `langfuse` | `langfuse-db` | 2 | 05:45 |
 | `itsaplan` | `itsaplan-db` | 2 | 06:00 |
-| `assay` | `assay-db` | 2 | 06:30 |
+| `assay` | `assay-db` | 2 | 06:30 dump |
 | `open-cowork` | `open-cowork-db` | 1 | 06:45 |
 | `radar` | `radar-db` | 2 | none |
 

@@ -1,7 +1,7 @@
 #% if assay_enabled and volume_backup_enabled %#
 ---
 # assay-db keeps no WAL archive: the keyword sync rewrote 100 to 200 MB of pages every
-# 15 minutes, about 7 GB a day of compressed WAL in R2 (2026-12-13). A nightly logical
+# 15 minutes, about 13 GB of WAL a day, 7 GB of it compressed into R2 (2026-12-13). A nightly logical
 # dump of the whole database is about 230 MB, and the job corpus re-syncs from Trommel,
 # so a restore loses at most a day of user edits.
 apiVersion: batch/v1
@@ -28,8 +28,9 @@ spec:
             seccompProfile:
               type: RuntimeDefault
           initContainers:
-            # The cluster's own Postgres 18 image, so pg_dump matches the server. It reads a
-            # replica, so the dump never loads the primary.
+            # The cluster's own Postgres 18 image, so pg_dump matches the server. It reads the
+            # primary: on a replica the keyword sync's cleanup records can cancel a dump that
+            # outlives max_standby_streaming_delay (30 s), and the dump takes about 35 s.
             - name: dump
               image: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie@sha256:1c9eaa2c2ac01df8deb789cd992f50d5814fa5b47e97e9ee83849638bd62c93f
               command: ["sh", "-eu", "-c"]
@@ -45,11 +46,13 @@ spec:
                   sha256sum /work/assay.dump
               env:
                 - name: PGHOST
-                  value: assay-db-ro
+                  value: assay-db-rw
                 - name: PGDATABASE
                   value: app
                 - name: PGSSLMODE
-                  value: require
+                  value: verify-full
+                - name: PGSSLROOTCERT
+                  value: /etc/cnpg/ca.crt
                 - name: PGUSER
                   valueFrom:
                     secretKeyRef:
@@ -76,6 +79,9 @@ spec:
                   mountPath: /work
                 - name: tmp
                   mountPath: /tmp
+                - name: ca
+                  mountPath: /etc/cnpg
+                  readOnly: true
           containers:
             - name: upload
               image: docker.io/rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
@@ -114,6 +120,12 @@ spec:
                 - name: tmp
                   mountPath: /tmp
           volumes:
+            - name: ca
+              secret:
+                secretName: assay-db-ca
+                items:
+                  - key: ca.crt
+                    path: ca.crt
             - name: work
               emptyDir: {}
             - name: tmp

@@ -104,6 +104,7 @@ jobs:
           - assay-without-backup
           - assay-without-pocket-id
           - assay-without-langfuse
+          - assay-without-volume-backup
           - assay-public-without-client
           - assay-public-without-pocket-id-public
           - assay-maps-without-client
