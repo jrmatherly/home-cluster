@@ -1,6 +1,6 @@
 # cluster-guard
 
-A Claude Code hooks module for this repo. It refuses four things before the tool runs:
+A Claude Code hooks module for this repo. It refuses five things before the tool runs:
 
 - **Rendered files.** An Edit or Write under `bootstrap/`, `kubernetes/` or `talos/` is
   refused with a pointer to the `.j2` source. So is a Bash command that writes there: a redirect target, a file given to `tee`, the destination of `cp`, `install` or
@@ -27,6 +27,11 @@ A Claude Code hooks module for this repo. It refuses four things before the tool
   `kubectl cnpg promote`).
 - **1Password reads.** `op read`, `op inject`, `op run`, `op item get` and `op document get` are refused
   at any hour.
+- **Secret data reads.** `kubectl get` on a Secret with any `-o` output except `name`, `get --raw` on a
+  `/secrets` path, `edit` or `view-secret` on a Secret, `exec ... -- env`, `printenv`, `/proc/*/environ`
+  or `/var/run/secrets`, `cp` from `/var/run/secrets`, `helm get values|manifest|all|hooks` and
+  `flux debug --show-values` (`printsSecretData`). `kubectl get secrets`, `describe secret` and `--raw`
+  API proxy reads pass.
 
 ## Checks
 

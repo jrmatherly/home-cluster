@@ -505,3 +505,59 @@ test("a flag name is not a file reference, its value may be", async ($, on) => {
     /names a secrets file/,
   );
 });
+
+const SECRET_READS = [
+  "kubectl get secret x -o yaml",
+  "kubectl get secrets -o json",
+  "kubectl get secret/x -o go-template='{{.data}}'",
+  "kubectl -n ns get secret x -ojsonpath='{.data}'",
+  "kubectl get secret x -o custom-columns=D:.data",
+  "kubectl get secret,cm -o yaml",
+  "kubectl get secrets.v1 -o yaml",
+  "kubectl get secret x --output=json",
+  "kubectl get secret x -o jsonpath='{.metadata.name}'",
+  "kubectl get --raw /api/v1/namespaces/ns/secrets/x",
+  "kubectl get --raw=/api/v1/namespaces/ns/secrets",
+  "kubectl edit secret x",
+  "kubectl -n ns edit secret/x",
+  "kubectl view-secret x",
+  "kubectl exec p -- cat /var/run/secrets/kubernetes.io/serviceaccount/token",
+  "kubectl exec p -- env",
+  "kubectl exec -n ns p -c app -- printenv",
+  "kubectl exec p -- cat /proc/1/environ",
+  "kubectl cp ns/p:/var/run/secrets/x ./x",
+  "helm get values r",
+  "helm get manifest r -n ns",
+  "helm get all r",
+  "helm get hooks r",
+  "flux debug hr r --show-values",
+  "rtk kubectl get secret x -o yaml",
+];
+
+test("Secret data reads are refused", async ($, on) => {
+  world(on);
+  await denied(
+    $,
+    [...SECRET_READS, ...SECRET_READS.filter((c) => c.startsWith("kubectl")).map((c) => `k${c.slice(7)}`)],
+    /reading Secret data is refused/,
+  );
+});
+
+test("Secret names, descriptions and API proxy reads pass", async ($, on) => {
+  world(on);
+  await allowed($, [
+    "kubectl get secrets",
+    "kubectl get secrets -A",
+    "kubectl get secrets -o name",
+    "kubectl describe secret x",
+    "kubectl get externalsecret -A",
+    "kubectl get externalsecret kener -n kener -o yaml",
+    'kubectl get --raw "/api/v1/namespaces/observability/services/x:9090/proxy/api/v1/query?query=up"',
+    "kubectl get pods -o yaml",
+    "kubectl exec p -- psql -c 'select 1'",
+    "kubectl cp ns/p:/data/out.tar ./out.tar",
+    "helm get notes r",
+    "flux debug hr r",
+    "git commit -m 'refuse kubectl get secret -o yaml'",
+  ]);
+});

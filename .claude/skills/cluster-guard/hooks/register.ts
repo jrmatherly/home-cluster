@@ -430,6 +430,53 @@ function printsOpSecret(ws: Word[]): boolean {
   );
 }
 
+// kubectl, helm and flux reads that print a Secret's data. Names (-o name), describe (sizes only)
+// and --raw paths without /secrets, such as the Prometheus proxy, pass.
+const SECRET_RESOURCE = /^(?:[\w.-]+,)*secrets?(?:\.[\w.]+)?(?:\/|,|$)/i;
+const KUBECTL_VERBS = new Set(["get", "edit", "exec", "cp", "view-secret"]);
+function printsSecretData(ws: Word[]): boolean {
+  const { base, args } = command(ws);
+  const t = args.map((w) => w.text);
+  if (base === "helm") {
+    const i = t.indexOf("get");
+    return i >= 0 && ["values", "manifest", "all", "hooks"].includes(t[i + 1] ?? "");
+  }
+  if (base === "flux") return t.includes("debug") && t.includes("--show-values");
+  if (base === "kubectl-view_secret" || base === "kubectl-view-secret") return true;
+  if (base !== "kubectl" && base !== "k") return false;
+  const v = t.findIndex((w) => KUBECTL_VERBS.has(w));
+  if (v < 0) return false;
+  const rest = t.slice(v + 1);
+  const secretWord = rest.some((w) => SECRET_RESOURCE.test(w));
+  switch (t[v]) {
+    case "view-secret":
+      return true;
+    case "edit":
+      return secretWord;
+    case "exec": {
+      const run = rest.slice(rest.indexOf("--") + 1);
+      return run.some((w) => /^(?:env|printenv)$/.test(basename(w)) || /\/var\/run\/secrets|environ/.test(w));
+    }
+    case "cp":
+      return rest.some((w) => w.includes("/var/run/secrets"));
+    default: {
+      const raw = rest.findIndex((w) => w === "--raw" || w.startsWith("--raw="));
+      if (raw >= 0) return /\/secrets\b/.test(rest[raw] === "--raw" ? (rest[raw + 1] ?? "") : rest[raw]);
+      if (!secretWord) return false;
+      const outputs = rest.flatMap((w, i) =>
+        w === "-o" || w === "--output"
+          ? [rest[i + 1] ?? ""]
+          : w.startsWith("--output=")
+            ? [w.slice(9)]
+            : /^-o./.test(w)
+              ? [w.slice(2).replace(/^=/, "")]
+              : [],
+      );
+      return outputs.some((o) => o !== "name");
+    }
+  }
+}
+
 export const register: Register = (on) => {
   on("tool.call", { tool: ["Edit", "Write"] }, async ($, e, next) => {
     const cwd = await $.session.cwd();
@@ -467,6 +514,11 @@ export const register: Register = (on) => {
     if (readsSecret(parts, cwd)) {
       return {
         deny: "that command names a secrets file; read one only with template/scripts/validate.py piped into a narrow jq path, check_layout.py, just template recipes or taplo check. A git commit message or a grep pattern may mention the name",
+      };
+    }
+    if (parts.some(printsSecretData)) {
+      return {
+        deny: "reading Secret data is refused; list names (kubectl get secrets) or describe one (sizes only), and leave values to the owner",
       };
     }
     if (parts.some(printsOpSecret)) {
