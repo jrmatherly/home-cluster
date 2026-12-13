@@ -129,7 +129,7 @@ Order matters. The ExternalSecret reads the browser key's field as soon as `maps
 2. The secret has the browser key (names only):
 
     ```sh
-    kubectl -n assay get secret assay-secret -o json | jq -r '.data | keys[]' | grep GOOGLE
+    kubectl -n assay describe secret assay-secret | grep GOOGLE
     ```
 
 3. Open the job map signed in. It draws without a "not configured" notice, and the browser console shows no `RefererNotAllowedMapError`, `ApiNotActivatedMapError` or content-security-policy violation. On `RefererNotAllowedMapError`, check that the key's referrer is `assay.${SECRET_DOMAIN}/*`.

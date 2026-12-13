@@ -108,7 +108,7 @@ The data flows in one direction. `cluster.toml` goes through `validate.load()`, 
 
 ## Git Insights
 
-- `.github/workflows/template-checks.yaml` (workflow `Template`) runs the Stop hook's checks on hosted runners for every pull request and push to `main`: pytest, `oxfmt --check .`, zizmor, and per valid fixture `taplo check`, `just configure` and `oxfmt` on the render. Its fixture matrix is built from `.github/template-tests/valid/`. `Template - Success` is its roll-up check. The upstream e2e, e2e-cluster and release workflows, which only ran on `onedr0p/cluster-template`, are gone.
+- `.github/workflows/template-checks.yaml` (workflow `Template`) runs the Stop hook's checks on hosted runners for every pull request and push to `main`: pytest on `template/scripts` (with `test_app_conventions.py`, which checks every app's layout against a measured exception list) and `.claude/skills/*/scripts`, `oxfmt --check .`, zizmor, and per valid fixture `taplo check`, `just configure` and `oxfmt` on the render. Its fixture matrix is built from `.github/template-tests/valid/`. `Template - Success` is its roll-up check. The upstream e2e, e2e-cluster and release workflows, which only ran on `onedr0p/cluster-template`, are gone.
 
 <!-- END AUTO-MANAGED -->
 

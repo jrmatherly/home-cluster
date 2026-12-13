@@ -7,22 +7,21 @@ disable-model-invocation: true
 
 # Talos upgrade
 
-The pins live in `template/config/talos/topf.yaml.j2` (`talosVersion` and `kubernetesVersion`, each behind a `# renovate:` comment). Renovate or the owner bumps the pin and it is merged first; this skill rolls the merged pin onto the nodes. It never runs a node operation, a drain or an etcd snapshot itself: those run in the owner's Terminal panel (`.claude/rules/talos.md`). It reads and checks.
+The pins live in `template/config/talos/topf.yaml.j2` (`talosVersion` and `kubernetesVersion`, each behind a `# renovate:` comment). Renovate or the owner bumps the pin and it is merged first; this skill rolls the merged pin onto the nodes. It never runs a node operation, a drain or an etcd snapshot itself: those run in the owner's Terminal panel (`.claude/rules/talos.md`), as does `just talos diff`, which reads 1Password. It reads and checks.
 
 ## Pre-flight
 
 In order. A failure at any step stops the run with the reason.
 
 1. **The window.** Read the local time. Between 02:45 and 03:30 the cluster-guard refuses node maintenance, because the UniFi gear auto-updates at 03:00 and a switch reboot mid-drain loses etcd quorum. Refuse inside it, and say when it ends.
-2. **Something to upgrade.** The argument's version must differ from what runs (`kubectl get nodes -o wide` for the kubelet and OS image) and equal the pin in `template/config/talos/topf.yaml.j2` on `origin/main`. If the running version already equals the argument, reply "nothing to upgrade" and stop. If the pin does not equal it, the bump is not merged: stop and say so.
+2. **Something to upgrade.** The argument's version must differ from what runs (`kubectl get nodes -o wide` for the kubelet and OS image) and equal the pin in `template/config/talos/topf.yaml.j2` on `origin/main`. If the running version already equals the argument, reply "nothing to upgrade" and stop. If the pin does not equal it, the bump is not merged: stop and say so. The recipes read the local render, not `origin/main`, so also check that local `HEAD` equals `origin/main` and that `yq '.talosVersion, .kubernetesVersion' talos/topf.yaml` shows the argument; if not, the owner pulls and runs `just configure` first.
 3. **Health.** Run `just talos health`. It checks Talos, nodes, pods, Flux and CloudNativePG, and fails when a node or Flux object is not Ready.
-4. **Config drift.** Run `just talos diff`. Name every committed but unapplied change to the owner (for example a logging patch left for the next upgrade): the upgrade applies it too. The owner decides whether to go on.
-5. **Kubernetes readiness** (a `k8s` bump only). Use the `k8s-upgrade-readiness` skill for what applies to Talos:
+4. **Config drift.** Ask the owner to run `just talos diff` in his Terminal panel: it fetches the Talos secrets bundle from 1Password (`just talos topf`), so it raises his 1Password prompt. From its output, name every committed but unapplied change to the owner (for example a logging patch left for the next upgrade): the upgrade applies it too. The owner decides whether to go on.
+5. **Kubernetes readiness** (a `k8s` bump only). Use the `k8s-upgrade-readiness` skill for what applies to Talos. Its managed-cluster steps (AKS, EKS, GKE node pools) and its cgroup v1 and containerd 1.x checks do not apply, because Talos ships its own runtime and cgroup v2. What applies:
     - PodDisruptionBudgets with no allowed disruptions, which hang a drain (a one-instance CloudNativePG cluster is handled by `just talos drain`'s maintenance window, see `CLAUDE.md`);
     - admission webhooks with `failurePolicy: Fail` whose Service has no endpoints;
     - deprecated APIs still requested (`kubectl get --raw /metrics`, `apiserver_requested_deprecated_apis`) and CRD `storedVersions` on a deprecated version;
     - kubelet and API server version skew.
-      Not applicable here: its managed-cluster steps (AKS, EKS, GKE node pools) and the cgroup v1 and containerd 1.x checks, because Talos ships its own runtime and cgroup v2.
 6. **Snapshot.** Ask the owner to run `just talos etcd-snapshot <absolute directory outside the repo>` in his Terminal panel and confirm it wrote a file. The snapshot holds every object in the cluster, Secrets included, so the skill never runs it and never reads the file.
 
 ## Rolling the nodes
