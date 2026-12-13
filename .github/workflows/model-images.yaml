@@ -43,9 +43,15 @@ jobs:
             fi
             image="$REGISTRY/$(basename "$dir"):$tag"
             # A published tag is never rebuilt, because the cluster pins it by digest.
-            if docker manifest inspect "$image" >/dev/null 2>&1; then
+            if docker manifest inspect "$image" >/dev/null 2>"$RUNNER_TEMP/inspect.err"; then
               echo "$image exists, skipping"
               continue
+            fi
+            # ghcr answers "manifest unknown" for a missing tag or image; any other error (auth,
+            # rate limit, network) says nothing about the tag, so it must not lead to a push.
+            if ! grep -q 'manifest unknown' "$RUNNER_TEMP/inspect.err"; then
+              echo "::error::cannot tell whether $image exists: $(cat "$RUNNER_TEMP/inspect.err")"
+              exit 1
             fi
             docker build --platform linux/amd64 --tag "$image" "$dir"
             docker push "$image"
