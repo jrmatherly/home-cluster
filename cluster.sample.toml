@@ -118,14 +118,12 @@ external = ""
 
 # Full clone URL of the repository this cluster will pull from.
 # Must be the repo you cloned this template into.
-# Use `https://` if the repo is publicly readable (or `http://` for a
-# LAN-local git server). Use `ssh://git@` if it is
-# private: the template then wires up a deploy key (`deploy.key.pub`) so
-# Flux can clone over SSH; see the README for the extra setup step.
+# Use `https://`, or `http://` for a LAN-local git server. Flux clones it
+# without credentials, so the repo must be publicly readable. `ssh://` is
+# refused, because nothing creates the deploy key Secret it would need.
 # REQUIRED. Examples:
 #   "https://github.com/onedr0p/home-ops.git"
-#   "ssh://git@gitlab.com/onedr0p/home-ops.git"
-#   "ssh://git@git.example.com/k8s/home-ops.git"
+#   "http://git.lan/k8s/home-ops.git"
 url = ""
 
 # Branch Flux watches. Changes pushed to this branch get reconciled into the
@@ -144,16 +142,6 @@ url = ""
 # Allowed: "github" | "gitlab" | "generic-hmac" | "none"
 
 # webhook_provider = "github"
-
-# SSH host keys for your Git host (`ssh-keyscan -t ed25519,ecdsa,rsa <host>`
-# output). Only used with `ssh://` URLs. Keys for github.com, gitlab.com and
-# codeberg.org are bundled; REQUIRED for any other host.
-# OPTIONAL. Example:
-#   known_hosts = """
-#   git.example.com ssh-ed25519 AAAA...
-#   """
-
-# known_hosts = ""
 
 # =============================================================================
 #    The 1Password vault that External Secrets Operator reads deployment

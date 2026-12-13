@@ -1,4 +1,3 @@
-#% if onepassword_enabled %#
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -14,4 +13,3 @@ spec:
       # The bootstrap recipe creates this Secret. The chart creates none.
       credentialsName: onepassword-connect-credentials
       credentialsKey: 1password-credentials.json
-#% endif %#

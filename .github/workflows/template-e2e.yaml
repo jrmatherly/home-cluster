@@ -31,20 +31,24 @@ jobs:
           - overlapping-cidrs
           - nested-cidr-overlap
           - non-canonical-cidr
+          - bad-ipv4-cidr
           - tiny-svc-cidr
           - duplicate-gateway-addrs
           - duplicate-node-names
           - reserved-node-name
           - bad-mac-address
           - bad-repo-url
-          - missing-known-hosts
+          - ssh-repo-url
           - onepassword-vault-with-space
           - app-without-vault
           - node-addr-outside-cidr
+          - gateway-outside-node-cidr
+          - api-addr-outside-node-cidr
           - node-uses-gateway-addr
           - gateway-node-collision
           - bad-vlan-tag
           - bad-bgp-asn
+          - non-decimal-bgp-asn
           - tunnel-without-dns
           - missing-external-gateway
           - missing-schematic
@@ -76,6 +80,7 @@ jobs:
           - media-bad-node
           - media-public-without-public-pocket-id
           - ai-workspace-without-pocket-id
+          - ai-workspace-without-postgres-backup
           - ai-workspace-public-without-client
           - ai-workspace-public-without-public-pocket-id
           - ai-workspace-env-reserved-key
@@ -96,6 +101,10 @@ jobs:
           - firecrawl-without-redis
           - trommel-without-redis
           - assay-without-cliproxyapi
+          - assay-without-backup
+          - assay-without-pocket-id
+          - assay-without-langfuse
+          - assay-public-without-client
           - assay-public-without-pocket-id-public
           - assay-maps-without-client
           - ai-kb-tracing-without-langfuse
@@ -108,6 +117,7 @@ jobs:
           - gvisor-with-nvidia
           - open-cowork-without-public-pocket-id
           - open-cowork-without-postgres-backup
+          - open-cowork-without-pocket-id
           - open-cowork-workspaces-without-client
           - open-cowork-workspaces-without-node
           - open-cowork-automations-without-gvisor

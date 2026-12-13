@@ -4,6 +4,7 @@ Run from the repo root:
     uv run --locked pytest template/scripts/test_secret_map.py -q
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -68,6 +69,17 @@ def test_missing_field_is_reported():
 
 def test_missing_item_is_reported():
     assert "kener/SECRET_KEY: missing" in check({}, CFG)
+
+
+def test_connect_fields_are_always_checked():
+    """Every field Connect's ExternalSecrets read from item 1password is required by any config."""
+    template = REPO_ROOT / (
+        "template/config/kubernetes/apps/external-secrets/onepassword-connect/app/"
+        "externalsecret.yaml.j2"
+    )
+    fields = set(re.findall(r"\{\{ \.(\w+) \}\}", template.read_text()))
+    assert fields == {"OP_CREDENTIALS_JSON", "OP_CONNECT_TOKEN"}
+    assert {f"1password/{f}: missing" for f in fields} <= set(check({}, {}))
 
 
 def test_disabled_feature_needs_nothing():

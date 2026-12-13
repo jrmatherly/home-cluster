@@ -65,7 +65,6 @@ def _load_raw(raw: dict) -> Config:
 
 
 def test_vault_is_required():
-    assert _load_raw(config_from("single-node.toml")).onepassword_enabled is True
     for fixture in ("single-node.toml", "public.toml"):
         raw = config_from(fixture, **{"onepassword.vault": None})
         with pytest.raises(ConfigError, match=r"onepassword\.vault is required"):

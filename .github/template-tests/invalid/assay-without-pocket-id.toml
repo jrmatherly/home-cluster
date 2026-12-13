@@ -1,7 +1,6 @@
-# Negative fixture: ssh:// URL to a host without bundled SSH host keys
-# (github.com/gitlab.com/codeberg.org) and no repository.known_hosts set.
-# Expected to be rejected by the conditional known_hosts constraint.
-# expect: repository: known_hosts is required for ssh:// URLs to 'git.example.com' (host keys are only bundled for github.com, gitlab.com, codeberg.org)
+# Negative fixture: [assay] without Pocket ID.
+# Expected to be rejected because Pocket ID is Assay's only login.
+# expect: assay requires pocket_id: Pocket ID is its only login
 [network]
 node_cidr = "10.10.10.0/24"
 
@@ -14,7 +13,10 @@ dns = "10.10.10.253"
 external = "10.10.10.251"
 
 [repository]
-url = "ssh://git@git.example.com/k8s/home-ops.git"
+url = "https://github.com/onedr0p/cluster-template.git"
+
+[onepassword]
+vault = "homelab"
 
 [domain]
 name = "example.com"
@@ -23,6 +25,16 @@ name = "example.com"
 
 [ingress]
 tunnel_id = "fake"
+
+[postgres.backup]
+endpoint = "https://fake.r2.cloudflarestorage.com"
+bucket = "fake"
+
+[cliproxyapi]
+enabled = true
+
+[assay]
+oidc_client_id = "fake"
 
 [[nodes]]
 name = "k8s-0"

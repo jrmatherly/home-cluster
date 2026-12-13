@@ -1,4 +1,3 @@
-#% if onepassword_enabled %#
 ---
 apiVersion: v1
 kind: Namespace
@@ -8,4 +7,3 @@ metadata:
     pod-security.kubernetes.io/enforce: restricted
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
-#% endif %#

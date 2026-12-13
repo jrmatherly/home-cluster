@@ -1,4 +1,3 @@
-#% if onepassword_enabled %#
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -21,4 +20,3 @@ spec:
       replicaCount: 2
     serviceMonitor:
       enabled: true
-#% endif %#

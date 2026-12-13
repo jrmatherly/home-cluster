@@ -1,7 +1,7 @@
 # Negative fixture: scp-style git URL ("git@host:owner/repo.git") instead of
-# the canonical https:// or ssh://git@ form.
+# an https:// URL.
 # Expected to be rejected by the repository.url pattern.
-# expect: repository.url: String should match pattern '^(https?://|ssh://git@)[^/]+/.+$'
+# expect: repository.url: String should match pattern '^https?://[^/]+/.+$'
 [network]
 node_cidr = "10.10.10.0/24"
 

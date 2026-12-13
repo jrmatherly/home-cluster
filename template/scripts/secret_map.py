@@ -14,7 +14,8 @@ class Entry(NamedTuple):
     field: str
     # Where the value lived before it moved: a former cluster.toml path,
     # `<path>#<part>` for one part of a split value, `file:<name>#<key>` for a
-    # value from a file, or `copy:<path>` for a value that also stays in cluster.toml.
+    # value from a file, `copy:<path>` for a value that also stays in cluster.toml, or
+    # `bootstrap:<file>` for a value that never lived there and that file reads by reference.
     source: str
     # A key of GATES, or a config path that is truthy when the field is needed.
     requires: str
@@ -216,6 +217,9 @@ ENTRIES: list[Entry] = [
     Entry("cloudflare-tunnel", "TUNNEL_SECRET", f"{_TUNNEL_FILE}#TunnelSecret", "tunnel", None),
     Entry("flux", "WEBHOOK_TOKEN", "file:flux-webhook-token.txt", "webhook", None),
     Entry("cluster", "SECRET_DOMAIN", "copy:domain.name", "always", None),
+    # Connect's start-up pair: `just bootstrap apps` injects it, two ExternalSecrets refresh it.
+    Entry("1password", "OP_CREDENTIALS_JSON", "bootstrap:onepassword.yaml", "always", None),
+    Entry("1password", "OP_CONNECT_TOKEN", "bootstrap:onepassword.yaml", "always", None),
 ]
 
 # Every former cluster.toml field that the model no longer has.

@@ -9,7 +9,7 @@ internal = "10.10.10.252"
 dns = "10.10.10.253"
 
 [repository]
-url = "ssh://git@github.com/onedr0p/cluster-template.git"
+url = "https://github.com/onedr0p/cluster-template.git"
 
 [onepassword]
 vault = "homelab"

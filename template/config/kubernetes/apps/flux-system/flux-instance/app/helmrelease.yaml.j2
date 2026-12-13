@@ -22,9 +22,6 @@ spec:
       sync:
         kind: GitRepository
         url: "#{ repository.url }#"
-        #% if repository.url.startswith('ssh://') %#
-        pullSecret: deploy-key
-        #% endif %#
         ref: "refs/heads/#{ repository.branch }#"
         path: kubernetes/flux/cluster
       commonMetadata:

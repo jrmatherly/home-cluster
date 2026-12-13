@@ -27,11 +27,8 @@ from pydantic import (
     model_validator,
 )
 
-# Git hosts whose SSH host keys are bundled with the template; ssh:// URLs
-# pointing anywhere else must provide repository.known_hosts.
-KNOWN_SSH_HOSTS = ["github.com", "gitlab.com", "codeberg.org"]
-
-REPO_URL_PATTERN = r"^(https?://|ssh://git@)[^/]+/.+$"
+# No ssh://: nothing creates the deploy key Secret an SSH sync would need.
+REPO_URL_PATTERN = r"^https?://[^/]+/.+$"
 FQDN_PATTERN = r"^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$"
 
 
@@ -140,18 +137,6 @@ class Repository(Model):
     url: str = Field(pattern=REPO_URL_PATTERN)
     branch: str = Field(default="main", min_length=1)
     webhook_provider: Literal["github", "gitlab", "generic-hmac", "none"] = "github"
-    known_hosts: str = ""
-
-    @model_validator(mode="after")
-    def check(self) -> Self:
-        if self.url.startswith("ssh://"):
-            host = self.url.removeprefix("ssh://git@").split("/", 1)[0].split(":", 1)[0]
-            if host not in KNOWN_SSH_HOSTS and not self.known_hosts:
-                raise ValueError(
-                    f"known_hosts is required for ssh:// URLs to {host!r} "
-                    f"(host keys are only bundled for {', '.join(KNOWN_SSH_HOSTS)})"
-                )
-        return self
 
 
 class Onepassword(Model):
@@ -722,11 +707,6 @@ class Config(Model):
     def cilium_bgp_enabled(self) -> bool:
         bgp = self.cilium.bgp
         return bgp.router_addr != "" and bgp.router_asn != "" and bgp.node_asn != ""
-
-    @computed_field
-    @property
-    def onepassword_enabled(self) -> bool:
-        return self.onepassword.vault != ""
 
     # The UI has no login of its own, so Hubble is only turned on when its gateway login exists.
     @computed_field
@@ -1439,7 +1419,7 @@ class Config(Model):
         # Every cluster reads its domain and its tokens from the vault. Clearing it would also stop
         # the external-secrets apps from rendering, which deletes every Secret an ExternalSecret
         # owns. Last, so a config with another mistake reports that one first.
-        if not self.onepassword_enabled:
+        if not self.onepassword.vault:
             raise ValueError(
                 "onepassword.vault is required: the domain and every secret are read from it"
             )

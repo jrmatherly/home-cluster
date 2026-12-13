@@ -1011,7 +1011,7 @@
       "additionalProperties": false,
       "properties": {
         "url": {
-          "pattern": "^(https?://|ssh://git@)[^/]+/.+$",
+          "pattern": "^https?://[^/]+/.+$",
           "title": "Url",
           "type": "string"
         },
@@ -1025,11 +1025,6 @@
           "default": "github",
           "enum": ["github", "gitlab", "generic-hmac", "none"],
           "title": "Webhook Provider",
-          "type": "string"
-        },
-        "known_hosts": {
-          "default": "",
-          "title": "Known Hosts",
           "type": "string"
         }
       },
