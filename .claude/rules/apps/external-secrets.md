@@ -24,33 +24,30 @@ Every deployment secret lives in one 1Password vault, and External Secrets Opera
 
 ## Items and fields
 
-- `template/scripts/secret_map.py` is the list of record: one item per `cluster.toml` section, titled with hyphens (`postgres-backup`, `cilium-hubble`), each field labelled with the former field name in upper case. An item is titled after its section, not the app: `unifi` for `unifi-dns`, `cilium-hubble` for Hubble, and one `career-ops` item for three Secrets. Read `secret_map.ENTRIES` for the item and field before writing an ExternalSecret.
-- Five items have no section of their own: `1password` (`OP_CREDENTIALS_JSON`, `OP_CONNECT_TOKEN`, checked for every config), `cloudflare-tunnel` (`ACCOUNT_TAG`, `TUNNEL_SECRET`), `flux` (`WEBHOOK_TOKEN`), `cluster` (`SECRET_DOMAIN`, a copy of `domain.name`) and `ai-workspace-env` (one field per name in `ai_workspace.env_keys`). `kener` stores its mail settings as `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM`.
-- A flag or a non-secret field turns a section on (`<section>.enabled`, `observability.discord`, `ai_workspace.browsing`, `career_ops.claude_credential`, `cliproxyapi.ohmycpa`, `ai_kb.rustfs`, an `oidc_client_id`). Each entry's `requires` names the flag that makes its field required.
-- Items are made by hand in 1Password. The seeding script and its recipe are gone, with the secrets they read from `cluster.toml`.
-- `just template secrets-check` (`secrets_check.py`) reads the vault with `op` and prints item and field names only. It holds the rules the validator applied while the secrets were in `cluster.toml`: a required field that is missing, a format (`pattern`), and values that must differ (the three backup key pairs and buckets, each RustFS consumer's access key, and an AI Workspace admin not admitted by `ALLOWED_EMAILS`). It also reports a label with a space and a duplicate label, because either fails ESO's read of the whole item. The validator no longer checks any of this, so a render passes with a bad vault.
+- `template/scripts/secret_map.py` is the list of record. An item is titled after its `cluster.toml` section, not the app. Read `secret_map.ENTRIES` for the item and field before writing an ExternalSecret.
+- Items are made by hand in 1Password.
+- `just template secrets-check` (`secrets_check.py`) reads the vault with `op` and prints item and field names only. It also reports a label with a space and a duplicate label, because either fails ESO's read of the whole item. The validator checks none of the vault's contents, so a render passes with a bad vault.
 - A new secret is a row in `secret_map.py`, covered by `test_secret_map.py`. `validate.py` gets only the flag or non-secret field that turns it on.
 
 ## Writing an ExternalSecret
 
-- The file is `externalsecret.yaml.j2` in the app folder, and a second Secret gets its own file (`oidc-externalsecret.yaml.j2`, `backup-externalsecret.yaml.j2`). An ExternalSecret's name is at most 27 characters (ESO issue 7264, stated in the plan), so Connect's two are `connect-credentials` and `connect-token`.
-- Every ExternalSecret has a `target.template` listing its keys, because an extract returns every field of the item, the built-in `notesPlain` included. It extracts its own item only.
+- An ExternalSecret extracts its own item only.
 - A value owned by another item is a `data` entry (`secretKey: LOCALAI_API_KEY`, `remoteRef: {key: localai, property: API_KEY}`) beside the `dataFrom` extract, as `grafana-secret` and `ai-workspace-secret` read LocalAI's key.
 - A multi-line value is a block scalar with `{{ .FIELD | trim }}`, which ends in one newline (the Grafana GitHub App key matched the sops Secret byte for byte).
 - A whole document can be one `target.template` key: three Helm values documents and the CLIProxyAPI config are built that way. The config adds career-ops' and Assay's client keys under a Go `if ne`, so it stays out when it equals the shared key.
 - The tunnel token is built with `printf` in the key order `a`, `t`, `s`, the order the old encoder wrote, because `toJson` sorts keys and would change the bytes. cloudflared did not restart at its cutover.
 - An ExternalSecret with no data is invalid, so one built from an optional list sits in a guard: `ai-workspace-env` and its `envFrom` entry render only when `ai_workspace.env_keys` names a variable.
 - The two shared components each hold one ExternalSecret: `postgres-backup` in `components/postgres` and `redis-auth` in `components/redis`, one per namespace that includes the component.
-- `cluster-secrets`, which provides `${SECRET_DOMAIN}`, comes from one `ClusterExternalSecret` in `external-secrets/onepassword-connect` (`creationPolicy: Orphan`, so deleting it never deletes a copy). It writes a copy into every namespace except `cilium-secrets`, `external-secrets`, `kube-node-lease` and `kube-public`. `bootstrap/onepassword.yaml` seeds the `flux-system` copy for a cold start. `components/sops` is gone.
+- `cluster-secrets`, which provides `${SECRET_DOMAIN}`, comes from one `ClusterExternalSecret` in `external-secrets/onepassword-connect` (`creationPolicy: Orphan`, so deleting it never deletes a copy). It writes a copy into every namespace except `cilium-secrets`, `external-secrets`, `kube-node-lease` and `kube-public`. `bootstrap/onepassword.yaml` seeds the `flux-system` copy for a cold start.
 - `media-shared` has `wait: true`, so it reports Ready only once both of its ExternalSecrets are, and the media apps' Kustomizations wait on it while the vault is unreachable.
 
 ## Changing a secret
 
-- Change the field in the vault item. Nothing is rendered or pushed. Every ExternalSecret has `refreshInterval: 1h`, so the Secret follows within an hour, and Reloader restarts a pod when the bytes of a Secret it reads change.
-- Two changes need more, because a Job has to run again. After a media key or the Plex token changes, raise `media.keys_revision`: the media HelmReleases are upgraded and their configure hooks push the new keys into the apps. After a RustFS consumer's pair changes, raise `rustfs.keys_revision`: the provisioning Job is recreated. Both then need `just configure` and a push. They fill the annotations the key checksums filled.
+- Change the field in the vault item. Nothing is rendered or pushed. The Secret follows within the hourly refresh, and Reloader restarts a pod when the bytes of a Secret it reads change.
+- Two changes need more, because a Job has to run again. After a media key or the Plex token changes, raise `media.keys_revision`: the media HelmReleases are upgraded and their configure hooks push the new keys into the apps. After a RustFS consumer's pair changes, raise `rustfs.keys_revision`: the provisioning Job is recreated. Both then need `just configure` and a push.
 - Some values are read once by the app and need a step inside it: the app rule files say which (`cliproxyapi`, `langfuse`, `ai-kb`'s Neo4j, `pocket-id`).
 - After a push, a Kustomization with `dependsOn` reports `dependency ... is not ready` until its dependency reconciles the new revision. It clears by itself within about two minutes.
 
 ## What Claude does not run
 
-Claude never runs `op read`, `op inject`, `op run`, `op item get` or `op document get`, and cluster-guard refuses them. A `just` recipe that calls `op`, `just template secrets-check` included, is the owner's to run.
+A `just` recipe that calls `op`, `just template secrets-check` included, is the owner's to run.
