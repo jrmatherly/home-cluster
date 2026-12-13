@@ -72,6 +72,9 @@ spec:
                   mountPath: /data
                 - name: work
                   mountPath: /work
+                # SQLite's temp files, for a large VACUUM INTO on a read-only root.
+                - name: tmp
+                  mountPath: /tmp
           containers:
             - name: upload
               image: docker.io/rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
@@ -192,6 +195,9 @@ spec:
                   mountPath: /data
                 - name: work
                   mountPath: /work
+                # SQLite's temp files, for a large VACUUM INTO on a read-only root.
+                - name: tmp
+                  mountPath: /tmp
           containers:
             - name: upload
               image: docker.io/rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
@@ -312,6 +318,9 @@ spec:
                   mountPath: /data
                 - name: work
                   mountPath: /work
+                # SQLite's temp files, for a large VACUUM INTO on a read-only root.
+                - name: tmp
+                  mountPath: /tmp
           containers:
             - name: upload
               image: docker.io/rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
@@ -432,6 +441,9 @@ spec:
                   mountPath: /data
                 - name: work
                   mountPath: /work
+                # SQLite's temp files, for a large VACUUM INTO on a read-only root.
+                - name: tmp
+                  mountPath: /tmp
           containers:
             - name: upload
               image: docker.io/rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a

@@ -51,6 +51,9 @@ schematic_id = "376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
 endpoint = "https://fake.r2.cloudflarestorage.com"
 bucket = "fake"
 
+[volume_backup]
+enabled = true
+
 [observability]
 enabled = true
 discord = true
