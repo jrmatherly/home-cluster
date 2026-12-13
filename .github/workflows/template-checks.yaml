@@ -21,8 +21,8 @@ permissions: {}
 
 env:
   # Only what the checks run: the operator's CLIs (op, talosctl, kubectl...) stay
-  # off the runner. lefthook is here because mise's postinstall hook calls it.
-  TOOLS: just uv oxfmt taplo kubeconform kustomize gum lefthook zizmor github:postfinance/topf
+  # off the runner. node installs oxfmt (npm backend); lefthook is for mise's postinstall hook.
+  TOOLS: just uv node oxfmt taplo kubeconform kustomize gum lefthook zizmor github:postfinance/topf
 
 jobs:
   tests:
