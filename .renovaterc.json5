@@ -299,6 +299,12 @@
       allowedVersions: "<8",
     },
     {
+      description: "The docs @emnapi overrides match @astrojs/astro2tsx 0.1.6, which depends on exactly 2.0.0-beta.3; any other version brings back 'convertToTsx is not a function' in astro check (PR #238, closed #259, 2026-12-13). Update them by hand when astro2tsx moves",
+      matchFileNames: ["docs/package.json"],
+      matchPackageNames: ["@emnapi/core", "@emnapi/runtime"],
+      enabled: false,
+    },
+    {
       description: "ClickHouse 26.11 (Langfuse's events store) is deferred by Jason on 2026-12-05 (PR #193); 26.10 patches still come. Lift this when Langfuse's own ClickHouse support or a planned upgrade calls for it",
       matchDatasources: ["docker"],
       matchPackageNames: ["docker.io/clickhouse/clickhouse-server"],
