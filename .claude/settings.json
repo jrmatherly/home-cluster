@@ -79,7 +79,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --quiet --script \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop.py\"; rc=$?; case $rc in 0|2) exit $rc ;; esac; echo \"{\\\"systemMessage\\\":\\\"Template check hook did not run (exit $rc); run mise trust in this checkout\\\"}\"",
+            "command": "uv run --quiet --script \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop.py\"; rc=$?; case $rc in 0|2) exit $rc ;; 143) why='it hit the 180 s timeout' ;; *) why='run mise trust in this checkout' ;; esac; echo \"{\\\"systemMessage\\\":\\\"Template check hook did not finish (exit $rc); $why\\\"}\"",
             "timeout": 180,
             "statusMessage": "Checking templates against the test fixtures"
           }
