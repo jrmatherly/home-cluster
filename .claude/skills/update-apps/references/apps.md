@@ -255,8 +255,9 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   upgrade runs `github.com/pocket-id/upgrade` on the first start (upgrade guide:
   <https://pocket-id.org/docs/setup/upgrade-to-v3>), and open-cowork's Pocket ID API client must follow
   any API path change (v3 moved admin endpoints under `/api/admin/`). It migrates its database on start, and
-  no rollback undoes that by itself: v3 to v2 means restoring `pocket-id-db` from its backup, and an older v3
-  needs `ALLOW_DOWNGRADE=true` for one start. Read the notes for a migration before updating, and take an
+  no rollback undoes that by itself: any downgrade means restoring `pocket-id-db` from its backup. Up to
+  3.0.0 an older v3 started with `ALLOW_DOWNGRADE=true`, but 3.1.0 raises a feature floor that 3.0.0
+  refuses (`FEATURE_LEVEL_BELOW_FLOOR`, measured in Docker 2026-12-13). Read the notes for a migration before updating, and take an
   on-demand backup first (`kubectl cnpg backup pocket-id-db -n security --method plugin --plugin-name
   barman-cloud.cloudnative-pg.io`, then `kubectl -n security get backup`). Its
   HelmRelease carries `home-cluster.io/remediation: manual`, so Flux never rolls a failed upgrade back, image-pull

@@ -16,9 +16,10 @@ spec:
     crds: CreateReplace
     strategy:
       name: RetryOnFailure
-  # A rollback never undoes a migration by itself: v3 to v2 needs a restore from pocket-id-db's
-  # backup, and an older v3 needs ALLOW_DOWNGRADE set by hand. A failed upgrade stays on the new
-  # image, image-pull failures included; the fix is forward, a manual downgrade or a restore.
+  # A rollback never undoes a migration by itself: going back to an older version, v3 included,
+  # needs a restore from pocket-id-db's backup (3.1.0 raises a feature floor that 3.0.0 refuses
+  # even with ALLOW_DOWNGRADE). A failed upgrade stays on the new image, image-pull failures
+  # included; the fix is forward or a restore.
   upgrade:
     cleanupOnFail: true
     crds: CreateReplace
