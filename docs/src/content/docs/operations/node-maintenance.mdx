@@ -383,18 +383,18 @@ just talos stop-node k8s-worker-4      # media stack goes Pending, Plex is untou
 On the media host: `qm status 135` says stopped, then `qm set 135 --memory 16384 && qm start 135`.
 Then `just talos resume k8s-worker-4` and `just talos health`.
 
-### Fetch the Talos 1.14.2 ISO on the GPU host and the media host
+### Fetch the Talos ISO on the GPU host and the media host
 
 Both hosts, as root. The schematic is the cluster's (`talos/topf.yaml`); `-nc` makes a re-run a
-no-op.
+no-op. `<talos version>` is `talosVersion` in `template/config/talos/topf.yaml.j2`, such as `v1.14.7`.
 
 ```sh
-wget -nc -O /var/lib/vz/template/iso/talos-v1.14.2-metal-amd64.iso \
-  https://factory.talos.dev/image/<schematic id>/v1.14.2/metal-amd64.iso
+wget -nc -O /var/lib/vz/template/iso/talos-<talos version>-metal-amd64.iso \
+  https://factory.talos.dev/image/<schematic id>/<talos version>/metal-amd64.iso
 ```
 
 Define `mkvm` on both hosts as the [Proxmox hosts](/hosts/proxmox/) page does, with the ISO line
-changed to `--ide2 local:iso/talos-v1.14.2-metal-amd64.iso,media=cdrom`. Its arguments are VM ID,
+changed to `--ide2 local:iso/talos-<talos version>-metal-amd64.iso,media=cdrom`. Its arguments are VM ID,
 name, cores, memory in MB, disk in GB, and the last MAC octet.
 
 ### Move cp-3 from the GPU host to the media host

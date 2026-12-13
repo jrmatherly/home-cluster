@@ -7,14 +7,14 @@ sidebar:
 
 This guide covers Assay's Google Maps values: what each value does, how to create them in Google Cloud, and how they reach the cluster. Assay is a job-search app deployed from the `[assay]` section of the cluster config and `kubernetes/apps/assay/`.
 
-## Status on 2026-12-05
+## Status on 2026-12-13
 
 | Step | State |
 | --- | --- |
-| Templates: `maps_map_id`, the browser key's vault field, the env | In Git |
-| Assay v0.2.5, which reads the keys at run time | Released (tag on `de404bc`). Renovate PRs bump the pins |
-| Google Cloud: Map ID and browser key | Not created |
-| Live checks | Not run |
+| Templates: `maps_map_id`, the browser key's vault field, the env | In Git, `maps_map_id` set |
+| Assay release | v0.3.34 pinned; v0.2.5 and later read the keys at run time |
+| Google Cloud: Map ID and browser key | Created (the Map ID is set in the rendered config) |
+| Live checks | Unknown since v0.2.5; the signed-in map and pins were not recorded as checked |
 
 ## What each value does
 
@@ -31,7 +31,7 @@ The browser key is public by design: anyone can read it from the page. Its refer
 
 ## Places autocomplete
 
-Assay's location filter suggests regions through Places API (New) (`AutocompleteSuggestion`, Assay commit `7c20d68`), from the first release after v0.2.5. v0.2.4 and v0.2.5 call the legacy `AutocompleteService`, which needs Places API (Legacy), and Google no longer lets a new project enable that (since October 2026). So until that release is deployed, the filter falls back to a plain text box. The map and pins are unaffected either way.
+Assay's location filter suggests regions through Places API (New) (`AutocompleteSuggestion`, Assay commit `7c20d68`), from the first release after v0.2.5, so the pinned v0.3.34 has it. v0.2.4 and v0.2.5 called the legacy `AutocompleteService`, which needs Places API (Legacy), which Google no longer lets a new project enable (since October 2026).
 
 The browser key allows **Maps JavaScript API** and **Places API (New)** (`places.googleapis.com`), and the project has both enabled. The legacy Places API is not needed. No content-security-policy or field change comes with it.
 
@@ -92,7 +92,7 @@ Use a project of its own, so Maps costs stay separate, and name it with `--proje
 
 Order matters. The ExternalSecret reads the browser key's field as soon as `maps_map_id` is set, and a missing field stops `assay-secret` from syncing at all. Adding the field early is harmless: nothing reads it until then.
 
-1. Roll Assay to v0.2.5: merge the Renovate PRs for `assay-migrate` and `assay-web` 0.2.5. They edit both the template and the rendered HelmRelease, so they need no `just configure`, no vault field and no config change; v0.2.5 adds no required setting and no schema change, and without the keys the map keeps its "not configured" notice. Setting the Map ID before this does nothing for the map, because v0.2.4 reads the browser key from the image.
+1. Check that Assay runs v0.2.5 or later (the pin is v0.3.34, in `template/config/kubernetes/apps/assay/`). Older releases read the browser key from the image, so setting the Map ID does nothing for them.
 2. Add the browser key to the vault item `assay` (vault `home-cluster`) as a password field, straight from gcloud, so the value is never typed, pasted or echoed. The `uid` comes from `gcloud services api-keys list --project <gcp project> --format='table(displayName,uid)'`.
 
     ```sh
@@ -125,7 +125,7 @@ Order matters. The ExternalSecret reads the browser key's field as soon as `maps
 
 ## Checks after rollout
 
-1. `curl -s https://assay.${SECRET_DOMAIN}/api/health` reports commit `de404bc`.
+1. `curl -s https://assay.${SECRET_DOMAIN}/api/health` reports the commit of the pinned release.
 2. The secret has the browser key (names only):
 
     ```sh
@@ -137,4 +137,4 @@ Order matters. The ExternalSecret reads the browser key's field as soon as `maps
 5. Once a release with Places API (New) runs, typing in the location filter gets a 200 from `places.googleapis.com` and shows suggestions.
 6. Pins appear. The web pod's log has no `GeoNames gazetteer not found` or `GeoNames lookup failed` line.
 
-Rollback: unset `maps_map_id` to turn the map off, or revert the pins to v0.2.4.
+Rollback: unset `maps_map_id` to turn the map off. Do not revert the image pins to turn it off: no Assay rollback goes below v0.3.12 while Trommel is at 0.7.0 or later (the rollback notes are in `.claude/rules/apps/assay.md`).

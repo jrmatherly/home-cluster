@@ -365,11 +365,11 @@ Since 2026-10-10 the non-GPU host's VMs use 22 of its 28 threads and 95 GB of it
 A disk can grow later but cannot shrink. The MAC and address of each VM must match its `[[nodes]]` entry in `cluster.toml`.
 
 1. In the UniFi controller, reserve each address for its MAC before the VM first boots. Talos starts in maintenance mode with a DHCP address, and topf connects to the address in `cluster.toml`. UniFi accepts a fixed address outside the DHCP pool (confirmed 2026-10-03, see the [gateway](/hosts/gateway/) page).
-2. On each host, download the Talos ISO. It carries the `qemu-guest-agent` extension, and the URL returned 366 MB on 2026-10-03. Build the ISO from the default schematic in `[talos].schematic_id`. The ISO only boots maintenance mode; the installed image comes from each node's own schematic (its `schematic_id`, or the default), so nodes whose schematics differ, such as the gVisor workers, still boot from the same ISO.
+2. On each host, download the Talos ISO. It carries the `qemu-guest-agent` extension, and the URL returned 366 MB on 2026-10-03. Build the ISO from the default schematic in `[talos].schematic_id`. The ISO only boots maintenance mode; the installed image comes from each node's own schematic (its `schematic_id`, or the default), so nodes whose schematics differ, such as the gVisor workers, still boot from the same ISO. `<talos version>` is `talosVersion` in `template/config/talos/topf.yaml.j2`, such as `v1.14.7`.
 
    ```sh
-   wget -O /var/lib/vz/template/iso/talos-v1.14.1-metal-amd64.iso \
-     https://factory.talos.dev/image/<schematic id>/v1.14.1/metal-amd64.iso
+   wget -O /var/lib/vz/template/iso/talos-<talos version>-metal-amd64.iso \
+     https://factory.talos.dev/image/<schematic id>/<talos version>/metal-amd64.iso
    ```
 
 3. On each host, confirm that `pvesm status` lists `local-zfs`, then define the helper. Its arguments are the VM ID, the name, the cores, the memory in MB, the disk in GB, and the last octet of the MAC. The MAC prefix is the first five octets shared by every VM.
@@ -381,7 +381,7 @@ A disk can grow later but cannot shrink. The MAC and address of each VM must mat
        --cpu host --cores "$3" --memory "$4" --balloon 0 \
        --scsihw virtio-scsi-pci --scsi0 "local-zfs:$5,discard=on,ssd=1" \
        --net0 "virtio=<MAC prefix>:$6,bridge=vmbr0" \
-       --ide2 local:iso/talos-v1.14.1-metal-amd64.iso,media=cdrom \
+       --ide2 local:iso/talos-<talos version>-metal-amd64.iso,media=cdrom \
        --boot 'order=scsi0;ide2' --agent enabled=1 --onboot 1
    }
    ```
