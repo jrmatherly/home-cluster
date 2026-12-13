@@ -1,0 +1,121 @@
+#% if assay_enabled and volume_backup_enabled %#
+---
+# assay-db keeps no WAL archive: the keyword sync rewrote 100 to 200 MB of pages every
+# 15 minutes, about 7 GB a day of compressed WAL in R2 (2026-12-13). A nightly logical
+# dump of the whole database is about 230 MB, and the job corpus re-syncs from Trommel,
+# so a restore loses at most a day of user edits.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: assay-db-dump
+spec:
+  schedule: "30 6 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1200
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            runAsGroup: 26
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            # The cluster's own Postgres 18 image, so pg_dump matches the server. It reads a
+            # replica, so the dump never loads the primary.
+            - name: dump
+              image: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie@sha256:1c9eaa2c2ac01df8deb789cd992f50d5814fa5b47e97e9ee83849638bd62c93f
+              command: ["sh", "-eu", "-c"]
+              args:
+                - |
+                  # A database that lost its data dumps empty. Fail here, before the prune, so the good dumps stay.
+                  [ "$(psql -Atc 'select count(*) from jobs')" -gt 0 ]
+                  pg_dump -Fc -Z zstd:6 -f /work/assay.dump
+                  # A dump that cannot list its contents, or lacks the job rows, is not a backup.
+                  pg_restore -l /work/assay.dump > /tmp/toc
+                  grep -q 'TABLE DATA public jobs ' /tmp/toc
+                  ls -l /work/assay.dump
+                  sha256sum /work/assay.dump
+              env:
+                - name: PGHOST
+                  value: assay-db-ro
+                - name: PGDATABASE
+                  value: app
+                - name: PGSSLMODE
+                  value: require
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: assay-db-app
+                      key: username
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: assay-db-app
+                      key: password
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 512Mi
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                - name: tmp
+                  mountPath: /tmp
+          containers:
+            - name: upload
+              image: docker.io/rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
+              command: ["sh", "-eu", "-c"]
+              args:
+                - |
+                  # Built here so the keys are never on a command line or in the pod spec.
+                  export RC_HOST_s3="https://$ACCESS_KEY:$SECRET_KEY@$ENDPOINT_HOST"
+                  rc object copy /work/assay.dump "s3/$BUCKET/volumes/assay/assay-db-$(date -u +%Y%m%dT%H%M%SZ).dump"
+                  # Reached only after a good upload. Files, not pipes, so a failed step fails the run.
+                  rc object find "s3/$BUCKET/volumes/assay/" --older 7d --json > /tmp/found
+                  jq -r --arg prefix "s3/$BUCKET/" '.matches[] | $prefix + .key' /tmp/found > /tmp/expired
+                  cat /tmp/expired
+                  xargs -r -n1 rc object remove --force < /tmp/expired
+              env:
+                - name: HOME
+                  value: /tmp
+              envFrom:
+                - secretRef:
+                    name: assay-db-dump
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: work
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
+#% endif %#

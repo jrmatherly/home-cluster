@@ -5,6 +5,10 @@ kind: Kustomization
 components:
   - ../../../../components/postgres
 resources:
+  #% if volume_backup_enabled %#
+  - ./backup-cronjob.yaml
+  - ./backup-externalsecret.yaml
+  #% endif %#
   - ./cluster.yaml
   - ./cronjobs.yaml
   - ./externalsecret.yaml
@@ -12,5 +16,4 @@ resources:
   - ./httproute.yaml
   - ./networkpolicy.yaml
   - ./ocirepository.yaml
-  - ./scheduledbackup.yaml
 #% endif %#

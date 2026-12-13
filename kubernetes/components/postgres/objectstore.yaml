@@ -4,7 +4,8 @@ kind: ObjectStore
 metadata:
   name: postgres-backup
 spec:
-  retentionPolicy: 30d
+  # Seven days, like the etcd snapshots and volume backups, so R2 stays inside its free 10 GB.
+  retentionPolicy: 7d
   configuration:
     # Each cluster writes under its own name, so Cluster names must be unique across namespaces.
     destinationPath: s3://home-cluster-pg/

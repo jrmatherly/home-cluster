@@ -33,11 +33,8 @@ spec:
     kind: ImageCatalog
     name: postgresql
     major: 18
-  plugins:
-    - name: barman-cloud.cloudnative-pg.io
-      isWALArchiver: true
-      parameters:
-        barmanObjectName: postgres-backup
+  # No WAL archiver: the nightly assay-db-dump CronJob backs this database up instead
+  # (backup-cronjob.yaml.j2 says why).
   storage:
     storageClass: local-path
     # The synced job corpus lives here.

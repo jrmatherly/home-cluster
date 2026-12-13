@@ -50,11 +50,12 @@ spec:
               Postgres instance {{ $labels.pod }} in {{ $labels.namespace }} cannot archive WAL,
               so point-in-time recovery is falling behind.
         # A cluster that is up but reports no backup metric is a broken PodMonitor or plugin,
-        # which the age rule cannot see. radar-db has no backup by design. When every instance
-        # of a cluster is down both sides are absent, and KubePodNotReady is the alert for that.
+        # which the age rule cannot see. radar-db has no backup by design, and assay-db is
+        # backed up by the assay-db-dump CronJob instead, which KubeJobFailed covers. When every
+        # instance of a cluster is down both sides are absent, and KubePodNotReady is the alert.
         - alert: PostgresBackupMetricMissing
           expr: |
-            count by (namespace, cnpg_io_cluster) (cnpg_collector_up{cnpg_io_cluster!="radar-db"})
+            count by (namespace, cnpg_io_cluster) (cnpg_collector_up{cnpg_io_cluster!~"radar-db|assay-db"})
               unless count by (namespace, cnpg_io_cluster) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp)
           for: 2h
           labels:

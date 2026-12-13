@@ -4,6 +4,8 @@ kind: Kustomization
 components:
   - ../../../../components/postgres
 resources:
+  - ./backup-cronjob.yaml
+  - ./backup-externalsecret.yaml
   - ./cluster.yaml
   - ./cronjobs.yaml
   - ./externalsecret.yaml
@@ -11,4 +13,3 @@ resources:
   - ./httproute.yaml
   - ./networkpolicy.yaml
   - ./ocirepository.yaml
-  - ./scheduledbackup.yaml
