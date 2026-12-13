@@ -1,0 +1,130 @@
+#% if cliproxyapi_enabled and volume_backup_enabled %#
+---
+# The volume is the only copy of the provider logins, the UI-owned config and the
+# plugins' state (cpa-key-billing's spend windows, claude-seat-pacer's history).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cliproxyapi-volume-backup
+spec:
+  schedule: "0 1 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            # Python for SQLite and GNU tar, which the proxy's image lacks (no sqlite3). Read-write,
+            # because SQLite cannot open a WAL database read-only once its -shm file is gone;
+            # local-path keeps this pod on the app's node, so WAL locking holds.
+            - name: snapshot
+              image: docker.io/library/python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+              command: ["sh", "-eu", "-c"]
+              args:
+                - |
+                  # An app that lost its volume is re-seeded with no login. Fail here, before the prune, so the good copies stay.
+                  ls /data/auths/*.json > /dev/null
+                  mkdir /work/plugins
+                  python3 -c '
+                  import os, sqlite3
+                  f = "plugins/cpa-key-billing-state-v1.db"
+                  # connect() would create a missing file on the volume.
+                  if os.path.exists("/data/" + f):
+                      c = sqlite3.connect("/data/" + f, timeout=30)
+                      c.execute("VACUUM INTO ?", ("/work/" + f,))
+                      c.close()
+                      d = sqlite3.connect("/work/" + f)
+                      assert d.execute("pragma integrity_check").fetchone()[0] == "ok", f
+                      d.close()
+                  '
+                  # A trailing -C with no member makes GNU tar exit 2, so the copy brings its own.
+                  set --
+                  if [ -f /work/plugins/cpa-key-billing-state-v1.db ]; then set -- -C /work plugins/cpa-key-billing-state-v1.db; fi
+                  # Request logs and the plugin libraries (the store reinstalls them) are most of the volume.
+                  # shortcut: auths/kv.db is bbolt, locked by the proxy, so it is copied live and could be torn; stop the proxy first if a restore needs it.
+                  rc=0
+                  tar -czf /work/out.tar.gz --exclude='./auths/logs' --exclude='./plugins/linux' --exclude='./plugins/cpa-key-billing-state-v1.db*' -C /data . "$@" || rc=$?
+                  # GNU tar exits 1 when a file changed as it read, which is fine here; 2 is a real failure.
+                  [ "$rc" -le 1 ]
+                  # A restore without these looks healthy and has no login.
+                  tar -tzf /work/out.tar.gz > /tmp/members
+                  grep -qxF ./config.yaml /tmp/members
+                  grep -q '^\./auths/[^/]*\.json$' /tmp/members
+                  if [ -f /data/plugins/cpa-key-billing-state-v1.db ]; then grep -qxF plugins/cpa-key-billing-state-v1.db /tmp/members; fi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                - name: work
+                  mountPath: /work
+                - name: tmp
+                  mountPath: /tmp
+          containers:
+            - name: upload
+              image: docker.io/rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
+              command: ["sh", "-eu", "-c"]
+              args:
+                - |
+                  # Built here so the keys are never on a command line or in the pod spec.
+                  export RC_HOST_s3="https://$ACCESS_KEY:$SECRET_KEY@$ENDPOINT_HOST"
+                  # A folder per app, so this prune never removes the tars another llms job left.
+                  rc object copy /work/out.tar.gz "s3/$BUCKET/volumes/llms/cliproxyapi/cliproxyapi-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+                  # Reached only after a good upload. Files, not pipes, so a failed step fails the run.
+                  rc object find "s3/$BUCKET/volumes/llms/cliproxyapi/" --older 7d --json > /tmp/found
+                  jq -r --arg prefix "s3/$BUCKET/" '.matches[] | $prefix + .key' /tmp/found > /tmp/expired
+                  cat /tmp/expired
+                  xargs -r -n1 rc object remove --force < /tmp/expired
+              env:
+                - name: HOME
+                  value: /tmp
+              envFrom:
+                - secretRef:
+                    name: cliproxyapi-volume-backup
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: cliproxyapi
+            - name: work
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
+#% endif %#

@@ -1,0 +1,123 @@
+---
+# The volume is the only copy of the usage history and data.key, which encrypts the
+# stored management key.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cpa-manager-volume-backup
+spec:
+  schedule: "10 1 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            # Python for SQLite and GNU tar, which the app's image lacks (BusyBox, no sqlite3). Read-write,
+            # because SQLite cannot open a WAL database read-only once its -shm file is gone;
+            # local-path keeps this pod on the app's node, so WAL locking holds.
+            - name: snapshot
+              image: docker.io/library/python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+              command: ["sh", "-eu", "-c"]
+              args:
+                - |
+                  python3 -c '
+                  import os, sqlite3, time
+                  # connect() would create a missing file on the volume.
+                  os.stat("/data/usage.sqlite")
+                  c = sqlite3.connect("/data/usage.sqlite", timeout=30)
+                  c.execute("VACUUM INTO ?", ("/work/usage.sqlite",))
+                  c.close()
+                  d = sqlite3.connect("/work/usage.sqlite")
+                  assert d.execute("pragma integrity_check").fetchone()[0] == "ok", "usage.sqlite"
+                  # An app that lost its volume starts empty, and the proxy feeds it new usage within minutes. Require
+                  # history older than the 7-day prune, so a lost volume fails every run until no good tar would age out.
+                  # Fail here, before the prune, so the good copies stay.
+                  cutoff = int((time.time() - 8 * 86400) * 1000)
+                  assert d.execute("select count(*) from usage_events where timestamp_ms < ?", (cutoff,)).fetchone()[0] > 0, "no usage older than 8 days"
+                  d.close()
+                  '
+                  rc=0
+                  tar -czf /work/out.tar.gz --exclude='./usage.sqlite*' -C /data . -C /work usage.sqlite || rc=$?
+                  # GNU tar exits 1 when a file changed as it read, which is fine here; 2 is a real failure.
+                  [ "$rc" -le 1 ]
+                  rm /work/usage.sqlite
+                  # A restore without data.key cannot read the stored management key.
+                  tar -tzf /work/out.tar.gz > /tmp/members
+                  for f in ./data.key usage.sqlite; do grep -qxF "$f" /tmp/members; done
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                - name: work
+                  mountPath: /work
+                - name: tmp
+                  mountPath: /tmp
+          containers:
+            - name: upload
+              image: docker.io/rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
+              command: ["sh", "-eu", "-c"]
+              args:
+                - |
+                  # Built here so the keys are never on a command line or in the pod spec.
+                  export RC_HOST_s3="https://$ACCESS_KEY:$SECRET_KEY@$ENDPOINT_HOST"
+                  # A folder per app, so this prune never removes the tars another llms job left.
+                  rc object copy /work/out.tar.gz "s3/$BUCKET/volumes/llms/cpa-manager/cpa-manager-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+                  # Reached only after a good upload. Files, not pipes, so a failed step fails the run.
+                  rc object find "s3/$BUCKET/volumes/llms/cpa-manager/" --older 7d --json > /tmp/found
+                  jq -r --arg prefix "s3/$BUCKET/" '.matches[] | $prefix + .key' /tmp/found > /tmp/expired
+                  cat /tmp/expired
+                  xargs -r -n1 rc object remove --force < /tmp/expired
+              env:
+                - name: HOME
+                  value: /tmp
+              envFrom:
+                - secretRef:
+                    name: cpa-manager-volume-backup
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: cpa-manager
+            - name: work
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
