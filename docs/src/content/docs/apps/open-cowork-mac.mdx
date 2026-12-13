@@ -1,0 +1,148 @@
+---
+title: Open CoWork on a Mac
+description: The member guide for setting up the OpenWork desktop app, the browser workspace and the OpenCode CLI against Open CoWork.
+sidebar:
+  order: 28
+---
+
+The guide a member follows on a Mac, from open-cowork's onboarding guide of 2026-12-12. The admin steps behind it are on [Open CoWork](/apps/open-cowork/) and [Workspaces](/apps/workspaces/).
+
+This guide sets up a Mac to use Open CoWork, our organization's AI workspace, in about 15 minutes. You install the OpenWork desktop app, point it at `https://cowork.${SECRET_DOMAIN}`, and sign in once. The organization then supplies the AI models, the default model and the shared tools, so there is nothing to configure yourself.
+
+You get three ways to work, all with one sign-in:
+
+- **The OpenWork desktop app** — chat with the AI and let it work in your folders.
+- **A browser workspace** — a private workspace that runs on our servers, opened from any browser.
+- **The OpenCode command-line tool (optional)** — the same models in Terminal.
+
+## Before you start
+
+You need an account that the Open CoWork admin creates for you, and a Mac on Apple silicon (M1 or later) with macOS and Safari or another browser.
+
+- Your admin adds you with your work email and puts you in the CoWork users group. Without that group, sign-in shows "You are not allowed to access this service".
+- Your admin sends you a one-time sign-in link for your first sign-in. There is no password: you sign in with a passkey.
+
+## Quick setup with the installer
+
+One Terminal command does Steps 2 and 3 for you and can also do Step 4. Do Step 1 (your passkey) first; you still sign in yourself.
+
+1. Open Terminal and run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jrmatherly/open-cowork/v0.4.5/scripts/install-macos.sh | bash
+```
+
+2. When it asks for the organization server, type `cowork.${SECRET_DOMAIN}`.
+3. Answer whether you also want the OpenCode command-line tool.
+4. When OpenWork opens, click **Sign in** and use your passkey, as in items 3 to 6 of Step 3.
+
+The installer checks the server first, then installs the current OpenWork release after checking its download and signature, and sets OpenWork to use the organization. It also hides OpenWork's own free models, so AI Providers lists only the organization's; if OpenWork is open, it asks to quit it once for that. It never asks for a password or key. Then go to Step 5. If you prefer to set things up by hand, follow Steps 2 to 4 below.
+
+## Step 1: Set up your sign-in
+
+Open CoWork signs you in through our sign-in service at `https://auth.${SECRET_DOMAIN}`, using a passkey stored on your Mac.
+
+1. Open the one-time sign-in link your admin sent you. It works once and expires, so use it soon.
+2. When the sign-in service opens, add a passkey. Your Mac asks for Touch ID or your login password to save it.
+3. Check that your name and email are right on your account page.
+
+From now on, every Open CoWork sign-in uses this passkey. If you change Macs, ask your admin for a new one-time link and add a passkey there too.
+
+## Step 2: Install the OpenWork desktop app
+
+OpenWork is a free, open-source app. We use the standard Mac build from its official release page.
+
+1. Go to the [OpenWork releases page](https://github.com/different-ai/openwork/releases) and open the latest release. Version 0.18.79 or later is tested with our server.
+2. Under Assets, download `openwork-mac-arm64-<version>.dmg`. Don't pick a file with `cloud` or `enterprise` in its name.
+3. Open the downloaded file and drag OpenWork into Applications.
+4. Start OpenWork from Applications.
+
+OpenWork updates itself. When it shows "Restart to update", restart it.
+
+## Step 3: Connect OpenWork to the organization
+
+You point OpenWork at our server once; after that it signs you in for 30 days at a time.
+
+1. In OpenWork, open **Settings → Advanced → Organization server**.
+2. Enter `https://cowork.${SECRET_DOMAIN}` and click **Save**. OpenWork signs out and restarts its sign-in.
+3. Click **Sign in**. Your browser opens a page titled "Sign in to Open CoWork".
+4. Sign in with your passkey.
+5. The page says "Opening OpenWork" and your browser asks to open OpenWork. Click **Allow**.
+6. Back in OpenWork, you see the organization **CoWork**. Click **Continue to workspace**.
+
+Once signed in, you get these from the organization automatically:
+
+| What | Details |
+| --- | --- |
+| AI models | Claude Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5, under the CoWork provider |
+| Default model | Claude Haiku 5.5 for new chats in new workspaces |
+| Shared tools | Tools the organization publishes, labelled "OpenWork Cloud" |
+| Usage limits | A weekly and daily budget set by your admin |
+
+Your personal model key is created the first time you chat. You never copy or paste it in the desktop app.
+
+## Step 4 (optional): Use the OpenCode command-line tool
+
+Skip this step unless you want the AI in Terminal; the desktop app and browser workspace don't need it.
+
+1. Download `opencode-darwin-arm64.zip` from the [OpenCode releases page](https://github.com/anomalyco/opencode/releases). Pick a 1.x release; 1.18.33 and 1.19.6 are tested with our server.
+2. In Terminal, unzip it into a folder on your PATH and clear the download flag, for example:
+
+```bash
+mkdir -p ~/bin && unzip ~/Downloads/opencode-darwin-arm64.zip -d ~/bin && xattr -dr com.apple.quarantine ~/bin/opencode
+```
+
+3. Put `~/bin` on your PATH and give the command-line tool its own database, so it never changes the desktop app's data. Run this once, then open a new Terminal window:
+
+```bash
+echo 'export PATH="$HOME/bin:$PATH"' >> ~/.zshrc
+echo 'export OPENCODE_DB="$HOME/.local/share/opencode/cli.db"' >> ~/.zshrc
+```
+
+4. Open `https://cowork.${SECRET_DOMAIN}/cli` in your browser and sign in. Click **Reveal**, then copy the key it shows.
+5. Run the three lines that page shows, in Terminal. They save your key to a private file, sign the tool in to `https://cowork.${SECRET_DOMAIN}`, and list your models.
+6. Check that `opencode models` lists only models that start with `ocw-llms/claude-`.
+
+The tool reads its settings once per session: restart it at least every 72 hours to keep the shared tools working.
+
+## Step 5: Open your browser workspace
+
+Your browser workspace is a private OpenWork that runs on our servers and keeps your files between visits.
+
+1. Go to `https://cowork.${SECRET_DOMAIN}/workspace` and sign in if asked.
+2. Wait on the "starting" page; the first start takes longer than later ones.
+3. Your browser moves to your own workspace address, which starts with `https://ws-`. Bookmark it, or always start from `/workspace`.
+
+If the page says the workspaces are full, it tries again by itself after about a minute.
+
+The first time you sign in to your workspace, the sign-in page may ask you to approve access for Open CoWork, including to stay signed in. Approve it once; it does not ask again.
+
+## Connect your other apps
+
+The AI can use services such as GitHub, Google Workspace, Microsoft 365, Slack, Atlassian, Notion and Linear with your own account, once your admin turns a service on for your group.
+
+1. Go to `https://cowork.${SECRET_DOMAIN}/connections` and sign in.
+2. Click **Connect** next to a service and approve access in its own sign-in window.
+3. Turn on **allow automations** for a service only if your admin runs automations for you that need it.
+
+You can click **Disconnect** at any time. If the page lists no services, none is turned on for you yet.
+
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| Sign-in says "You are not allowed to access this service" | Ask your admin to add you to the CoWork users group. |
+| macOS won't open OpenWork after download | Control-click OpenWork in Applications, choose **Open**, then **Open** again. |
+| The model list shows a pulsing placeholder | Open or create a workspace in OpenWork; the list loads then. |
+| An older workspace still starts chats on another model | Pick Claude Haiku 5.5 once in that workspace; it keeps that choice. |
+| The Usage page says "Couldn't load your usage" | Known gap; your usage is still counted. Ask your admin for it. |
+| A browser approval page does nothing when you click Approve | Your sign-in expired while the page was open. Reload it and sign in again. |
+| The command-line tool says `failed to fetch remote config` | Your key changed. Reveal it again at `/cli`, save it with the first line there, then rerun `opencode auth login https://cowork.${SECRET_DOMAIN}`. |
+| Shared tools stop working in the command-line tool | Restart it; it renews access once per session, every 72 hours at most. |
+| Your browser workspace stops responding | Reload the tab. If its sign-in page then shows a browser error, clear that site's cookies (the address that starts with `https://ws-`) and try again. |
+| Settings > Advanced "How agents run here" shows "OpenCode request failed before a response was received" | Known limit of OpenWork 0.18.79 on the OpenCode v2 (preview) engine. Your chats and the workspace's permission rules still work. |
+| OpenWork shows you signed out | Your 30-day sign-in ended or your access changed. Sign in again; if refused, ask your admin. |
+
+## Getting help
+
+Contact your Open CoWork admin for a new sign-in link, access to a group or a service, a larger budget, or an automation. Include what you were doing, the page address and any error text.
