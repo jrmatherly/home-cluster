@@ -43,9 +43,9 @@ jobs:
         env:
           GITHUB_TOKEN: "${{ github.token }}"
 
-      # Covers every invalid fixture through test_invalid_fixture_rejected.
+      # Covers every invalid fixture through test_invalid_fixture_rejected, and the skills' scripts.
       - name: pytest
-        run: uv run --quiet --locked pytest template/scripts -q
+        run: uv run --quiet --locked pytest template/scripts .claude/skills/*/scripts -q
 
       - name: oxfmt
         run: oxfmt --check .

@@ -120,8 +120,9 @@ def check(scratch: Path, env: dict[str, str]) -> tuple[list[str], bool]:
     complete = True
     # (check, output) -> fixtures, so one broken template reports once, not per fixture.
     failures: dict[tuple[str, str], list[str]] = {}
+    skills = sorted(str(p.relative_to(scratch)) for p in scratch.glob(".claude/skills/*/scripts"))
     r = run(
-        ["uv", "run", "--quiet", "--locked", "pytest", "template/scripts", "-q"],
+        ["uv", "run", "--quiet", "--locked", "pytest", "template/scripts", *skills, "-q"],
         scratch,
         env,
     )
