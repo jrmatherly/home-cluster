@@ -1,0 +1,133 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: "Template"
+
+# The checks the Stop hook runs (.claude/hooks/stop.py), on hosted runners so a
+# fork's pull request never runs inside the cluster. None needs a secret.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.number || github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+env:
+  # Only what the checks run: the operator's CLIs (op, talosctl, kubectl...) stay
+  # off the runner. lefthook is here because mise's postinstall hook calls it.
+  TOOLS: just uv oxfmt taplo kubeconform kustomize gum lefthook zizmor github:postfinance/topf
+
+jobs:
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup mise
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install_args: --locked ${{ env.TOOLS }}
+        env:
+          GITHUB_TOKEN: "${{ github.token }}"
+
+      # Covers every invalid fixture through test_invalid_fixture_rejected.
+      - name: pytest
+        run: uv run --quiet --locked pytest template/scripts -q
+
+      - name: oxfmt
+        run: oxfmt --check .
+
+      - name: zizmor
+        run: zizmor --offline .github/workflows/*.yaml
+
+  fixtures:
+    name: fixtures
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: List valid fixtures
+        id: list
+        run: |
+          for f in .github/template-tests/valid/*.toml; do basename "$f" .toml; done \
+            | jq -Rnc '"list=\([inputs])"' -r >> "$GITHUB_OUTPUT"
+
+  render:
+    needs: fixtures
+    name: render (${{ matrix.fixture }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture: ${{ fromJSON(needs.fixtures.outputs.list) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup mise
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install_args: --locked ${{ env.TOOLS }}
+        env:
+          GITHUB_TOKEN: "${{ github.token }}"
+
+      # makejinja never deletes output, so the committed render of the real
+      # config would hide a template that stopped producing a file.
+      - name: Prepare fixture
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          rm -rf bootstrap kubernetes talos
+          cp ".github/template-tests/valid/$FIXTURE.toml" cluster.toml
+          touch kubeconfig
+
+      - name: Schema
+        run: taplo check --schema "file://$PWD/cluster.schema.json" ./cluster.toml
+
+      # check-layout, render, kubeconform and a topf render with a throwaway bundle.
+      - name: just configure
+        run: just configure
+
+      - name: oxfmt on the render
+        run: oxfmt --check ./bootstrap ./kubernetes ./talos
+
+  success:
+    if: ${{ !cancelled() }}
+    needs:
+      - tests
+      - fixtures
+      - render
+    name: Template - Success
+    runs-on: ubuntu-latest
+    steps:
+      - name: Any jobs failed?
+        if: ${{ contains(needs.*.result, 'failure') }}
+        run: exit 1
+
+      - name: All jobs passed or skipped?
+        if: ${{ !(contains(needs.*.result, 'failure')) }}
+        run: echo "All jobs passed or skipped" && echo "${{ toJSON(needs.*.result) }}"
