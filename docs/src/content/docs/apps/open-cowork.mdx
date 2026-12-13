@@ -7,20 +7,28 @@ sidebar:
 
 open-cowork is the org server for the OpenWork desktop app, the OpenCode CLI and the admin portal. It is deployed from the `[open_cowork]` section of the cluster config and `kubernetes/apps/open-cowork/`. This page covers the steps outside Git: the Pocket ID objects, the vault item, and the checks after the first rollout.
 
-## Status on 2026-12-12
+## Status on 2026-12-13
 
 | Step | State |
 | --- | --- |
 | Templates: section, database, routes, server, NetworkPolicies | Live since 2026-12-08 |
-| Image `ghcr.io/jrmatherly/open-cowork:0.3.1` | Pinned by digest, live since 2026-12-12 |
+| Image `ghcr.io/jrmatherly/open-cowork:0.5.0` | Pinned by digest, live since 2026-12-13 |
 | Pocket ID groups, client and `portal-bot` | Created; the API key expires 2027-12-08 |
 | Vault item `open-cowork` | Created, `secrets-check` clean |
 | First rollout and checks (2026-12-08) | Deployed and Ready in under a minute; backup, admin-path 404s, network fence, account rights, sign-in on both hosts (real client IP recorded) and the no-group refusal pass. Memory 54Mi after sign-in |
-| Later phases | MCP tools (P4) since 2026-12-09, per-member [workspaces](/apps/workspaces/) (P7) since 2026-12-12 |
+| Later phases | MCP tools (P4) since 2026-12-09, per-member [workspaces](/apps/workspaces/) (P7) since 2026-12-12, scheduled automations (P8) since 2026-12-12 |
 
 ## What it is
 
 The server runs in the `open-cowork` namespace under the `restricted` pod security level, with its own CloudNativePG database, `open-cowork-db`. The database has one instance at launch and is backed up daily at 06:45 UTC. Pocket ID is the only sign-in. The section needs `[pocket_id]` with `public = true`, because desktop and CLI sign-in come from the internet, and `[postgres.backup]`.
+
+## Upgrading the server
+
+A running workspace keeps the route and pod template it started with until it is suspended and resumed, so after a server upgrade that changes either, suspend and resume each running workspace from the admin portal. From 0.5.0 a workspace reads its keys from files under `/etc/opencode` instead of environment variables, so rolling the server back below 0.5.0 needs every workspace suspended and resumed again.
+
+## Automations
+
+Scheduled automations (P8) run OpenCode as CronJobs in the `automations` namespace. They are off until `automations = true` in `[open_cowork]`, which needs a node with `gvisor = true`. Every run's pod is refused unless it runs under gVisor, has no init containers and runs the pinned OpenCode image by digest. The namespace quota fits three runs at once.
 
 ## Hosts
 

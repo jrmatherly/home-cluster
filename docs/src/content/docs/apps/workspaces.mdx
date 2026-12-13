@@ -7,7 +7,7 @@ sidebar:
 
 Per-member browser workspaces from [Open CoWork](/apps/open-cowork/) (P7): an OpenWork server and OpenCode in a gVisor pod, one per member, at `ws-<slug>.${SECRET_DOMAIN}`. Deployed from `open_cowork.workspaces` and `workspace_node` in the cluster config, `kubernetes/apps/workspaces/`, `kubernetes/apps/agent-sandbox-system/` and open-cowork's env.
 
-## Status on 2026-12-12
+## Status on 2026-12-13
 
 | Step | State |
 | --- | --- |
@@ -15,10 +15,11 @@ Per-member browser workspaces from [Open CoWork](/apps/open-cowork/) (P7): an Op
 | Workspace disk on k8s-worker-3 | Live, volume `u-workspaces` ready |
 | Pocket ID client `open-cowork-ws` and `WS_OIDC_CLIENT_SECRET` | Done |
 | open-cowork env (`WORKSPACES_ENABLED` and the rest) and the disk alert | Pushed 2026-12-12 (P7 Task 4) |
-| Admission dry-runs (P7 Task 3 Step 8) and the smoke Sandboxes (Task 4 Step 5) | Not run |
-| Live verification (Task 11) | Not run |
+| Admission dry-runs and live checks (P7 Task 3 Step 8) | Passed 2026-12-12: suspend and resume, a claim that outlives its Sandbox, the 17 guard cases, storage and the fence |
+| Smoke Sandboxes (Task 4 Step 5) | Passed 2026-12-12: a busybox Sandbox matched all 13 fence and DNS checks, and the real image answered health 200 and read `/etc/opencode` under gVisor |
+| Live verification (Task 11) | Not run; partial coverage from the open-cowork 0.5.0 and workspace image 0.2.0 live checks on 2026-12-13 (Pocket ID sign-in, a chat reply on OpenCode v2, key files, the reaper, the routes guard) |
 
-The controller has run on the cluster since 07:12 UTC 12-12 (G7). Its first live Sandbox is the Task 4 Step 5 smoke.
+The controller has run on the cluster since 07:12 UTC 12-12 (G7). The first member workspace has run since 2026-12-13 02:31 UTC. The workspace image is `open-cowork-workspace` 0.2.0 (OpenCode v2) since 2026-12-13.
 
 ## What open-cowork owns
 
@@ -48,7 +49,9 @@ A workspace reaches models and tools only through the internal gateway's `worklo
 
 ## Config reaches a workspace at pod start
 
-A workspace reads its OpenCode config and tokens when its pod starts. An org-config publish or a model-list change reaches a running workspace at its next resume or its 60-hour cycle.
+A workspace reads its OpenCode config and tokens when its pod starts. An org-config publish or a model-list change reaches a running workspace at its next resume or its 60-hour cycle. From open-cowork 0.5.0 the tokens are files under `/etc/opencode`, not environment variables, and a server upgrade reaches a running workspace only after it is suspended and resumed.
+
+The first start on image 0.2.0 migrates a member's OpenCode history to v2, one way, after writing a backup of the v1 history on the member's own volume.
 
 ## What to tell members
 
@@ -58,6 +61,7 @@ A workspace reads its OpenCode config and tokens when its pod starts. An org-con
 - SSH git (port 22) is blocked; use HTTPS remotes.
 - The root filesystem is read-only, so installs go under `/data`. A repo's own `opencode.json` is ignored.
 - A workspace stops after 30 idle minutes and restarts at about 60 hours of uptime.
+- The first sign-in to your workspace asks once for consent, so the workspace can stay signed in.
 
 ## Workspace disk
 
