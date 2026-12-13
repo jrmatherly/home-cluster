@@ -17,6 +17,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 checks_file=$here/../references/auto-checks.yaml
 apps_file=$here/../references/apps.md
 timeout=20m
+settle_polls=20 # 15 s apart: five minutes for the other Flux objects to settle after a merge
 pr_fields=state,headRefOid,mergeCommit,statusCheckRollup,comments,author,isCrossRepository,headRefName
 
 # Boundary: the arguments, the verdicts file and the tools, before anything touches gh.
@@ -144,8 +145,15 @@ app_checks() {
         *) echo "unknown kind $kind in auto-checks.yaml" >&2; return 1 ;;
     esac || return 1
     for flux_kind in hr ks; do
-        unready "$flux_kind" >"$tmp/unready-$flux_kind-after" || return 1
-        new=$(comm -13 "$tmp/unready-$flux_kind-before" "$tmp/unready-$flux_kind-after")
+        # Every Kustomization reconciles the merge commit, and one waiting on a dependency reads
+        # not Ready meanwhile; one snapshot reverted a good merge on 2026-12-07. Fail only on what
+        # stays not Ready for the whole settle window.
+        for ((poll = 0; poll < settle_polls; poll++)); do
+            unready "$flux_kind" >"$tmp/unready-$flux_kind-after" || return 1
+            new=$(comm -13 "$tmp/unready-$flux_kind-before" "$tmp/unready-$flux_kind-after")
+            [[ -z "$new" || $poll -eq $((settle_polls - 1)) ]] && break
+            sleep 15
+        done
         if [[ -n "$new" ]]; then
             echo "  not Ready since the merge ($flux_kind): $new"
             return 1
