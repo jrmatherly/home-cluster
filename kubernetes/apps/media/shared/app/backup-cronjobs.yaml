@@ -1,0 +1,480 @@
+---
+# The claim is the only copy of seerr's settings and history, which were set up
+# in its UI. The tar holds credentials in clear (Plex token, provider keys).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: seerr-volume-backup
+spec:
+  schedule: "20 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            # Python for SQLite and tar, the same in every app. Read-write, because SQLite
+            # cannot open a WAL database read-only once its -shm file is gone; local-path
+            # keeps this pod on the app's node, so WAL locking holds.
+            - name: snapshot
+              image: docker.io/library/python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+              command: ["python3", "-c"]
+              args:
+                - |
+                  import os, sqlite3, tarfile
+                  db, keep = "db/db.sqlite3", ["settings.json"]
+                  # connect() would create a missing file on the volume.
+                  os.stat("/data/" + db)
+                  c = sqlite3.connect("/data/" + db, timeout=30)
+                  c.execute("VACUUM INTO ?", ("/work/db",))
+                  c.close()
+                  d = sqlite3.connect("/work/db")
+                  assert d.execute("pragma integrity_check").fetchone()[0] == "ok", db
+                  # An app that lost its volume starts as a fresh install, without this row.
+                  # Fail here, before the prune, so the good copies stay.
+                  assert d.execute("select count(*) from user").fetchone()[0] > 0, "fresh install: select count(*) from user"
+                  d.close()
+                  with tarfile.open("/work/out.tar.gz", "w:gz") as t:
+                      t.add("/work/db", db)
+                      # The first entry is required, the rest are kept when present.
+                      os.stat("/data/" + keep[0])
+                      for k in keep:
+                          if os.path.exists("/data/" + k):
+                              t.add("/data/" + k, k)
+                  os.remove("/work/db")
+                  with tarfile.open("/work/out.tar.gz") as t:
+                      print("\n".join(t.getnames()))
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                - name: work
+                  mountPath: /work
+          containers:
+            - name: upload
+              image: docker.io/rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
+              command: ["sh", "-eu", "-c"]
+              args:
+                - |
+                  # Built here so the keys are never on a command line or in the pod spec.
+                  export RC_HOST_s3="https://$ACCESS_KEY:$SECRET_KEY@$ENDPOINT_HOST"
+                  # A folder per app, so this prune never removes another app's tars.
+                  rc object copy /work/out.tar.gz "s3/$BUCKET/volumes/media/seerr/seerr-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+                  # Reached only after a good upload. Files, not pipes, so a failed step fails the run.
+                  rc object find "s3/$BUCKET/volumes/media/seerr/" --older 7d --json > /tmp/found
+                  jq -r --arg prefix "s3/$BUCKET/" '.matches[] | $prefix + .key' /tmp/found > /tmp/expired
+                  cat /tmp/expired
+                  xargs -r -n1 rc object remove --force < /tmp/expired
+              env:
+                - name: HOME
+                  value: /tmp
+              envFrom:
+                - secretRef:
+                    name: volume-backup
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: seerr
+            - name: work
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
+---
+# The claim is the only copy of tautulli's settings and history, which were set up
+# in its UI. The tar holds credentials in clear (Plex token, provider keys).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: tautulli-volume-backup
+spec:
+  schedule: "25 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            # Python for SQLite and tar, the same in every app. Read-write, because SQLite
+            # cannot open a WAL database read-only once its -shm file is gone; local-path
+            # keeps this pod on the app's node, so WAL locking holds.
+            - name: snapshot
+              image: docker.io/library/python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+              command: ["python3", "-c"]
+              args:
+                - |
+                  import os, sqlite3, tarfile
+                  db, keep = "tautulli.db", ["config.ini", "newsletters"]
+                  # connect() would create a missing file on the volume.
+                  os.stat("/data/" + db)
+                  c = sqlite3.connect("/data/" + db, timeout=30)
+                  c.execute("VACUUM INTO ?", ("/work/db",))
+                  c.close()
+                  d = sqlite3.connect("/work/db")
+                  assert d.execute("pragma integrity_check").fetchone()[0] == "ok", db
+                  # An app that lost its volume starts as a fresh install, without this row.
+                  # Fail here, before the prune, so the good copies stay.
+                  assert d.execute("select count(*) from library_sections").fetchone()[0] > 0, "fresh install: select count(*) from library_sections"
+                  d.close()
+                  with tarfile.open("/work/out.tar.gz", "w:gz") as t:
+                      t.add("/work/db", db)
+                      # The first entry is required, the rest are kept when present.
+                      os.stat("/data/" + keep[0])
+                      for k in keep:
+                          if os.path.exists("/data/" + k):
+                              t.add("/data/" + k, k)
+                  os.remove("/work/db")
+                  with tarfile.open("/work/out.tar.gz") as t:
+                      print("\n".join(t.getnames()))
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                - name: work
+                  mountPath: /work
+          containers:
+            - name: upload
+              image: docker.io/rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
+              command: ["sh", "-eu", "-c"]
+              args:
+                - |
+                  # Built here so the keys are never on a command line or in the pod spec.
+                  export RC_HOST_s3="https://$ACCESS_KEY:$SECRET_KEY@$ENDPOINT_HOST"
+                  # A folder per app, so this prune never removes another app's tars.
+                  rc object copy /work/out.tar.gz "s3/$BUCKET/volumes/media/tautulli/tautulli-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+                  # Reached only after a good upload. Files, not pipes, so a failed step fails the run.
+                  rc object find "s3/$BUCKET/volumes/media/tautulli/" --older 7d --json > /tmp/found
+                  jq -r --arg prefix "s3/$BUCKET/" '.matches[] | $prefix + .key' /tmp/found > /tmp/expired
+                  cat /tmp/expired
+                  xargs -r -n1 rc object remove --force < /tmp/expired
+              env:
+                - name: HOME
+                  value: /tmp
+              envFrom:
+                - secretRef:
+                    name: volume-backup
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: tautulli
+            - name: work
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
+---
+# The claim is the only copy of maintainerr's settings and history, which were set up
+# in its UI. The tar holds credentials in clear (Plex token, provider keys).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: maintainerr-volume-backup
+spec:
+  schedule: "30 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            # Python for SQLite and tar, the same in every app. Read-write, because SQLite
+            # cannot open a WAL database read-only once its -shm file is gone; local-path
+            # keeps this pod on the app's node, so WAL locking holds.
+            - name: snapshot
+              image: docker.io/library/python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+              command: ["python3", "-c"]
+              args:
+                - |
+                  import os, sqlite3, tarfile
+                  db, keep = "maintainerr.sqlite", ["overlays", "ui"]
+                  # connect() would create a missing file on the volume.
+                  os.stat("/data/" + db)
+                  c = sqlite3.connect("/data/" + db, timeout=30)
+                  c.execute("VACUUM INTO ?", ("/work/db",))
+                  c.close()
+                  d = sqlite3.connect("/work/db")
+                  assert d.execute("pragma integrity_check").fetchone()[0] == "ok", db
+                  # An app that lost its volume starts as a fresh install, without this row.
+                  # Fail here, before the prune, so the good copies stay.
+                  assert d.execute("select (select count(*) from radarr_settings) + (select count(*) from sonarr_settings)").fetchone()[0] > 0, "fresh install: select (select count(*) from radarr_settings) + (select count(*) from sonarr_settings)"
+                  d.close()
+                  with tarfile.open("/work/out.tar.gz", "w:gz") as t:
+                      t.add("/work/db", db)
+                      # The first entry is required, the rest are kept when present.
+                      os.stat("/data/" + keep[0])
+                      for k in keep:
+                          if os.path.exists("/data/" + k):
+                              t.add("/data/" + k, k)
+                  os.remove("/work/db")
+                  with tarfile.open("/work/out.tar.gz") as t:
+                      print("\n".join(t.getnames()))
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                - name: work
+                  mountPath: /work
+          containers:
+            - name: upload
+              image: docker.io/rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
+              command: ["sh", "-eu", "-c"]
+              args:
+                - |
+                  # Built here so the keys are never on a command line or in the pod spec.
+                  export RC_HOST_s3="https://$ACCESS_KEY:$SECRET_KEY@$ENDPOINT_HOST"
+                  # A folder per app, so this prune never removes another app's tars.
+                  rc object copy /work/out.tar.gz "s3/$BUCKET/volumes/media/maintainerr/maintainerr-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+                  # Reached only after a good upload. Files, not pipes, so a failed step fails the run.
+                  rc object find "s3/$BUCKET/volumes/media/maintainerr/" --older 7d --json > /tmp/found
+                  jq -r --arg prefix "s3/$BUCKET/" '.matches[] | $prefix + .key' /tmp/found > /tmp/expired
+                  cat /tmp/expired
+                  xargs -r -n1 rc object remove --force < /tmp/expired
+              env:
+                - name: HOME
+                  value: /tmp
+              envFrom:
+                - secretRef:
+                    name: volume-backup
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: maintainerr
+            - name: work
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
+---
+# The claim is the only copy of bazarr's settings and history, which were set up
+# in its UI. The tar holds credentials in clear (Plex token, provider keys).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: bazarr-volume-backup
+spec:
+  schedule: "35 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            # Python for SQLite and tar, the same in every app. Read-write, because SQLite
+            # cannot open a WAL database read-only once its -shm file is gone; local-path
+            # keeps this pod on the app's node, so WAL locking holds.
+            - name: snapshot
+              image: docker.io/library/python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+              command: ["python3", "-c"]
+              args:
+                - |
+                  import os, sqlite3, tarfile
+                  db, keep = "db/bazarr.db", ["config/config.yaml"]
+                  # connect() would create a missing file on the volume.
+                  os.stat("/data/" + db)
+                  c = sqlite3.connect("/data/" + db, timeout=30)
+                  c.execute("VACUUM INTO ?", ("/work/db",))
+                  c.close()
+                  d = sqlite3.connect("/work/db")
+                  assert d.execute("pragma integrity_check").fetchone()[0] == "ok", db
+                  # An app that lost its volume starts as a fresh install, without this row.
+                  # Fail here, before the prune, so the good copies stay.
+                  assert d.execute("select count(*) from table_languages_profiles").fetchone()[0] > 0, "fresh install: select count(*) from table_languages_profiles"
+                  d.close()
+                  with tarfile.open("/work/out.tar.gz", "w:gz") as t:
+                      t.add("/work/db", db)
+                      # The first entry is required, the rest are kept when present.
+                      os.stat("/data/" + keep[0])
+                      for k in keep:
+                          if os.path.exists("/data/" + k):
+                              t.add("/data/" + k, k)
+                  os.remove("/work/db")
+                  with tarfile.open("/work/out.tar.gz") as t:
+                      print("\n".join(t.getnames()))
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                - name: work
+                  mountPath: /work
+          containers:
+            - name: upload
+              image: docker.io/rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
+              command: ["sh", "-eu", "-c"]
+              args:
+                - |
+                  # Built here so the keys are never on a command line or in the pod spec.
+                  export RC_HOST_s3="https://$ACCESS_KEY:$SECRET_KEY@$ENDPOINT_HOST"
+                  # A folder per app, so this prune never removes another app's tars.
+                  rc object copy /work/out.tar.gz "s3/$BUCKET/volumes/media/bazarr/bazarr-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+                  # Reached only after a good upload. Files, not pipes, so a failed step fails the run.
+                  rc object find "s3/$BUCKET/volumes/media/bazarr/" --older 7d --json > /tmp/found
+                  jq -r --arg prefix "s3/$BUCKET/" '.matches[] | $prefix + .key' /tmp/found > /tmp/expired
+                  cat /tmp/expired
+                  xargs -r -n1 rc object remove --force < /tmp/expired
+              env:
+                - name: HOME
+                  value: /tmp
+              envFrom:
+                - secretRef:
+                    name: volume-backup
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: bazarr
+            - name: work
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
