@@ -41,7 +41,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/open-cowork
-              tag: 0.5.0@sha256:a6e61f6b3af768c0f3af01f367236d5343b12bc13a1995f4008892c0b8fbcc0f
+              tag: 0.5.2@sha256:32787ee57554a83f753f68d6d1541be99c481842e7978d64edc603b0a34a9341
             # No NODE_OPTIONS: the image's CMD passes --max-old-space-size=192,
             # which beats it, so changing the heap cap needs an image change.
             env:
@@ -89,7 +89,7 @@ spec:
               # validation fails and the pod never starts.
               WORKSPACES_ENABLED: "true"
               WORKSPACE_NAMESPACE: workspaces
-              WORKSPACE_IMAGE: ghcr.io/jrmatherly/open-cowork-workspace:0.2.0@sha256:8bc577095aeac0ac33c5dc1c02cac15a271c5eba55cb6b7fca6dfde8ded9c014
+              WORKSPACE_IMAGE: ghcr.io/jrmatherly/open-cowork-workspace:0.3.0@sha256:363cf646b0fd92a411510105667c4cc5ed44dafee637e32d1a5077dead220c0b
               WORKSPACE_OIDC_CLIENT_ID: "#{ open_cowork.workspaces_oidc_client_id }#"
               WORKSPACE_IDLE_MINUTES: "30"
               WORKSPACE_MAX_RUNNING: "3"
