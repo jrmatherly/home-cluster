@@ -40,7 +40,7 @@ def listed(kustomization: Path) -> list[str]:
     for line in kustomization.read_text().splitlines():
         if re.match(r"^[A-Za-z]", line):
             in_list = line in ("resources:", "components:")
-        elif in_list and (m := re.match(r"^\s*- (\S+)$", line)):
+        elif in_list and (m := re.match(r"^\s*- (\S+)(?:\s+#.*)?$", line)):
             entries.append(m.group(1))
     return entries
 
@@ -92,4 +92,11 @@ def test_namespace_sets_pod_security(namespace: Path):
 
 def test_exceptions_are_still_needed():
     for app in ROUTE_WITHOUT_POLICY:
+        assert (APPS / app / "app/httproute.yaml.j2").is_file(), app
         assert not (APPS / app / "app/networkpolicy.yaml.j2").is_file(), app
+
+
+def test_listed_reads_entries_with_comments(tmp_path: Path):
+    kustomization = tmp_path / "kustomization.yaml.j2"
+    kustomization.write_text("resources:\n  - ./a.yaml # why\n  - ./b.yaml\nlabels: []\n")
+    assert listed(kustomization) == ["./a.yaml", "./b.yaml"]

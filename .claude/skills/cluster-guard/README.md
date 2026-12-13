@@ -27,11 +27,12 @@ A Claude Code hooks module for this repo. It refuses five things before the tool
   `kubectl cnpg promote`).
 - **1Password reads.** `op read`, `op inject`, `op run`, `op item get` and `op document get` are refused
   at any hour.
-- **Secret data reads.** `kubectl get` on a Secret with any `-o` output except `name`, `get --raw` on a
-  `/secrets` path, `edit` or `view-secret` on a Secret, `exec ... -- env`, `printenv`, `/proc/*/environ`
-  or `/var/run/secrets`, `cp` from `/var/run/secrets`, `helm get values|manifest|all|hooks` and
-  `flux debug --show-values` (`printsSecretData`). `kubectl get secrets`, `describe secret` and `--raw`
-  API proxy reads pass.
+- **Secret data reads.** Any `kubectl` verb on a Secret with an `-o` or `--template` output except
+  `name`, `get --raw` on a `/secrets` path, `edit`, `view-secret` or `view_secret` on a Secret,
+  `exec ... -- env`, `printenv`, `/proc/*/environ` or `/run/secrets` (also inside `sh -c '...'`), `cp`
+  from `/run/secrets`, `helm get values|manifest|all|hooks` (flags before the subcommand too),
+  `helm status -o json|yaml` and `flux debug --show-values|--show-vars` (`printsSecretData`).
+  `kubectl get secrets`, `describe secret`, `helm status` and `--raw` API proxy reads pass.
 
 ## Checks
 

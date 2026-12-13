@@ -433,51 +433,57 @@ function printsOpSecret(ws: Word[]): boolean {
 // kubectl, helm and flux reads that print a Secret's data. Names (-o name), describe (sizes only)
 // and --raw paths without /secrets, such as the Prometheus proxy, pass.
 const SECRET_RESOURCE = /^(?:[\w.-]+,)*secrets?(?:\.[\w.]+)?(?:\/|,|$)/i;
-const KUBECTL_VERBS = new Set(["get", "edit", "exec", "cp", "view-secret"]);
+const SECRET_MOUNT = /\/(?:var\/)?run\/secrets/;
+// The -o/--output and --template values in t; a template prints whatever it names.
+const outputs = (t: string[]) =>
+  t.flatMap((w, i) =>
+    w === "-o" || w === "--output" || w === "--template"
+      ? [t[i + 1] ?? ""]
+      : /^--(?:output|template)=/.test(w)
+        ? [w.replace(/^--\w+=/, "")]
+        : /^-o./.test(w)
+          ? [w.slice(2).replace(/^=/, "")]
+          : [],
+  );
+// Words are not tied to a verb, so a flag value that looks like one (`-n exec`) cannot hide a read.
 function printsSecretData(ws: Word[]): boolean {
   const { base, args } = command(ws);
   const t = args.map((w) => w.text);
   if (base === "helm") {
-    const i = t.indexOf("get");
-    return i >= 0 && ["values", "manifest", "all", "hooks"].includes(t[i + 1] ?? "");
+    const get = t.indexOf("get");
+    if (get >= 0) {
+      let i = get + 1;
+      for (; t[i]?.startsWith("-"); i++) {
+        if (/^(?:-n|--namespace|--kube-context|--revision)$/.test(t[i])) i++;
+      }
+      if (["values", "manifest", "all", "hooks"].includes(t[i] ?? "")) return true;
+    }
+    return t.includes("status") && outputs(t).some((o) => /^(?:json|yaml)$/.test(o));
   }
-  if (base === "flux") return t.includes("debug") && t.includes("--show-values");
+  if (base === "flux")
+    return t.includes("debug") && t.some((w) => /^--show-(?:values|vars)(?:=|$)/.test(w));
   if (base === "kubectl-view_secret" || base === "kubectl-view-secret") return true;
   if (base !== "kubectl" && base !== "k") return false;
-  const v = t.findIndex((w) => KUBECTL_VERBS.has(w));
-  if (v < 0) return false;
-  const rest = t.slice(v + 1);
-  const secretWord = rest.some((w) => SECRET_RESOURCE.test(w));
-  switch (t[v]) {
-    case "view-secret":
+  const secretWord = t.some((w) => SECRET_RESOURCE.test(w));
+  if (t.includes("view-secret") || t.includes("view_secret")) return true;
+  if (t.includes("edit") && secretWord) return true;
+  if (t.includes("exec")) {
+    const run = t.slice(t.indexOf("--") + 1).flatMap((w) => w.split(/[\s|;&()`]+/));
+    if (
+      run.some(
+        (w) =>
+          /^(?:env|printenv)$/.test(basename(w)) ||
+          SECRET_MOUNT.test(w) ||
+          /\/proc\/[^/\s]+\/environ\b/.test(w),
+      )
+    )
       return true;
-    case "edit":
-      return secretWord;
-    case "exec": {
-      const run = rest.slice(rest.indexOf("--") + 1);
-      return run.some(
-        (w) => /^(?:env|printenv)$/.test(basename(w)) || /\/var\/run\/secrets|environ/.test(w),
-      );
-    }
-    case "cp":
-      return rest.some((w) => w.includes("/var/run/secrets"));
-    default: {
-      const raw = rest.findIndex((w) => w === "--raw" || w.startsWith("--raw="));
-      if (raw >= 0)
-        return /\/secrets\b/.test(rest[raw] === "--raw" ? (rest[raw + 1] ?? "") : rest[raw]);
-      if (!secretWord) return false;
-      const outputs = rest.flatMap((w, i) =>
-        w === "-o" || w === "--output"
-          ? [rest[i + 1] ?? ""]
-          : w.startsWith("--output=")
-            ? [w.slice(9)]
-            : /^-o./.test(w)
-              ? [w.slice(2).replace(/^=/, "")]
-              : [],
-      );
-      return outputs.some((o) => o !== "name");
-    }
   }
+  if (t.includes("cp") && t.some((w) => SECRET_MOUNT.test(w))) return true;
+  const raw = t.findIndex((w) => w === "--raw" || w.startsWith("--raw="));
+  if (raw >= 0)
+    return /\/secrets(?:\/|\?|$)/.test(t[raw] === "--raw" ? (t[raw + 1] ?? "") : t[raw]);
+  return secretWord && outputs(t).some((o) => o !== "name");
 }
 
 export const register: Register = (on) => {

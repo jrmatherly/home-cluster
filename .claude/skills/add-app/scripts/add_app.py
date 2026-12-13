@@ -15,7 +15,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError
 
 ROOT = Path(__file__).resolve().parents[4]
 APPS = Path("template/config/kubernetes/apps")
@@ -23,7 +23,19 @@ APP_TEMPLATE_URL = "oci://ghcr.io/bjw-s-labs/helm/app-template"
 # The stub's port, until the owner sets the app's real one.
 PORT = 8080
 
-Label = Annotated[str, Field(pattern=r"^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$")]
+
+def not_yaml_scalar(value: str) -> str:
+    # The templates write the name unquoted, where YAML would read these as a bool, null or number.
+    if re.fullmatch(r"true|false|yes|no|y|n|on|off|null|~|[0-9]+|0x[0-9a-f]+|0o[0-7]+", value):
+        raise ValueError(f"{value!r} reads as a YAML bool, null or number")
+    return value
+
+
+Label = Annotated[
+    str,
+    Field(pattern=r"^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"),
+    AfterValidator(not_yaml_scalar),
+]
 
 
 class AppSpec(BaseModel):
@@ -31,7 +43,8 @@ class AppSpec(BaseModel):
 
     namespace: Label
     name: Label
-    chart: str = Field(pattern=r"^(app-template|oci:[^\s:]+:[^\s:]+)$")
+    # The OCI form is oci:<ref>:<tag> with no `//`; the script adds oci:// itself.
+    chart: str = Field(pattern=r"^(app-template|oci:[^\s:/][^\s:]*:[^\s:]+)$")
     gate: str | None = None
     secret: Label | None = None
     route: Literal["internal", "external"] | None = None
@@ -327,8 +340,26 @@ def changes(spec: AppSpec, root: Path) -> tuple[dict[Path, str], dict[Path, str]
     return create, edit
 
 
-def hand_steps(spec: AppSpec) -> list[str]:
-    section = spec.gate.removesuffix("_enabled") if spec.gate else spec.name.replace("-", "_")
+def section_step(spec: AppSpec, root: Path) -> str:
+    schema = (
+        "cluster.toml section, in four places (.claude/rules/validator.md): the validate.py model and "
+        "computed field, the cluster.sample.toml block, cluster.schema.json via `just template schema`, "
+        "and fixtures."
+    )
+    if not spec.gate:
+        return "No gate, so no section is needed unless the app needs config. If it does: " + schema
+    section = spec.gate.removesuffix("_enabled")
+    sample = tomllib.loads((root / "cluster.sample.toml").read_text())
+    if isinstance(sample.get(section), dict):
+        return f"{schema} Then the owner runs `just template scaffold {section}`."
+    return (
+        f"{schema} Then the owner runs `just template scaffold <section>`: {spec.gate} is not "
+        "`<section>_enabled` for a top-level section of cluster.sample.toml, so the section name "
+        "is the owner's."
+    )
+
+
+def hand_steps(spec: AppSpec, root: Path) -> list[str]:
     stubs = "helmrelease.yaml.j2"
     if spec.route:
         stubs += ", httproute.yaml.j2 and networkpolicy.yaml.j2"
@@ -337,11 +368,7 @@ def hand_steps(spec: AppSpec) -> list[str]:
             f"Fill the REPLACE-ME image and the stub port {PORT} in {stubs}; "
             "add probes and resources as the existing apps do."
         ),
-        (
-            "cluster.toml section, in four places (.claude/rules/validator.md): the validate.py model and "
-            "computed field, the cluster.sample.toml block, cluster.schema.json via `just template schema`, "
-            f"and fixtures. Then the owner runs `just template scaffold {section}`."
-        ),
+        section_step(spec, root),
         (
             "Fixtures: .github/template-tests/valid/public.toml takes every gated branch; one invalid "
             "fixture per cross-field check, with its `# expect:` line."
@@ -404,7 +431,7 @@ def main(argv: list[str]) -> int:
             (ROOT / path).parent.mkdir(parents=True, exist_ok=True)
             (ROOT / path).write_text(text)
     print("\nHand steps (not done by this script):")
-    for i, step in enumerate(hand_steps(spec), 1):
+    for i, step in enumerate(hand_steps(spec, ROOT), 1):
         print(f"{i}. {step}")
     return 0
 

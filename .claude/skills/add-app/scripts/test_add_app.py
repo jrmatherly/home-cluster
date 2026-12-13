@@ -14,6 +14,7 @@ COPIED = [
     f"{APPS}/kener",
     f"{APPS}/media/kustomization.yaml.j2",
     "template/scripts/validate.py",
+    "cluster.sample.toml",
 ]
 
 
@@ -96,7 +97,7 @@ def test_existing_app_refused(repo: Path):
     assert snapshot(repo) == before
 
 
-@pytest.mark.parametrize("name", ["Bad", "bad_name", "a" * 64])
+@pytest.mark.parametrize("name", ["Bad", "bad_name", "a" * 64, "true", "no", "on", "null", "123"])
 def test_bad_name_refused(repo: Path, name: str):
     before = snapshot(repo)
     r = run(repo, "apply", f'namespace = "default"\nname = "{name}"\nchart = "app-template"\n')
@@ -125,7 +126,6 @@ def test_apply_leaves_cluster_toml_unchanged(repo: Path):
     r = run(repo, "apply", MINIMAL + 'route = "internal"\nsecret = "probe"\n')
     assert r.returncode == 0, r.stderr
     assert (repo / "cluster.toml").read_bytes() == before
-    assert "just template scaffold" in r.stdout
 
 
 def test_new_namespace_adds_namespace_and_kustomization(repo: Path):
@@ -184,3 +184,37 @@ def test_plan_prints_hand_steps(repo: Path):
     assert ".github/template-tests/valid/public.toml" in out
     assert "volume-backup.md" in out
     assert "private/probe-setup.md" in out
+
+
+@pytest.mark.parametrize("namespace", ["yes", "off", "42"])
+def test_yaml_scalar_namespace_refused(repo: Path, namespace: str):
+    r = run(repo, "plan", f'namespace = "{namespace}"\nname = "probe"\nchart = "app-template"\n')
+    assert r.returncode == 2
+    assert "namespace" in r.stderr
+
+
+def test_oci_chart_with_slashes_refused(repo: Path):
+    spec = 'namespace = "default"\nname = "probe"\nchart = "oci://ghcr.io/x/probe:1"\n'
+    r = run(repo, "plan", spec)
+    assert r.returncode == 2
+    assert "chart" in r.stderr
+
+
+def test_scaffold_names_a_real_section(repo: Path):
+    r = run(repo, "plan", MINIMAL + 'gate = "kener_enabled"\n')
+    assert r.returncode == 0, r.stderr
+    assert "`just template scaffold kener`" in r.stdout
+
+
+def test_scaffold_placeholder_when_gate_is_no_section(repo: Path):
+    r = run(repo, "plan", MINIMAL + 'gate = "media_plex_enabled"\n')
+    assert r.returncode == 0, r.stderr
+    assert "`just template scaffold <section>`" in r.stdout
+    assert "scaffold media_plex" not in r.stdout
+
+
+def test_no_gate_needs_no_section(repo: Path):
+    r = run(repo, "plan", MINIMAL)
+    assert r.returncode == 0, r.stderr
+    assert "no section is needed" in r.stdout
+    assert "scaffold probe" not in r.stdout

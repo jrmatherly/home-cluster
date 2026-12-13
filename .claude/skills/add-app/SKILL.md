@@ -2,7 +2,6 @@
 name: add-app
 description: Use when adding a new app to this cluster, in a new or an existing namespace. It drafts the Flux skeleton under template/config/kubernetes/apps (ks.yaml, the app kustomization, HelmRelease, OCIRepository, and optional ExternalSecret, HTTPRoute and NetworkPolicy stubs), adds the app to its namespace kustomization without moving a gate, and prints the hand steps that remain (cluster.toml section, fixtures, secret map, rule file, backup, docs). Not for version bumps of an existing app (that is update-apps).
 argument-hint: "<namespace>/<app>"
-paths: ["template/config/kubernetes/apps/**"]
 ---
 
 # Add an app
@@ -30,6 +29,6 @@ A `gate` must already be a computed field, so a gated app's schema change comes 
 
 1. Run `uv run --locked .claude/skills/add-app/scripts/add_app.py plan <spec.toml>` and show the owner the files and hand steps it prints. `plan` writes nothing.
 2. After the owner's yes, run the same command with `apply`. It writes the `.j2` files and the namespace kustomization edit only, and never opens `cluster.toml`.
-3. Hand the owner the printed `just template scaffold <section>` command. The owner runs it; `cluster.toml` is theirs.
+3. Hand the owner the printed `just template scaffold <section>` command. It names the section only when the gate is `<section>_enabled` for a top-level section of `cluster.sample.toml`; otherwise the section name is the owner's. The owner runs it; `cluster.toml` is theirs.
 4. Fill the stub values the checklist names (the `REPLACE-ME` image, the port), then run `just configure` bare, with no pipe, and `uv run --locked pytest template/scripts -q`. `test_app_conventions.py` checks the new app's layout.
 5. Write `.claude/rules/apps/<app>.md` with `paths:` frontmatter on the app's namespace, shaped like the existing rule files, and work through the rest of the printed checklist.

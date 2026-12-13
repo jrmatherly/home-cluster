@@ -31,6 +31,7 @@ WATCHED = [
     ".github/template-tests",
     ".oxfmtrc.json",
     ".mise",
+    ".claude/skills",
 ]
 FIXTURES = ROOT / ".github/template-tests/valid"
 # Full validation on the fixture that enables the most features; the rest only
@@ -130,7 +131,7 @@ def check(scratch: Path, env: dict[str, str]) -> tuple[list[str], bool]:
     if r.returncode and NETWORK_ERROR.search(r.stdout + r.stderr) and " passed" not in r.stdout:
         complete = False
     elif r.returncode:
-        failures[("pytest template/scripts", tail(r))] = []
+        failures[("pytest template/scripts .claude/skills/*/scripts", tail(r))] = []
     # The whole repo, not only the rendered trees: TOML fixtures and other tracked
     # files drifted for months while only rendered output was checked.
     r = run(["oxfmt", "--check", "."], ROOT, env)
