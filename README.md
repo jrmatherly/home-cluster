@@ -61,8 +61,8 @@ primaries and switches one over before a node is drained.
   pins the documentation image to its digest after every build.
 - GitHub Actions build the documentation image and the model images for LocalAI, run Flate on
   pull requests that touch `kubernetes/`, and research the open Renovate PRs every Monday, with
-  merges behind a repository switch. The template's fixture tests run locally through a Stop
-  hook; the upstream CI jobs skip on this fork.
+  merges behind a repository switch. The template's fixture tests run in the Template workflow
+  on every pull request and push to `main`, and locally through a Stop hook.
 
 ## Layout
 
