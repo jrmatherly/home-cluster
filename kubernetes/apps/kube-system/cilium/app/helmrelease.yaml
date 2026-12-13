@@ -46,6 +46,81 @@ spec:
       ui:
         enabled: true
         rollOutPods: true
+      # A metric's contextOptions edit is rejected until the agents restart; filters reload live.
+      metrics:
+        enabled: []
+        serviceMonitor:
+          enabled: true
+          interval: 30s
+          trustCRDsExist: true
+        dynamic:
+          enabled: true
+          config:
+            content:
+              - name: flows-to-world
+                contextOptions:
+                  - { name: port, values: [] }
+                  - { name: any-drop, values: [] }
+                  - { name: labelsContext, values: [source_namespace, source_workload] }
+              - name: drop
+                contextOptions:
+                  - name: labelsContext
+                    values:
+                      - source_namespace
+                      - source_workload
+                      - destination_namespace
+                      - destination_workload
+              - name: policy
+                contextOptions:
+                  - name: labelsContext
+                    values:
+                      - source_namespace
+                      - source_workload
+                      - destination_namespace
+                      - destination_workload
+      # One entry only: the agent rejects the whole config when two entries share a
+      # filePath, and a stdout line carries no entry name. stdout because the log
+      # collector already ships the agent's output to VictoriaLogs.
+      export:
+        dynamic:
+          enabled: true
+          config:
+            content:
+              - name: flow-record
+                filePath: stdout
+                aggregationInterval: 60s
+                fieldAggregate:
+                  - source.namespace
+                  - source.workloads
+                  - destination.namespace
+                  - destination.workloads
+                  - destination.identity
+                  - IP.destination
+                  - l4.TCP.destination_port
+                  - l4.UDP.destination_port
+                  - verdict
+                  - drop_reason_desc
+                  - traffic_direction
+                  - egress_allowed_by
+                  - egress_denied_by
+                  - ingress_denied_by
+                excludeFilters:
+                  - { reply: [true] }
+                includeFilters:
+                  - { traffic_direction: [EGRESS], destination_label: ["reserved:world"] }
+                  - { verdict: [DROPPED, AUDIT] }
+                  # Tier 2 Task 5 egress inventory; remove when the last fence lands.
+                  - traffic_direction: [EGRESS]
+                    source_pod:
+                      - actual-budget/
+                      - reactive-resume/
+                      - matherlynet/
+                      - career-ops/
+                      - security/pocket-id
+                      - itsaplan/
+                      - assay/
+                      - kener/
+                      - media/
     ipam:
       mode: kubernetes
     ipv4NativeRoutingCIDR: "10.42.0.0/16"

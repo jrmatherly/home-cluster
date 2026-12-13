@@ -9,4 +9,7 @@ resources:
   - ./hubble-externalsecret.yaml
   - ./hubble-httproute.yaml
   - ./hubble-securitypolicy.yaml
+  #% if observability_enabled %#
+  - ./prometheusrule.yaml
+  #% endif %#
   #% endif %#

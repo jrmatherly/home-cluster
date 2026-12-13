@@ -1,0 +1,23 @@
+#% if observability_enabled %#
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: victoria-logs
+spec:
+  groups:
+    - name: victoria-logs
+      rules:
+        # The 15 GiB cap evicts the oldest logs of every app, so fast growth costs everyone history.
+        - alert: VictoriaLogsFastGrowth
+          expr: delta(vl_data_size_bytes{type="storage"}[24h]) > 250 * 1024 * 1024
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: VictoriaLogs grew more than 250 MiB in a day
+            description: >-
+              Stored logs grew by {{ $value | humanize1024 }}B over 24 hours. Find the source with
+              stats by (kubernetes.namespace_name) count(); for Hubble flow lines, narrow the
+              inventory filter or raise aggregationInterval in the Cilium values.
+#% endif %#

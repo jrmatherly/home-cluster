@@ -1,0 +1,67 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: hubble
+spec:
+  groups:
+    - name: hubble
+      rules:
+        # A fence's first drop to a new destination starts a new series, which increase() cannot
+        # see, so the second half fires on any fenced series that did not exist 15 minutes ago.
+        # last_over_time keeps a scrape gap 15 minutes back from making old series look new.
+        - alert: HubblePolicyDrops
+          expr: >-
+            sum by (source_namespace, source_workload) (
+              increase(hubble_drop_total{reason="POLICY_DENIED", source_namespace=~"_none_"}[15m])
+            ) > 0
+            or
+            sum by (source_namespace, source_workload) (
+              hubble_drop_total{reason="POLICY_DENIED", source_namespace=~"_none_"}
+              unless
+              last_over_time(
+                hubble_drop_total{reason="POLICY_DENIED", source_namespace=~"_none_"}[1h] offset 15m
+              )
+            ) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Policy drops from {{ $labels.source_namespace }}/{{ $labels.source_workload }}
+            description: >-
+              A fenced workload had traffic denied by a network policy in the last 15 minutes.
+              Read the destination in VictoriaLogs: kubernetes.container_name:cilium-agent
+              flow.verdict:DROPPED flow.source.namespace:{{ $labels.source_namespace }}.
+        # A rejected flow-log config creates no exporter, so there is no 0 to alert on: compare
+        # active exporters with the agents Prometheus can scrape.
+        - alert: HubbleExporterDown
+          expr: >-
+            count(up{job="hubble-metrics"} == 1)
+            > (count(hubble_dynamic_exporter_up{name="flow-record"} == 1) or vector(0))
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: A Cilium agent is not writing the Hubble flow log
+            description: >-
+              Fewer agents run the flow-record exporter than Prometheus scrapes, so the flow
+              record has a gap. An agent rejected cilium-flowlog-config; grep its log for
+              "dynamic exporter config" and "Failed to create exporter".
+        - alert: HubbleLostEvents
+          expr: sum(rate(hubble_lost_events_total[10m])) > 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Hubble is losing flow events
+            description: >-
+              Hubble has dropped events for 30 minutes, so flow metrics and the flow log undercount.
+        - alert: HubbleMetricsAbsent
+          expr: absent(hubble_flows_to_world_total)
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Hubble flow metrics are missing
+            description: >-
+              No hubble_flows_to_world_total series for 30 minutes: the metrics server, its
+              ServiceMonitor or the dynamic metrics config is broken.
