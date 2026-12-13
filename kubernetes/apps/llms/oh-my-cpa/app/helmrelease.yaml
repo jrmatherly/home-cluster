@@ -19,7 +19,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jrmatherly/oh-my-cpa
-              tag: v1.5.0@sha256:2d4cc575a1bb25871255b256c9dc4b651b2da3303b8ac653918ce3cd1342e176
+              tag: 1.6.0@sha256:60adeee8b164b4151c9e633236a8ee351261ffe58b2fd8bb6aef80a13a70b1ca
             env:
               OMCPA_CPA_BASE_URL: http://cliproxyapi.llms.svc.cluster.local:8317
               OMCPA_PUBLIC_URL: https://llms-mgmt.${SECRET_DOMAIN}
