@@ -85,7 +85,7 @@ spec:
               # validation fails and the pod never starts.
               WORKSPACES_ENABLED: "true"
               WORKSPACE_NAMESPACE: workspaces
-              WORKSPACE_IMAGE: ghcr.io/jrmatherly/open-cowork-workspace:0.1.0@sha256:9f7ef415bdc4cb1efaaad854da0d4d87d395a08b96d73e0dea5da110c42f9762
+              WORKSPACE_IMAGE: ghcr.io/jrmatherly/open-cowork-workspace:0.2.0@sha256:8bc577095aeac0ac33c5dc1c02cac15a271c5eba55cb6b7fca6dfde8ded9c014
               WORKSPACE_OIDC_CLIENT_ID: "c683f384-558b-47eb-add3-f1d1347cad83"
               WORKSPACE_IDLE_MINUTES: "30"
               WORKSPACE_MAX_RUNNING: "3"
