@@ -68,7 +68,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: clickhouse
-          image: docker.io/clickhouse/clickhouse-server:26.10.28.11@sha256:630b7ce47453929277716cf8d95762575bb9522ffd15e765ed4a250621a8f075
+          image: docker.io/clickhouse/clickhouse-server:26.10.30.10@sha256:0423b6d76626fe2868e8bfbeda848131464d65507978264fbed2bebca3649005
           env:
             - name: CLICKHOUSE_USER
               value: langfuse
