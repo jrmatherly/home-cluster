@@ -17,7 +17,7 @@ A home Kubernetes cluster on Talos Linux, managed with Flux. The repo is a fork 
 
 ## Build & Development Commands
 
-`mise install` installs every pinned tool (`.mise/config.toml`, `.mise/conf.d/template.toml`). mise also sets `KUBECONFIG` and `TALOSCONFIG` to paths inside the repo. Run commands from the repo root.
+`mise install` installs every pinned tool (`.mise/config.toml`, `.mise/conf.d/template.toml`). mise also sets `KUBECONFIG` and `TALOSCONFIG` to paths inside the repo. Run commands from the repo root: after a `cd` elsewhere (`$TMPDIR` included) kubectl dials `localhost:8080`, so write scratch files to `"$TMPDIR/<file>"` paths instead.
 
 - `just --list --list-submodules` shows every recipe with its doc line: `just template ...` from `template/mod.just`, and `just bootstrap|talos|kube ...` from the rendered `mod.just` files (plain `just --list` shows only the module names).
 - `just configure` needs neither 1Password nor the real Talos bundle. `just template secrets-check` calls `op`, so the owner runs it.
