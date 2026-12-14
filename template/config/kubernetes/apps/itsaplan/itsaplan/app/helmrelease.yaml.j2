@@ -23,6 +23,15 @@ spec:
     - kind: Secret
       name: itsaplan-secret
       valuesKey: values.yaml
+  # None of the three apps calls the Kubernetes API, and the chart has no key for this.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target: { kind: Deployment }
+            patch: |
+              - op: add
+                path: /spec/template/spec/automountServiceAccountToken
+                value: false
   values:
     # The images set no USER; measured as 1001 on a read-only root in Docker.
     podSecurityContext:

@@ -9,6 +9,16 @@ spec:
     kind: OCIRepository
     name: toolhive-registry
   interval: 1h
+  # The chart's RBAC goes unused (no Kubernetes source) and the NetworkPolicy has no
+  # API-server egress, so the token only widens what a compromised pod holds.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target: { kind: Deployment, name: toolhive-registry }
+            patch: |
+              - op: add
+                path: /spec/template/spec/automountServiceAccountToken
+                value: false
   values:
     # Without it every name is toolhive-registry-toolhive-registry-server.
     fullnameOverride: toolhive-registry
