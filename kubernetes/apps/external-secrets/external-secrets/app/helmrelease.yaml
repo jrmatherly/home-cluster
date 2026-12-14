@@ -16,7 +16,18 @@ spec:
       annotations:
         helm.sh/resource-policy: keep
     leaderElect: true
+    # Requests at the 7-day peak and memory limits at three times it, read 2026-12-14.
+    resources:
+      requests: { cpu: 10m, memory: 192Mi }
+      limits: { memory: 576Mi }
+    certController:
+      resources:
+        requests: { cpu: 10m, memory: 128Mi }
+        limits: { memory: 384Mi }
     webhook:
       replicaCount: 2
+      resources:
+        requests: { cpu: 10m, memory: 160Mi }
+        limits: { memory: 480Mi }
     serviceMonitor:
       enabled: true

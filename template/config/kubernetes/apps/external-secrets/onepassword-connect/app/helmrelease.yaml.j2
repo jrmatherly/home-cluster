@@ -13,3 +13,13 @@ spec:
       # The bootstrap recipe creates this Secret. The chart creates none.
       credentialsName: onepassword-connect-credentials
       credentialsKey: 1password-credentials.json
+      # Measured 7-day peaks, read 2026-12-14. The chart's api default asks 200m CPU for a 2.5m p95;
+      # api keeps the chart's 128Mi limit, about three times its 39Mi peak.
+      api:
+        resources:
+          requests: { cpu: 10m, memory: 48Mi }
+          limits: { memory: 128Mi }
+      sync:
+        resources:
+          requests: { cpu: 10m, memory: 32Mi }
+          limits: { memory: 96Mi }
