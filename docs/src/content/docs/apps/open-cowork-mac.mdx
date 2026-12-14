@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/jrmatherly/open-cowork/v0.5.3/scrip
 3. Answer whether you also want the OpenCode command-line tool.
 4. When OpenWork opens, click **Sign in** and use your passkey, as in items 3 to 6 of Step 3.
 
-The installer checks the server first, then installs the current OpenWork release after checking its download and signature, and sets OpenWork to use the organization. It also hides OpenWork's own free models, so AI Providers lists only the organization's; if OpenWork is open, it asks to quit it once for that. It never asks for a password or key. Then go to Step 5. If you prefer to set things up by hand, follow Steps 2 to 4 below.
+The installer checks the server first, then installs the OpenWork version the server is tested with (0.18.79 today) after checking its download and signature, and sets OpenWork to use the organization. A newer OpenWork already on your Mac is left as it is. It also hides OpenWork's own free models, so AI Providers lists only the organization's; if OpenWork is open, it asks to quit it once for that. It never asks for a password or key. Then go to Step 5. If you prefer to set things up by hand, follow Steps 2 to 4 below.
 
 ## Step 1: Set up your sign-in
 
@@ -52,7 +52,7 @@ From now on, every Open CoWork sign-in uses this passkey. If you change Macs, as
 
 OpenWork is a free, open-source app. We use the standard Mac build from its official release page.
 
-1. Go to the [OpenWork releases page](https://github.com/different-ai/openwork/releases) and open the latest release. Version 0.18.79 or later is tested with our server.
+1. Go to the [OpenWork releases page](https://github.com/different-ai/openwork/releases) and open release 0.18.79, the version tested with our server. A later release may work, but it is not tested.
 2. Under Assets, download `openwork-mac-arm64-<version>.dmg`. Don't pick a file with `cloud` or `enterprise` in its name.
 3. Open the downloaded file and drag OpenWork into Applications.
 4. Start OpenWork from Applications.
