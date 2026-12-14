@@ -15,8 +15,12 @@ spec:
       annotations:
         lbipam.cilium.io/ips: "192.168.22.12"
       externalTrafficPolicy: Cluster
+    # Probed in Docker with the live Corefile (no API server): starts and resolves read-only, all caps dropped.
     securityContext:
       runAsUser: 1000
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: { drop: ["ALL"] }
     deployment:
       dnsPolicy: ClusterFirst
     readinessProbe:

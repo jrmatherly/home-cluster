@@ -19,6 +19,9 @@ spec:
       - key: node-role.kubernetes.io/control-plane
         operator: Exists
         effect: NoSchedule
+    # Still root for its hostPath log reads and buffer; this only sets no_new_privs.
+    securityContext:
+      allowPrivilegeEscalation: false
     resources:
       requests:
         cpu: 20m

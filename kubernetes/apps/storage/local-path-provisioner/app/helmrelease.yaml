@@ -49,6 +49,9 @@ spec:
           - node: k8s-worker-3
             paths:
               - /var/mnt/workspaces
+    # Covers the provisioner only; the helper pods that touch the hostPath are separate.
+    securityContext:
+      allowPrivilegeEscalation: false
     resources:
       requests:
         cpu: 10m

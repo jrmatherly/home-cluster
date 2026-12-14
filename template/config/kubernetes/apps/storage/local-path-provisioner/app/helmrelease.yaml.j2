@@ -53,6 +53,9 @@ spec:
               - /var/mnt/workspaces
           #% endfor %#
       #% endif %#
+    # Covers the provisioner only; the helper pods that touch the hostPath are separate.
+    securityContext:
+      allowPrivilegeEscalation: false
     resources:
       requests:
         cpu: 10m
