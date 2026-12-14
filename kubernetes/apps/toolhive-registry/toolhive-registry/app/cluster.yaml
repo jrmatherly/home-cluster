@@ -4,8 +4,12 @@ kind: Cluster
 metadata:
   name: toolhive-registry-db
 spec:
-  # One instance: the catalog is resynced from Git, and the backup covers the rest.
-  instances: 1
+  # Each instance is pinned to a node by its local-path volume, so a second one
+  # lets a node go down without taking the app with it.
+  instances: 2
+  # Switch the primary over to the replica on a roll, instead of a restart in place
+  # that refuses connections for up to the 180 s smart shutdown.
+  primaryUpdateMethod: switchover
   # Working set 36 MiB in Docker (2026-12-14). Request above it, limit at 512Mi.
   resources:
     requests:

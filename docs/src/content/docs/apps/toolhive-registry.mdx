@@ -12,7 +12,7 @@ The ToolHive Registry Server is a private catalog of MCP servers. Members browse
 ## What it holds
 
 - The catalog is `registry.json` in a public Git repository, which the server syncs every 30 minutes. A change to the catalog is a pull request there, never an API call: the admin API is off, so every member can only read (template, `helmrelease.yaml.j2`).
-- The server keeps the synced catalog in its own CloudNativePG cluster, `toolhive-registry-db`, one instance, backed up daily. If a commit breaks `registry.json`, the sync fails and the last good catalog stays.
+- The server keeps the synced catalog in its own CloudNativePG cluster, `toolhive-registry-db`, two instances (since 2026-12-14), backed up daily. If a commit breaks `registry.json`, the sync fails and the last good catalog stays.
 
 ## Create the Pocket ID client
 
