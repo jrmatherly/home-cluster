@@ -189,6 +189,10 @@ automations = true
 enabled = true
 upstream_providers = ["github", "google", "microsoft", "slack", "atlassian", "notion", "linear"]
 
+[toolhive_registry]
+enabled = true
+oidc_client_id = "fake"
+
 [github_runner]
 enabled = true
 

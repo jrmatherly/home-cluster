@@ -622,6 +622,17 @@ class Toolhive(Model):
     ] = []
 
 
+class ToolhiveRegistry(Model):
+    enabled: bool = False
+    # The public OIDC client created for the registry in the Pocket ID admin UI.
+    oidc_client_id: str = Field(default="", pattern=r"^[A-Za-z0-9._~-]*$")
+
+    @model_validator(mode="after")
+    def check(self) -> Self:
+        _all_or_none(self, "toolhive_registry", ("enabled", "oidc_client_id"))
+        return self
+
+
 class Node(Model):
     name: str = Field(pattern=r"^[a-z0-9][a-z0-9\-]{0,61}[a-z0-9]$|^[a-z0-9]$")
     address: IPv4Address
@@ -698,6 +709,7 @@ class Config(Model):
     trommel: Trommel = Trommel()
     open_cowork: OpenCowork = OpenCowork()
     toolhive: Toolhive = Toolhive()
+    toolhive_registry: ToolhiveRegistry = ToolhiveRegistry()
     localai: LocalAi = LocalAi()
     github_runner: GithubRunner = GithubRunner()
     nodes: list[Node]
@@ -971,6 +983,12 @@ class Config(Model):
     @property
     def toolhive_enabled(self) -> bool:
         return self.toolhive.enabled
+
+    # Gates the ToolHive Registry Server and its database.
+    @computed_field
+    @property
+    def toolhive_registry_enabled(self) -> bool:
+        return self.toolhive_registry.enabled
 
     @computed_field
     @property
@@ -1266,6 +1284,17 @@ class Config(Model):
             raise ValueError("assay requires postgres.backup: its database is backed up there")
         if self.assay_enabled and not self.pocket_id_enabled:
             raise ValueError("assay requires pocket_id: Pocket ID is its only login")
+        if self.toolhive_registry_enabled and not self.postgres_backup_enabled:
+            raise ValueError(
+                "toolhive_registry requires postgres.backup: its database is backed up there"
+            )
+        if self.toolhive_registry_enabled and not self.pocket_id_enabled:
+            raise ValueError("toolhive_registry requires pocket_id: Pocket ID is its only login")
+        if self.toolhive_registry_enabled and self.ingress.mode == "none":
+            raise ValueError(
+                "toolhive_registry requires ingress.mode other than 'none': members reach "
+                "it through the internal gateway"
+            )
         if self.assay_enabled and not self.cliproxyapi_enabled:
             raise ValueError("assay requires cliproxyapi: its AI calls go through the proxy")
         if self.assay_enabled and not self.langfuse_enabled:

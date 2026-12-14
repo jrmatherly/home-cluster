@@ -1114,6 +1114,24 @@
       "title": "Toolhive",
       "type": "object"
     },
+    "ToolhiveRegistry": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "oidc_client_id": {
+          "default": "",
+          "pattern": "^[A-Za-z0-9._~-]*$",
+          "title": "Oidc Client Id",
+          "type": "string"
+        }
+      },
+      "title": "ToolhiveRegistry",
+      "type": "object"
+    },
     "Trommel": {
       "additionalProperties": false,
       "properties": {
@@ -1436,6 +1454,13 @@
       "default": {
         "enabled": false,
         "upstream_providers": []
+      }
+    },
+    "toolhive_registry": {
+      "$ref": "#/$defs/ToolhiveRegistry",
+      "default": {
+        "enabled": false,
+        "oidc_client_id": ""
       }
     },
     "localai": {
