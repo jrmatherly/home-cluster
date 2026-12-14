@@ -1,7 +1,6 @@
 ---
 # vMCP serves /metrics on 9464 but declares only 4483, and Prometheus keeps
-# declared ports only: select 4483, then point the address at 9464. No `$` in
-# the replacement, because Flux substitutes this Kustomization.
+# declared ports only: select 4483, then point the address at 9464.
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:
@@ -15,8 +14,6 @@ spec:
     - portNumber: 4483
       path: /metrics
       relabelings:
-        - targetLabel: __tmp_metrics_port
-          replacement: "9464"
-        - sourceLabels: [__meta_kubernetes_pod_ip, __tmp_metrics_port]
-          separator: ":"
+        - sourceLabels: [__meta_kubernetes_pod_ip]
           targetLabel: __address__
+          replacement: $1:9464
