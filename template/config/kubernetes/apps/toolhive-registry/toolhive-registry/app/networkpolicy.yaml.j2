@@ -1,0 +1,66 @@
+#% if toolhive_registry_enabled %#
+---
+# Only the gateways call the API; the internal port (health checks without a
+# token) stays closed to everything but the kubelet's probes. The server reaches
+# its database, Pocket ID's keys through the internal gateway, and GitHub.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: toolhive-registry
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: toolhive-registry-server
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: toolhive-registry-db
+      ports:
+        - protocol: TCP
+          port: 5432
+    # auth.${SECRET_DOMAIN} resolves to the internal gateway, whose Envoy pods
+    # listen on 10443; Cilium translates the Service before policy.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+      ports:
+        - protocol: TCP
+          port: 10443
+    - to:
+        - ipBlock:
+            cidr: #{ gateways.internal }#/32
+      ports:
+        - protocol: TCP
+          port: 443
+    # The catalog repository on github.com.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+#% for cidr in private_cidrs %#
+              - #{ cidr }#
+#% endfor %#
+      ports:
+        - protocol: TCP
+          port: 443
+#% endif %#

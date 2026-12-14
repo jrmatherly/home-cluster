@@ -1,0 +1,75 @@
+#% if toolhive_registry_enabled %#
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: toolhive-registry
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: toolhive-registry
+  interval: 1h
+  values:
+    # Without it every name is toolhive-registry-toolhive-registry-server.
+    fullnameOverride: toolhive-registry
+    image:
+      registryServerUrl: ghcr.io/stacklok/thv-registry-api:v1.6.0@sha256:8bff14a39c0faf10f228dfff8f02ff64a7b77e75cef0c465510bbdd28dbf26fb
+    # Working set 67 MiB in Docker (2026-12-14).
+    resources:
+      requests:
+        cpu: 10m
+        memory: 96Mi
+      limits:
+        memory: 256Mi
+    config:
+      sources:
+        - name: mcp-registry
+          git:
+            repository: https://github.com/jrmatherly/mcp-registry.git
+            branch: main
+            path: registry.json
+          syncPolicy:
+            interval: "30m"
+      registries:
+        - name: default
+          sources: ["mcp-registry"]
+      auth:
+        mode: oauth
+        oauth:
+          resourceUrl: https://registry.${SECRET_DOMAIN}
+          providers:
+            - name: pocket-id
+              issuerUrl: https://auth.${SECRET_DOMAIN}
+              # Pocket ID audiences a token to the client when no resource is sent.
+              audience: "#{ toolhive_registry.oidc_client_id }#"
+              # auth.<domain> resolves to the internal gateway, a private address.
+              allowPrivateIP: true
+      # Cedar mode with the admin API off: every caller can only read. Without a
+      # policy the server is auth-only and any signed-in caller can publish.
+      authorization:
+        policyFile: /etc/registry/policy.cedar
+      database:
+        host: toolhive-registry-db-rw
+        port: 5432
+        user: app
+        database: app
+        sslMode: require
+    extraEnv:
+      - name: THV_REGISTRY_DATABASE_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: toolhive-registry-db-app
+            key: password
+    extraVolumes:
+      - name: policy
+        configMap:
+          name: toolhive-registry-policy
+    extraVolumeMounts:
+      - name: policy
+        mountPath: /etc/registry
+        readOnly: true
+    # The Kubernetes source is unused; this keeps the server's watch to its own namespace.
+    rbac:
+      scope: namespace
+      allowedNamespaces: ["toolhive-registry"]
+#% endif %#

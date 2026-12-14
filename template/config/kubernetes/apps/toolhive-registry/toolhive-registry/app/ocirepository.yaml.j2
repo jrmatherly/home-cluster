@@ -1,0 +1,15 @@
+#% if toolhive_registry_enabled %#
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: toolhive-registry
+spec:
+  interval: 15m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: 1.6.0
+  url: oci://ghcr.io/stacklok/toolhive-registry-server
+#% endif %#

@@ -1,0 +1,75 @@
+---
+# Only the gateways call the API; the internal port (health checks without a
+# token) stays closed to everything but the kubelet's probes. The server reaches
+# its database, Pocket ID's keys through the internal gateway, and GitHub.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: toolhive-registry
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: toolhive-registry-server
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: toolhive-registry-db
+      ports:
+        - protocol: TCP
+          port: 5432
+    # auth.${SECRET_DOMAIN} resolves to the internal gateway, whose Envoy pods
+    # listen on 10443; Cilium translates the Service before policy.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+      ports:
+        - protocol: TCP
+          port: 10443
+    - to:
+        - ipBlock:
+            cidr: 192.168.22.11/32
+      ports:
+        - protocol: TCP
+          port: 443
+    # The catalog repository on github.com.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 127.0.0.0/8
+              - 0.0.0.0/8
+              - 192.0.0.0/24
+              - 198.18.0.0/15
+              - 224.0.0.0/4
+              - 240.0.0.0/4
+              - 10.42.0.0/16
+              - 10.43.0.0/16
+              - 192.168.20.0/22
+      ports:
+        - protocol: TCP
+          port: 443

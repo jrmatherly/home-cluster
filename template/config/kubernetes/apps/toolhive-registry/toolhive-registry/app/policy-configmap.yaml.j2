@@ -1,0 +1,26 @@
+#% if toolhive_registry_enabled %#
+---
+# Read-only: any caller signed in through Pocket ID may read the catalog and
+# the API description. Pocket ID admits only mcp_registry_users to the client.
+# The server reads this once at start, so an edit needs a pod restart.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: toolhive-registry-policy
+data:
+  policy.cedar: |
+    permit (
+        principal is Registry::Principal,
+        action == Registry::Action::"catalog.read",
+        resource == Registry::View::"default"
+    ) when {
+        principal.authenticated && principal.issuer == "https://auth.${SECRET_DOMAIN}"
+    };
+    permit (
+        principal is Registry::Principal,
+        action == Registry::Action::"metadata.read",
+        resource == Registry::Instance::"catalog"
+    ) when {
+        principal.authenticated && principal.issuer == "https://auth.${SECRET_DOMAIN}"
+    };
+#% endif %#

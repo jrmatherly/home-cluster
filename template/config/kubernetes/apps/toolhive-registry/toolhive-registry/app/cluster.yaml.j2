@@ -1,0 +1,36 @@
+#% if toolhive_registry_enabled %#
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: toolhive-registry-db
+spec:
+  # One instance: the catalog is resynced from Git, and the backup covers the rest.
+  instances: 1
+  # Working set 36 MiB in Docker (2026-12-14). Request above it, limit at 512Mi.
+  resources:
+    requests:
+      cpu: 25m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ImageCatalog
+    name: postgresql
+    major: 18
+  # The server's first migration creates this role unless it exists, and the
+  # app role may not create roles. This runs once, at initdb, as the superuser.
+  bootstrap:
+    initdb:
+      postInitApplicationSQL:
+        - CREATE ROLE toolhive_registry_server NOLOGIN
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: postgres-backup
+  storage:
+    storageClass: local-path
+    size: 1Gi
+#% endif %#
