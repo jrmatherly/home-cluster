@@ -144,6 +144,10 @@ spec:
     grafana:
       admin:
         existingSecret: grafana-secret
+      # local-path creates each volume 0777 and this one is already owned by 472, so the
+      # root chown init container only re-chowns a writable volume.
+      initChownData:
+        enabled: false
       # Grafana reads grafana-secret into its environment only at start.
       annotations:
         reloader.stakater.com/auto: "true"

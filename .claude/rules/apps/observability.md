@@ -27,3 +27,4 @@ paths:
 - **Talos side.** The Talos side is `talos/all/80-logging.yaml.tpl` (`machine.logging` to 30170 with a `node` tag, and a `KmsgLogConfig` to 30171). What Talos does while the endpoint is down is unmeasured.
 - **Log alerting.** Alerting on logs would need vmalert, which is not deployed.
 - **Log growth alert.** `VictoriaLogsFastGrowth` fires at 250 MiB of growth in a day; net growth was 46 MiB a day on 2026-12-13, before the Hubble flow log.
+- **Grafana volume.** `grafana.initChownData` is off (2026-12-14): `local-path` creates each volume `0777`, so uid 472 writes without the root chown init container. A volume restored by hand as root with tighter modes needs `chown -R 472:472` before Grafana starts, or it fails on its SQLite database.
