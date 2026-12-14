@@ -94,6 +94,11 @@ spec:
               # Adds a connect-src CSP header to each workspace route; workspaces-guard-routes
               # admits only that filter. Reaches a workspace at its next start.
               WORKSPACE_CONNECT_FENCE: "1"
+              # Org skills, fetched by each workspace's init container at its next start.
+              # Config refuses REPO without COMMIT, so they move together.
+              WORKSPACE_SKILLS_REPO: "https://github.com/jrmatherly/org-skills"
+              WORKSPACE_SKILLS_COMMIT: "537368cbae4fdeecdd172792af92008d25852f1d"
+              WORKSPACE_SKILLS_PATH: "skills"
               # Setting the image turns automations on; the server refuses one without a digest.
               OCW_AUTOMATION_IMAGE: ghcr.io/anomalyco/opencode:1.19.6@sha256:de0dcdfb45b47080f9c01770cdd1c7af514cc2fb3dcd6cc3253b792fadb92dfa
               OCW_AUTOMATION_NAMESPACE: automations

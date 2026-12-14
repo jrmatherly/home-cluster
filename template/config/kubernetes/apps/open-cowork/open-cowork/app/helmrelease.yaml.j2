@@ -98,6 +98,11 @@ spec:
               # Adds a connect-src CSP header to each workspace route; workspaces-guard-routes
               # admits only that filter. Reaches a workspace at its next start.
               WORKSPACE_CONNECT_FENCE: "1"
+              # Org skills, fetched by each workspace's init container at its next start.
+              # Config refuses REPO without COMMIT, so they move together.
+              WORKSPACE_SKILLS_REPO: "https://github.com/jrmatherly/org-skills"
+              WORKSPACE_SKILLS_COMMIT: "537368cbae4fdeecdd172792af92008d25852f1d"
+              WORKSPACE_SKILLS_PATH: "skills"
               #% endif %#
               #% if open_cowork_automations_enabled %#
               # Setting the image turns automations on; the server refuses one without a digest.
