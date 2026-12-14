@@ -15,9 +15,9 @@ spec:
       annotations:
         lbipam.cilium.io/ips: "192.168.22.12"
       externalTrafficPolicy: Cluster
-    # Probed in Docker with the live Corefile (no API server): starts and resolves read-only, non-root,
-    # all caps dropped, under the runtime's default seccomp profile. The image sets no USER, so
-    # runAsNonRoot needs the explicit runAsUser.
+    # Read-only, non-root, all caps dropped, RuntimeDefault seccomp: probed in Docker, then resolved
+    # routes and public names live (2026-12-14). The image sets no USER, so runAsNonRoot needs the
+    # explicit runAsUser.
     securityContext:
       runAsUser: 1000
       runAsNonRoot: true

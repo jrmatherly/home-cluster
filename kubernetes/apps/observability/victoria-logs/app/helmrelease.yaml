@@ -11,6 +11,7 @@ spec:
   values:
     # The store never calls the API. The chart writes automountToken only when a name is set.
     serviceAccount:
+      create: false
       name: default
       automountToken: false
     server:

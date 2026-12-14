@@ -78,8 +78,7 @@ forwards TCP 443 to the external gateway. With `"none"` nothing is exposed. The 
 have PodDisruptionBudgets, so a drain cannot take all of them at once.
 
 Every namespace enforces a pod security level except `kube-system`, `kube-public`, `kube-node-lease`
-and `cilium-secrets`. Most enforce `restricted`, `network` enforces `baseline` because `k8s-gateway` and
-`unifi-dns` fail `restricted`, and `observability` and `storage` enforce `privileged`.
+and `cilium-secrets`. Most enforce `restricted`, and `observability` and `storage` enforce `privileged`.
 
 DNS has three parts. `k8s_gateway` answers for cluster hostnames at `gateways.dns`, for a
 conditional forwarder on the home DNS server. `cloudflare-dns` (ExternalDNS) publishes the
