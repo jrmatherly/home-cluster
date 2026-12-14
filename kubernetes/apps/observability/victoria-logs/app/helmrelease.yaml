@@ -9,6 +9,10 @@ spec:
     name: victoria-logs
   interval: 1h
   values:
+    # The store never calls the API. The chart writes automountToken only when a name is set.
+    serviceAccount:
+      name: default
+      automountToken: false
     server:
       fullnameOverride: victoria-logs
       retentionPeriod: 30d

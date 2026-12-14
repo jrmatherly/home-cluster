@@ -8,6 +8,15 @@ spec:
     kind: OCIRepository
     name: onepassword-connect
   interval: 1h
+  # Neither binary carries a Kubernetes client, and the chart has no pod-level automount key.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target: { kind: Deployment, name: onepassword-connect }
+            patch: |
+              - op: add
+                path: /spec/template/spec/automountServiceAccountToken
+                value: false
   values:
     connect:
       # The bootstrap recipe creates this Secret. The chart creates none.
