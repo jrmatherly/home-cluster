@@ -25,7 +25,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: nginx
-          image: ghcr.io/jrmatherly/home-cluster/docs:latest@sha256:715ea82b2e100f56205527e4c6b3e27e9008e28671e2de025d3f5f0ffe0fd4fe
+          image: ghcr.io/jrmatherly/home-cluster/docs:latest@sha256:aa5e29c7455ead4e5b49de70d4fb82281acdb3b526f276932c0025581c121753
           ports:
             - name: http
               containerPort: 8080
