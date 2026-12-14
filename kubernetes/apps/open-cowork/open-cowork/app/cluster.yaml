@@ -10,6 +10,11 @@ spec:
   # Switch the primary over to the replica on a roll, instead of a restart in place
   # that refuses connections for up to the 180 s smart shutdown.
   primaryUpdateMethod: switchover
+  # Counts schedulable nodes, because instance pods do not tolerate the control plane taint.
+  affinity:
+    enablePodAntiAffinity: true
+    topologyKey: kubernetes.io/hostname
+    podAntiAffinityType: required
   # Not measured yet (spec §14). Resize from the 7-day peak working set.
   resources:
     requests:
