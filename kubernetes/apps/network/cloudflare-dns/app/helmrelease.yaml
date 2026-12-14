@@ -29,6 +29,10 @@ spec:
     txtPrefix: k8s.
     txtOwnerId: default
     domainFilters: ["${SECRET_DOMAIN}"]
+    # Request at the 7-day peak, memory limit at three times the request (read 2026-12-14).
+    resources:
+      requests: { cpu: 10m, memory: 128Mi }
+      limits: { memory: 384Mi }
     serviceMonitor:
       enabled: true
     podAnnotations:

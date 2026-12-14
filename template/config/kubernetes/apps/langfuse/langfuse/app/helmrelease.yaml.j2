@@ -93,9 +93,10 @@ spec:
             - name: LANGFUSE_INIT_PROJECT_SECRET_KEY
               valueFrom:
                 secretKeyRef: { name: langfuse-secret, key: LANGFUSE_INIT_PROJECT_SECRET_KEY }
+        # 7-day peak 1122Mi, read 2026-12-14; limit 3.5Gi, about three times the request.
         resources:
-          requests: { memory: 512Mi }
-          limits: { memory: 2Gi }
+          requests: { cpu: 30m, memory: 1152Mi }
+          limits: { memory: 3584Mi }
         pdb:
           create: false
       worker:
@@ -108,8 +109,9 @@ spec:
           periodSeconds: 10
           timeoutSeconds: 10
           failureThreshold: 6
+        # 7-day peak 572Mi, read 2026-12-14.
         resources:
-          requests: { memory: 512Mi }
+          requests: { cpu: 60m, memory: 576Mi }
           limits: { memory: 2Gi }
         pdb:
           create: false

@@ -19,6 +19,10 @@ spec:
       runAsNonRoot: true
       seccompProfile:
         type: RuntimeDefault
+    # Request at the 7-day peak, memory limit at three times the request (read 2026-12-14).
+    resources:
+      requests: { cpu: 10m, memory: 64Mi }
+      limits: { memory: 192Mi }
     securityContext:
       allowPrivilegeEscalation: false
       capabilities:
