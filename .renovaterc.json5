@@ -171,7 +171,7 @@
       allowedVersions: "<3",
     },
     {
-      description: "open-cowork's automation pods run OpenCode's CLI flags as verified on 1.18.33, and Flate never runs OpenCode, so every bump waits for approval on the Dependency Dashboard; a move to 2.x is its own review in open-cowork's P8 plan (gate U17)",
+      description: "open-cowork's automation pods run OpenCode's CLI flags (verified on 1.18.33; pinned at 1.19.6 since 2026-12-12, with no automation run seen on it by 2026-12-14), and Flate never runs OpenCode, so every bump waits for approval on the Dependency Dashboard; a move to 2.x is its own review in open-cowork's P8 plan (gate U17)",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/anomalyco/opencode"],
       allowedVersions: "<2",
