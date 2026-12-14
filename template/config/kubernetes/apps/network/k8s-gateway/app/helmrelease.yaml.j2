@@ -15,9 +15,13 @@ spec:
       annotations:
         lbipam.cilium.io/ips: "#{ gateways.dns }#"
       externalTrafficPolicy: Cluster
-    # Probed in Docker with the live Corefile (no API server): starts and resolves read-only, all caps dropped.
+    # Probed in Docker with the live Corefile (no API server): starts and resolves read-only, non-root,
+    # all caps dropped, under the runtime's default seccomp profile. The image sets no USER, so
+    # runAsNonRoot needs the explicit runAsUser.
     securityContext:
       runAsUser: 1000
+      runAsNonRoot: true
+      seccompProfile: { type: RuntimeDefault }
       allowPrivilegeEscalation: false
       readOnlyRootFilesystem: true
       capabilities: { drop: ["ALL"] }
