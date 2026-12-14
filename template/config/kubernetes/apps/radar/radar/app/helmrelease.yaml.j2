@@ -26,6 +26,13 @@ spec:
         groupsPrefix: "oidc:"
     usageReporting:
       enabled: false
+    mcp:
+      # Lets remote MCP clients sign in through Pocket ID. Radar keeps their
+      # registrations in memory, so after a Radar restart each client reconnects.
+      oauth:
+        enabled: true
+    extraArgs:
+      - --mcp-read-only
     # Radar starts in a disconnected mode when its database is unreachable and
     # does not retry, so hold it back until the database accepts connections.
     initContainers:
