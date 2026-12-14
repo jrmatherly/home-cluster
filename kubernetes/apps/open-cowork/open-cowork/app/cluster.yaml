@@ -4,10 +4,12 @@ kind: Cluster
 metadata:
   name: open-cowork-db
 spec:
-  # One instance at launch: its primary disruption budget blocks a plain
-  # `kubectl drain`; `just talos drain` opens nodeMaintenanceWindow for
-  # one-instance clusters, and the app is down until the node returns.
-  instances: 1
+  # Each instance is pinned to a node by its local-path volume, so a second one
+  # lets a node go down without taking the app with it.
+  instances: 2
+  # Switch the primary over to the replica on a roll, instead of a restart in place
+  # that refuses connections for up to the 180 s smart shutdown.
+  primaryUpdateMethod: switchover
   # Not measured yet (spec §14). Resize from the 7-day peak working set.
   resources:
     requests:

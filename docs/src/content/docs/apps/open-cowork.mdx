@@ -20,7 +20,7 @@ open-cowork is the org server for the OpenWork desktop app, the OpenCode CLI and
 
 ## What it is
 
-The server runs in the `open-cowork` namespace under the `restricted` pod security level, with its own CloudNativePG database, `open-cowork-db`. The database has one instance at launch and is backed up daily at 06:45 UTC. Pocket ID is the only sign-in. The section needs `[pocket_id]` with `public = true`, because desktop and CLI sign-in come from the internet, and `[postgres.backup]`.
+The server runs in the `open-cowork` namespace under the `restricted` pod security level, with its own CloudNativePG database, `open-cowork-db`. The database has two instances and is backed up daily at 06:45 UTC. Pocket ID is the only sign-in. The section needs `[pocket_id]` with `public = true`, because desktop and CLI sign-in come from the internet, and `[postgres.backup]`.
 
 ## Upgrading the server
 
