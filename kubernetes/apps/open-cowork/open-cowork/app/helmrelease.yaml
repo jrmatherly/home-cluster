@@ -91,6 +91,9 @@ spec:
               WORKSPACE_MAX_RUNNING: "3"
               # A new claim's request; a change reaches only claims created later.
               WORKSPACE_STORAGE: 10Gi
+              # Adds a connect-src CSP header to each workspace route; workspaces-guard-routes
+              # admits only that filter. Reaches a workspace at its next start.
+              WORKSPACE_CONNECT_FENCE: "1"
               # Setting the image turns automations on; the server refuses one without a digest.
               OCW_AUTOMATION_IMAGE: ghcr.io/anomalyco/opencode:1.19.6@sha256:de0dcdfb45b47080f9c01770cdd1c7af514cc2fb3dcd6cc3253b792fadb92dfa
               OCW_AUTOMATION_NAMESPACE: automations
