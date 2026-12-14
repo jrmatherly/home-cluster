@@ -49,6 +49,13 @@ The gateway path has budgets of its own: `envoyPDB` keeps one Envoy pod of each 
 CoreDNS allows one unavailable. `cloudflared` runs two connectors with preferred anti-affinity and no
 budget, so a drain moves them freely.
 
+The webhooks have budgets too: the cert-manager controller, the cert-manager webhook and the
+External Secrets webhook each run two pods with `minAvailable: 1` and
+`unhealthyPodEvictionPolicy: AlwaysAllow`, spread softly by hostname. A drain evicts one of each pair
+and waits for its replacement to be Ready before the second; a pod that is not Ready is evicted at
+once. If the other replica is already down, the healthy one holds the drain, which is the budget
+doing its job: fix that replica first.
+
 ## Cheat sheet
 
 All node arguments are host names (`k8s-worker-4`), never IPs. An unknown name fails and prints the
