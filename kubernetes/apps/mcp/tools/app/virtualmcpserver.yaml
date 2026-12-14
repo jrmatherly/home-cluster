@@ -15,6 +15,9 @@ spec:
       tools:
         - workload: openwork-helper
           excludeAll: true
+        # The rest of firecrawl-mcp's tools need Firecrawl's cloud.
+        - workload: firecrawl
+          filter: ["firecrawl_search", "firecrawl_scrape", "firecrawl_map"]
     # The stock desktop's health probe needs these two names, unprefixed. Without
     # them it re-mints its MCP token every 5 minutes and reconnects openwork-cloud.
     # Never rename them without open-cowork's toolhive-smoke test passing.

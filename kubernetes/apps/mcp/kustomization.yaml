@@ -6,3 +6,4 @@ namespace: mcp
 resources:
   - ./namespace.yaml
   - ./tools/ks.yaml
+  - ./firecrawl/ks.yaml

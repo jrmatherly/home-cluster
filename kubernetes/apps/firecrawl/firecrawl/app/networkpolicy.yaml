@@ -1,5 +1,5 @@
 ---
-# The gateways and It's a Plan call the API. It fetches pages itself as well as
+# The gateways, It's a Plan and the firecrawl-mcp server in mcp call the API. It fetches pages itself as well as
 # through Playwright, so its egress is fenced to public addresses plus the
 # stores, the model proxy and the search engine.
 apiVersion: networking.k8s.io/v1
@@ -20,6 +20,12 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: itsaplan
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: mcp
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: firecrawl-mcp
       ports:
         - protocol: TCP
           port: 3002

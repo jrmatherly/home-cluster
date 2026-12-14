@@ -1,0 +1,61 @@
+---
+# vMCP reaches the self-hosted Firecrawl through this server. It needs no key
+# when FIRECRAWL_API_URL is set (3.43.1, measured in Docker).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: firecrawl-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: firecrawl-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: firecrawl-mcp
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # The image's user is the name node, which the kubelet cannot check.
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: ghcr.io/firecrawl/firecrawl-mcp-server:v3.43.1@sha256:0bc091bb78ac5bd54708f9c24d3c538f8b74e66d64e9fecefc3ce1836e3f1a78
+          env:
+            - name: HTTP_STREAMABLE_SERVER
+              value: "true"
+            - name: FIRECRAWL_API_URL
+              value: http://firecrawl-api.firecrawl.svc.cluster.local:3002
+            # It answers 403 to any Host but localhost and these.
+            - name: FIRECRAWL_MCP_ALLOWED_HOSTS
+              value: firecrawl-mcp.mcp.svc.cluster.local
+          ports:
+            - name: http
+              containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

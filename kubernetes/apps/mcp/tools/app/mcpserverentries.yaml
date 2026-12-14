@@ -33,6 +33,18 @@ spec:
   externalAuthConfigRef:
     name: trommel-bearer
 ---
+# open-cowork's web-search plugin calls firecrawl_firecrawl_search by this name.
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: firecrawl
+spec:
+  transport: streamable-http
+  groupRef:
+    name: tools
+  remoteUrl: http://firecrawl-mcp.mcp.svc.cluster.local:3000/mcp
+  allowPrivateEndpoint: true
+---
 # The desktop probe's two composite tools call this identity-free helper on
 # open-cowork's internal port. Its own tools are hidden (excludeAll in
 # virtualmcpserver.yaml), and it is never a grantable backend. If it is down,

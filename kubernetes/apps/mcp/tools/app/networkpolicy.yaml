@@ -2,8 +2,8 @@
 # Only the gateways call vMCP, and Prometheus scrapes it. Its egress is DNS, the
 # open-cowork server (introspection on 8080, the composite helper and the token
 # exchange on 8081, all cleartext, so this rule is their fence), Trommel's MCP
-# server, the ms365-mcp server and public MCP backends on 443. The API server is in
-# ciliumnetworkpolicy.yaml.
+# server, the ms365-mcp and firecrawl-mcp servers and public MCP backends on 443.
+# The API server is in ciliumnetworkpolicy.yaml.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -66,6 +66,13 @@ spec:
       ports:
         - protocol: TCP
           port: 3002
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: firecrawl-mcp
+      ports:
+        - protocol: TCP
+          port: 3000
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
