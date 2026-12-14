@@ -85,14 +85,14 @@ Your personal model key is created the first time you chat. You never copy or pa
 
 Skip this step unless you want the AI in Terminal; the desktop app and browser workspace don't need it.
 
-1. Download `opencode-darwin-arm64.zip` from the [OpenCode releases page](https://github.com/anomalyco/opencode/releases). Pick a 1.x release; 1.18.33 and 1.19.6 are tested with our server.
+1. Download `opencode-darwin-arm64.zip` from the [OpenCode releases page](https://github.com/anomalyco/opencode/releases). 1.18.33, 1.19.6 and 2.5.1 are tested with our server.
 2. In Terminal, unzip it into a folder on your PATH and clear the download flag, for example:
 
 ```bash
 mkdir -p ~/bin && unzip ~/Downloads/opencode-darwin-arm64.zip -d ~/bin && xattr -dr com.apple.quarantine ~/bin/opencode
 ```
 
-3. Put `~/bin` on your PATH and give the command-line tool its own database, so it never changes the desktop app's data. Run this once, then open a new Terminal window:
+3. Put `~/bin` on your PATH and give the command-line tool its own database, so it never changes the desktop app's data. Do this before you sign in (item 5): OpenCode 2.x keeps its sign-in in that database. Run this once, then open a new Terminal window:
 
 ```bash
 echo 'export PATH="$HOME/bin:$PATH"' >> ~/.zshrc
@@ -103,7 +103,7 @@ echo 'export OPENCODE_DB="$HOME/.local/share/opencode/cli.db"' >> ~/.zshrc
 5. Run the three lines that page shows, in Terminal. They save your key to a private file, sign the tool in to `https://cowork.${SECRET_DOMAIN}`, and list your models.
 6. Check that `opencode models` lists only models that start with `ocw-llms/claude-`.
 
-The tool reads its settings once per session: restart it at least every 72 hours to keep the shared tools working.
+The tool reads its settings once per session: restart it at least every 72 hours to keep the shared tools working. With OpenCode 2.x, run `opencode service restart` instead.
 
 ## Step 5: Open your browser workspace
 
@@ -138,7 +138,7 @@ You can click **Disconnect** at any time. If the page lists no services, none is
 | The Usage page says "Couldn't load your usage" | Known gap; your usage is still counted. Ask your admin for it. |
 | A browser approval page does nothing when you click Approve | Your sign-in expired while the page was open. Reload it and sign in again. |
 | The command-line tool says `failed to fetch remote config` | Your key changed. Reveal it again at `/cli`, save it with the first line there, then rerun `opencode auth login https://cowork.${SECRET_DOMAIN}`. |
-| Shared tools stop working in the command-line tool | Restart it; it renews access once per session, every 72 hours at most. |
+| Shared tools stop working in the command-line tool | Restart it; it renews access once per session, every 72 hours at most. With OpenCode 2.x, run `opencode service restart`. |
 | Your browser workspace stops responding | Reload the tab. If its sign-in page then shows a browser error, clear that site's cookies (the address that starts with `https://ws-`) and try again. |
 | Settings > Advanced "How agents run here" shows "OpenCode request failed before a response was received" | Known limit of OpenWork 0.18.79 on the OpenCode v2 (preview) engine. Your chats and the workspace's permission rules still work. |
 | OpenWork shows you signed out | Your 30-day sign-in ended or your access changed. Sign in again; if refused, ask your admin. |
