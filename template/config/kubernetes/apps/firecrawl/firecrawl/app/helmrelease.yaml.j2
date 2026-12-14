@@ -161,6 +161,13 @@ spec:
             image:
               repository: docker.io/library/rabbitmq
               tag: 3-management@sha256:e582c0bc7766f3342496d8485efb5a1df782b5ce3886ad017e2eaae442311f69
+            env:
+              # Quorum queues hold their WAL in memory until it reaches 512 MiB, and RabbitMQ
+              # sizes its memory alarm from the node's RAM, not the limit. Cap the WAL at
+              # 64 MiB and tell RabbitMQ the memory total is the 1Gi limit below.
+              RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: >-
+                -ra wal_max_size_bytes 67108864
+                -rabbit total_memory_available_override_value 1073741824
             probes:
               liveness: &rabbitmqProbe
                 enabled: true
