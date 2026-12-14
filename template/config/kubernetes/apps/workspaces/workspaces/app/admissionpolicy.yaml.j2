@@ -38,15 +38,24 @@ spec:
         && has(p.sectionName) && p.sectionName == 'https' && !has(p.port))
       message: an HTTPRoute in workspaces attaches only to envoy-internal or envoy-external, listener https
     # Envoy Gateway's Backend kind can point at any address, and filters can mirror
-    # traffic or attach extensions, so both are refused.
+    # traffic or attach extensions, so both are refused. The one exception is the
+    # connect-src CSP header open-cowork adds with WORKSPACE_CONNECT_FENCE.
     - expression: >-
-        !has(object.spec.rules) || object.spec.rules.all(r, !has(r.filters)
+        !has(object.spec.rules) || object.spec.rules.all(r, (!has(r.filters)
+        || (size(r.filters) == 1 && r.filters[0].type == 'ResponseHeaderModifier'
+        && has(r.filters[0].responseHeaderModifier)
+        && !has(r.filters[0].responseHeaderModifier.set)
+        && !has(r.filters[0].responseHeaderModifier.remove)
+        && has(r.filters[0].responseHeaderModifier.add)
+        && size(r.filters[0].responseHeaderModifier.add) == 1
+        && r.filters[0].responseHeaderModifier.add[0].name.lowerAscii() == 'content-security-policy'
+        && r.filters[0].responseHeaderModifier.add[0].value.matches(r"^connect-src 'self' blob: data:( https://[a-z0-9.-]+(:[0-9]+)?)?\z")))
         && (!has(r.backendRefs) || r.backendRefs.all(b,
         (!has(b.group) || b.group == '') && (!has(b.kind) || b.kind == 'Service')
         && !has(b.filters) && has(b.port)
         && ((b.name.startsWith('ws-') && (!has(b.namespace) || b.namespace == 'workspaces') && b.port == 8787)
         || (b.name == 'open-cowork' && has(b.namespace) && b.namespace == 'open-cowork' && b.port == 8080)))))
-      message: an HTTPRoute in workspaces sends only to a ws- Service on 8787 or open-cowork/open-cowork on 8080, with no filters
+      message: an HTTPRoute in workspaces sends only to a ws- Service on 8787 or open-cowork/open-cowork on 8080, with no filters except the connect-src fence
     # external-dns would publish any name from this annotation.
     - expression: >-
         !has(object.metadata.annotations)
