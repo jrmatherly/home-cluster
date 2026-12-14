@@ -1219,3 +1219,14 @@ def test_open_cowork_needs_public_pocket_id():
         raw.get(section, {}).pop("public", None)
     with pytest.raises(ConfigError, match="open_cowork requires pocket_id.public"):
         _load_raw(raw)
+
+
+def test_toolhive_registry_off_keeps_its_client_id():
+    raw = config_from("private.toml", **{"toolhive_registry.oidc_client_id": "abc"})
+    assert _load_raw(raw).toolhive_registry_enabled is False
+
+
+def test_toolhive_registry_enabled_needs_client_id():
+    raw = config_from("private.toml", **{"toolhive_registry.enabled": True})
+    with pytest.raises(ConfigError, match=r"toolhive_registry\.oidc_client_id"):
+        _load_raw(raw)

@@ -1396,8 +1396,9 @@ schematic_id = ""
 #    ToolHive desktop app (Settings > Registry > Registry Server API) or
 #    `thv`, after signing in with Pocket ID. It syncs registry.json from the
 #    public repo jrmatherly/mcp-registry and serves it read-only; nobody
-#    publishes through its API. It needs [pocket_id] and [postgres.backup],
-#    and keeps its state in a one-instance CloudNativePG cluster.
+#    publishes through its API. It needs [pocket_id], [postgres.backup] and
+#    an ingress mode other than "none", and keeps its state in a one-instance
+#    CloudNativePG cluster.
 #
 #    Create a public OIDC client for it in the Pocket ID admin UI (no
 #    secret, PKCE) with the callback URL http://localhost/callback, and allow
@@ -1412,7 +1413,8 @@ schematic_id = ""
 # enabled = false
 
 # The client ID of the public OIDC client created for the registry in Pocket
-# ID. Members enter it in the desktop app too. Set with enabled.
+# ID. Members enter it in the desktop app too. Required when enabled; it may
+# stay set while the registry is off.
 # OPTIONAL. Default: ""
 
 # oidc_client_id = "00000000-0000-0000-0000-000000000000"

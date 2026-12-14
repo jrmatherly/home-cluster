@@ -1,6 +1,6 @@
 # Negative fixture: the ToolHive Registry enabled without its Pocket ID client.
-# Expected to be rejected by the all-or-nothing check.
-# expect: toolhive_registry: toolhive_registry is partially configured: set enabled and oidc_client_id together (missing: oidc_client_id)
+# Expected to be rejected: the registry needs the client ID when enabled.
+# expect: toolhive_registry: toolhive_registry.oidc_client_id is required when toolhive_registry.enabled is true: the registry checks Pocket ID tokens issued to that client
 [network]
 node_cidr = "10.10.10.0/24"
 

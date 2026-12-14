@@ -629,7 +629,12 @@ class ToolhiveRegistry(Model):
 
     @model_validator(mode="after")
     def check(self) -> Self:
-        _all_or_none(self, "toolhive_registry", ("enabled", "oidc_client_id"))
+        # The ID may stay while the app is off, so turning it off is one edit.
+        if self.enabled and not self.oidc_client_id:
+            raise ValueError(
+                "toolhive_registry.oidc_client_id is required when toolhive_registry.enabled is true: the registry "
+                "checks Pocket ID tokens issued to that client"
+            )
         return self
 
 
