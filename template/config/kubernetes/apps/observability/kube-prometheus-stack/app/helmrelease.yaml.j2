@@ -45,7 +45,25 @@ spec:
           - action: replace
             sourceLabels: [node]
             targetLabel: instance
+    # Here and below: requests at the 7-day peak, memory limits at three times the request
+    # (read 2026-12-14).
+    prometheusOperator:
+      resources:
+        requests: { cpu: 10m, memory: 48Mi }
+        limits: { memory: 144Mi }
+      # Rendered as operator flags, so it sizes every config-reloader the operator runs.
+      prometheusConfigReloader:
+        resources:
+          requests: { cpu: 10m, memory: 32Mi }
+          limits: { memory: 96Mi }
+    prometheus-node-exporter:
+      resources:
+        requests: { cpu: 10m, memory: 32Mi }
+        limits: { memory: 96Mi }
     kube-state-metrics:
+      resources:
+        requests: { cpu: 10m, memory: 96Mi }
+        limits: { memory: 288Mi }
       prometheus:
         monitor:
           http:
@@ -63,14 +81,16 @@ spec:
         # measured 14-day footprint (blocks plus WAL 15.6 GB on 2026-10-31), so the time limit
         # binds first and the cap only catches runaway series growth.
         retentionSize: 30GB
-        # Memory follows the series count, not retention. The limit is three times
-        # the measured peak, because replaying the WAL after a restart needs more
-        # than steady state and a limit that is too tight ends in a crash loop.
+        # Memory follows the series count, not retention: a 2.4Gi peak at 417k series, read
+        # 2026-12-14. The limit is three times the request, because replaying the WAL after a
+        # restart can need more than steady state, and a limit that is too tight ends in a
+        # crash loop.
         resources:
           requests:
-            memory: 1Gi
+            cpu: 50m
+            memory: 2560Mi
           limits:
-            memory: 3Gi
+            memory: 7680Mi
         # Use every monitor and rule in the cluster, not only this release's.
         podMonitorSelectorNilUsesHelmValues: false
         probeSelectorNilUsesHelmValues: false
@@ -130,6 +150,10 @@ spec:
         secrets:
           - alertmanager-secret
         #% endif %#
+        # 7-day peak 55Mi, read 2026-12-14.
+        resources:
+          requests: { cpu: 10m, memory: 64Mi }
+          limits: { memory: 192Mi }
         storage:
           volumeClaimTemplate:
             spec:
@@ -144,11 +168,13 @@ spec:
       # Grafana reads grafana-secret into its environment only at start.
       annotations:
         reloader.stakater.com/auto: "true"
+      # 7-day peak 555Mi, read 2026-12-14.
       resources:
         requests:
-          memory: 256Mi
+          cpu: 10m
+          memory: 576Mi
         limits:
-          memory: 768Mi
+          memory: 1728Mi
       # The volume is ReadWriteOnce, so the old pod has to stop first.
       deploymentStrategy:
         type: Recreate
@@ -167,12 +193,16 @@ spec:
         #% for plugin, enabled in grafana_plugins.items() if enabled %#
         - #{ plugin }#
         #% endfor %#
-      #% if grafana_plugins["grafana-llm-app"] %#
-      # Loads the grafana-llm-app provisioning ConfigMap, labelled grafana_plugin.
       sidecar:
+        # Shared by every sidecar container; 7-day peak 96Mi each, read 2026-12-14.
+        resources:
+          requests: { cpu: 10m, memory: 112Mi }
+          limits: { memory: 336Mi }
+        #% if grafana_plugins["grafana-llm-app"] %#
+        # Loads the grafana-llm-app provisioning ConfigMap, labelled grafana_plugin.
         plugins:
           enabled: true
-      #% endif %#
+        #% endif %#
       route:
         main:
           enabled: true
