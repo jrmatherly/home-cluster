@@ -12,6 +12,13 @@ spec:
     crds:
       enabled: true
     replicaCount: #{ 2 if nodes | length > 1 else 1 }#
+    #% if nodes | length > 1 %#
+    # A drain evicts one of the 2 pods at a time; AlwaysAllow lets it evict a pod that is not Ready.
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+      unhealthyPodEvictionPolicy: AlwaysAllow
+    #% endif %#
     dns01RecursiveNameservers: https://1.1.1.1:443/dns-query,https://1.0.0.1:443/dns-query
     dns01RecursiveNameserversOnly: true
     # Requests at the 7-day peak and memory limits at three times it, read 2026-12-14.
@@ -23,6 +30,24 @@ spec:
         requests: { cpu: 10m, memory: 128Mi }
         limits: { memory: 384Mi }
     webhook:
+      # failurePolicy Fail: with one replica, a drain of its node rejects every Certificate write.
+      replicaCount: #{ 2 if nodes | length > 1 else 1 }#
+      #% if nodes | length > 1 %#
+      podDisruptionBudget:
+        enabled: true
+        minAvailable: 1
+        unhealthyPodEvictionPolicy: AlwaysAllow
+      # Soft, so a drain or a full node never leaves a replica Pending.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: webhook
+              app.kubernetes.io/instance: cert-manager
+              app.kubernetes.io/component: webhook
+      #% endif %#
       resources:
         requests: { cpu: 10m, memory: 32Mi }
         limits: { memory: 96Mi }

@@ -8,6 +8,16 @@ spec:
     kind: OCIRepository
     name: external-secrets
   interval: 1h
+  # The chart has no key for it: without AlwaysAllow, two webhook pods that are
+  # Running but not Ready would stall a drain until it times out.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target: { kind: PodDisruptionBudget, name: external-secrets-webhook-pdb }
+            patch: |
+              - op: add
+                path: /spec/unhealthyPodEvictionPolicy
+                value: AlwaysAllow
   values:
     installCRDs: true
     crds:
@@ -26,6 +36,15 @@ spec:
         limits: { memory: 384Mi }
     webhook:
       replicaCount: 2
+      # failurePolicy Fail: keeps one webhook pod up through a drain.
+      podDisruptionBudget:
+        enabled: true
+        minAvailable: 1
+      # Soft; the chart fills in the label selector.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
       resources:
         requests: { cpu: 10m, memory: 160Mi }
         limits: { memory: 480Mi }
