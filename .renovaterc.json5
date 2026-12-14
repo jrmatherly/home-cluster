@@ -55,6 +55,15 @@
       ],
       datasourceTemplate: "docker",
     },
+    {
+      description: "The ToolHive Registry Server chart takes its image as one string, image.registryServerUrl, which no built-in manager reads",
+      customType: "regex",
+      managerFilePatterns: ["/toolhive-registry/app/helmrelease\\.ya?ml(?:\\.j2)?$/"],
+      matchStrings: [
+        "registryServerUrl: (?<depName>[^:\\s]+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]{64})",
+      ],
+      datasourceTemplate: "docker",
+    },
   ],
   packageRules: [
     {

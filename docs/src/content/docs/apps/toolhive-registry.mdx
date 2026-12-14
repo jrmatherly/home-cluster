@@ -1,0 +1,49 @@
+---
+title: ToolHive Registry
+description: Run a private MCP server catalog that members browse from the ToolHive desktop app, signed in with Pocket ID.
+sidebar:
+  order: 29
+---
+
+The ToolHive Registry Server is a private catalog of MCP servers. Members browse and install from it in the ToolHive desktop app or the `thv` command-line tool, after signing in with Pocket ID. It is served at `https://registry.${SECRET_DOMAIN}` on the internal gateway, so it works only on the LAN. The deployment is in Git: the `[toolhive_registry]` section of `cluster.toml` and `kubernetes/apps/toolhive-registry/`.
+
+"Template" is a file under `template/config/kubernetes/apps/toolhive-registry/`. "Docs" is [Stacklok's Registry Server guide](https://docs.stacklok.com/toolhive/guides-registry), read on 2026-12-14.
+
+## What it holds
+
+- The catalog is `registry.json` in a public Git repository, which the server syncs every 30 minutes. A change to the catalog is a pull request there, never an API call: the admin API is off, so every member can only read (template, `helmrelease.yaml.j2`).
+- The server keeps the synced catalog in its own CloudNativePG cluster, `toolhive-registry-db`, one instance, backed up daily. If a commit breaks `registry.json`, the sync fails and the last good catalog stays.
+
+## Create the Pocket ID client
+
+1. In the Pocket ID admin UI, create a user group `mcp_registry_users`, and add the members who may use the catalog.
+2. Create an OIDC client: **Public client** (no secret; it uses PKCE), callback URL `http://localhost/callback`, and limit it to the group `mcp_registry_users`. Pocket ID accepts the callback on any local port, which the desktop app needs.
+3. Copy its client ID.
+
+## Fill `cluster.toml` and deploy
+
+1. Set `[toolhive_registry] enabled = true` and `oidc_client_id` to the client ID. The validator also needs `[pocket_id]`, `[postgres.backup]` and an ingress mode other than `none`.
+2. Run `just configure`, then commit and push.
+
+## Connect the desktop app
+
+1. Open ToolHive, then **Settings** > **Registry** > **Registry Server API**.
+2. Enter the URL `https://registry.${SECRET_DOMAIN}/registry/default`.
+3. Expand **Authenticate with your OIDC provider**: Client ID is the client ID above, Issuer URL is `https://auth.${SECRET_DOMAIN}`.
+4. Save. ToolHive opens Pocket ID in the browser; sign in with your passkey.
+
+With `thv`:
+
+```bash
+thv registry login -p --registry https://registry.${SECRET_DOMAIN}/registry/default --issuer https://auth.${SECRET_DOMAIN} --client-id <client ID>
+```
+
+`-p` lets `thv` reach a private address. Without it, `thv` saves the URL as a plain JSON registry and never signs in.
+
+## Why it is read-only
+
+Without an authorization policy, the server lets any signed-in caller use every endpoint, publishing included (docs, Authorization). The template mounts a Cedar policy that lets a signed-in caller read the catalog and nothing else, and leaves the admin API off. The server reads the policy once, so an edit to it needs a pod restart.
+
+## Add a server to the catalog
+
+Open a pull request on the catalog repository that adds one entry to `data.servers`, and validate it with the command in that repository's README. The server picks it up at its next sync.
