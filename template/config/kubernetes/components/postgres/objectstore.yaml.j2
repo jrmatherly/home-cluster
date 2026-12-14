@@ -22,8 +22,9 @@ spec:
       compression: gzip
     wal:
       compression: gzip
-  # The plugin's sidecar in every instance pod. 7-day peak 207Mi (assay-db), p95 CPU under 10m
-  # everywhere else (2026-12-14): request at the peak, limit at three times it.
+  # The plugin's sidecar in every instance pod. 7-day peak 173Mi (matherlynet-db), p95 CPU under
+  # 10m (2026-12-14): request above the peak, limit at three times it. The plugin adds the sidecar
+  # when a pod is created, so a change here applies only after `kubectl cnpg restart`.
   instanceSidecarConfiguration:
     resources:
       requests:
