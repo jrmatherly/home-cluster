@@ -1123,6 +1123,7 @@ def test_open_cowork_gate_follows_client_id():
             "open_cowork.oidc_client_id": None,
             "open_cowork.workspaces": None,
             "open_cowork.automations": None,
+            "open_cowork.d7_decision": None,
             "toolhive.enabled": None,
             "toolhive.upstream_providers": None,
         },
@@ -1218,6 +1219,19 @@ def test_open_cowork_needs_public_pocket_id():
     for section in ("assay", "actual_budget", "media", "ai_workspace", "career_ops"):
         raw.get(section, {}).pop("public", None)
     with pytest.raises(ConfigError, match="open_cowork requires pocket_id.public"):
+        _load_raw(raw)
+
+
+def test_open_cowork_d7_decision_is_optional():
+    raw = config_from("public.toml", **{"open_cowork.d7_decision": None})
+    assert _load_raw(raw).open_cowork.d7_decision == ""
+    public = _load_raw(config_from("public.toml"))
+    assert public.open_cowork.d7_decision == "decisions/2026-12-xx-d7.md"
+
+
+def test_open_cowork_d7_decision_rejects_quotes():
+    raw = config_from("public.toml", **{"open_cowork.d7_decision": 'a"b'})
+    with pytest.raises(ConfigError, match=r"open_cowork\.d7_decision"):
         _load_raw(raw)
 
 

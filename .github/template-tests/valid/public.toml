@@ -184,6 +184,7 @@ oidc_client_id = "fake-open-cowork"
 workspaces = true
 workspaces_oidc_client_id = "fake-open-cowork-ws"
 automations = true
+d7_decision = "decisions/2026-12-xx-d7.md"
 
 [toolhive]
 enabled = true

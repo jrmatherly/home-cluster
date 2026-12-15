@@ -611,6 +611,8 @@ class OpenCowork(Model):
     workspaces_oidc_client_id: str = Field(default="", pattern=r"^[A-Za-z0-9._~-]*$")
     # Scheduled `opencode run` automations: CronJobs in the automations namespace, under gVisor.
     automations: bool = False
+    # Path of the D7 decision record; set, it lifts open-cowork's seat gate on model keys.
+    d7_decision: str = Field(default="", pattern=r"^[A-Za-z0-9._/-]*$")
 
 
 class Toolhive(Model):
@@ -1335,6 +1337,10 @@ class Config(Model):
                 "open_cowork requires pocket_id.public: desktop and CLI sign-in from the "
                 "internet must reach the Pocket ID login"
             )
+        if self.open_cowork_enabled and not self.cliproxyapi_enabled:
+            raise ValueError(
+                "open_cowork requires cliproxyapi: its models and budgets go through the proxy"
+            )
         if self.open_cowork.workspaces and not self.open_cowork_enabled:
             raise ValueError(
                 "open_cowork.workspaces requires open_cowork.oidc_client_id: "
@@ -1353,6 +1359,11 @@ class Config(Model):
             raise ValueError(
                 "open_cowork.automations requires open_cowork.oidc_client_id: "
                 "automations are scheduled by the open-cowork server"
+            )
+        if self.open_cowork.d7_decision and not self.open_cowork_enabled:
+            raise ValueError(
+                "open_cowork.d7_decision requires open_cowork.oidc_client_id: "
+                "the seat gate it lifts is the open-cowork server's"
             )
         if self.open_cowork_automations_enabled and not self.gvisor_enabled:
             raise ValueError(

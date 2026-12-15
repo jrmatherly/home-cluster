@@ -886,6 +886,12 @@
           "default": false,
           "title": "Automations",
           "type": "boolean"
+        },
+        "d7_decision": {
+          "default": "",
+          "pattern": "^[A-Za-z0-9._/-]*$",
+          "title": "D7 Decision",
+          "type": "string"
         }
       },
       "title": "OpenCowork",
@@ -1446,7 +1452,8 @@
         "oidc_client_id": "",
         "workspaces": false,
         "workspaces_oidc_client_id": "",
-        "automations": false
+        "automations": false,
+        "d7_decision": ""
       }
     },
     "toolhive": {

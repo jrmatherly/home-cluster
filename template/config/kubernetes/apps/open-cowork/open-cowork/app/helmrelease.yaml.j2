@@ -72,6 +72,10 @@ spec:
               # address; Better Auth's own IP rule reads the same two settings. Never
               # add the node CIDR: everything left of it is client-supplied.
               CLIENT_IP_TRUSTED_PROXIES: "#{ kubernetes.pod_cidr }#"
+              #% if open_cowork.d7_decision %#
+              # The D7 record lifts the seat gate on model keys; unset keeps it.
+              OCW_D7_DECISION: "#{ open_cowork.d7_decision }#"
+              #% endif %#
               #% if toolhive_enabled %#
               # vMCP checks tokens here as this client (the secret is in
               # open-cowork-secret). open-cowork writes the Cedar policy mcp-policy

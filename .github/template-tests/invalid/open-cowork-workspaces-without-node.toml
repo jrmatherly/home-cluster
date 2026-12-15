@@ -31,6 +31,9 @@ bucket = "fake"
 enabled = true
 public = true
 
+[cliproxyapi]
+enabled = true
+
 [open_cowork]
 oidc_client_id = "fake"
 workspaces = true

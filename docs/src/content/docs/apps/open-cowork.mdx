@@ -20,7 +20,7 @@ open-cowork is the org server for the OpenWork desktop app, the OpenCode CLI and
 
 ## What it is
 
-The server runs in the `open-cowork` namespace under the `restricted` pod security level, with its own CloudNativePG database, `open-cowork-db`. The database has two instances and is backed up daily at 06:45 UTC. Pocket ID is the only sign-in. The section needs `[pocket_id]` with `public = true`, because desktop and CLI sign-in come from the internet, and `[postgres.backup]`.
+The server runs in the `open-cowork` namespace under the `restricted` pod security level, with its own CloudNativePG database, `open-cowork-db`. The database has two instances and is backed up daily at 06:45 UTC. Pocket ID is the only sign-in. The section needs `[pocket_id]` with `public = true`, because desktop and CLI sign-in come from the internet, `[postgres.backup]`, and `[cliproxyapi]`, which its models and budgets go through.
 
 ## Upgrading the server
 
@@ -70,7 +70,7 @@ The vault item `open-cowork` (see [External Secrets and 1Password](/apps/externa
 
 `KEY_ENCRYPTION_KEYS` is a keyring, and its first entry is the current key. Rotate it only by putting a new `kN:` entry first. Never change or remove an existing entry: every row sealed under that id becomes unreadable.
 
-With `[cliproxyapi]` on, the server also reads `MANAGEMENT_KEY` from the `cliproxyapi` item.
+The server also reads `MANAGEMENT_KEY` from the `cliproxyapi` item.
 
 Then set `oidc_client_id` in `[open_cowork]` and check the fields:
 
