@@ -71,6 +71,8 @@ spec:
               # address; Better Auth's own IP rule reads the same two settings. Never
               # add the node CIDR: everything left of it is client-supplied.
               CLIENT_IP_TRUSTED_PROXIES: "10.42.0.0/16"
+              # The D7 record lifts the seat gate on model keys; unset keeps it.
+              OCW_D7_DECISION: "decisions/2026-12-14-d7.md"
               # vMCP checks tokens here as this client (the secret is in
               # open-cowork-secret). open-cowork writes the Cedar policy mcp-policy
               # and waits for the vMCP Deployment's rollout (the mcp Role names it).
