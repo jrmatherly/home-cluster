@@ -160,6 +160,7 @@ git_webhooks = true
 enabled = true
 ohmycpa = true
 github = true
+anthropic = true
 
 [career_ops]
 oidc_client_id = "fake-career-ops"

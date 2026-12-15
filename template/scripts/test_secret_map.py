@@ -125,6 +125,7 @@ def test_disabled_feature_needs_nothing():
         ({"langfuse_enabled": True}, "langfuse/SALT"),
         ({"itsaplan_enabled": True}, "itsaplan/APP_ENCRYPTION_KEY"),
         ({"cliproxyapi_enabled": True}, "cliproxyapi/API_KEY"),
+        ({"cliproxyapi": {"anthropic": True}}, "cliproxyapi/ANTHROPIC_API_KEY"),
         ({"career_ops_enabled": True}, "career-ops/PUBLISH_ALLOWED_EMAILS"),
         ({"firecrawl_enabled": True}, "firecrawl/POSTGRES_PASSWORD"),
         ({"firecrawl_enabled": True}, "firecrawl/GATEWAY_API_KEY"),

@@ -141,6 +141,7 @@ _FIELDS: list[tuple[str, str, str | None]] = [
     ("cliproxyapi.manager_admin_key", "cliproxyapi_enabled", LONG_SECRET),
     ("cliproxyapi.ohmycpa_master_key", "ohmycpa_enabled", r'^$|^[0-9a-f]{64}$'),
     ("cliproxyapi.github_token", "cliproxyapi.github", None),
+    ("cliproxyapi.anthropic_api_key", "cliproxyapi.anthropic", SECRET),
     ("career_ops.oidc_client_secret", "career_ops_enabled", SECRET),
     ("career_ops.publish_secret", "career_ops_enabled", LONG_SECRET),
     ("career_ops.publish_auth_secret", "career_ops_enabled", LONG_SECRET),

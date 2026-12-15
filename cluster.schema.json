@@ -281,6 +281,11 @@
           "default": false,
           "title": "Github",
           "type": "boolean"
+        },
+        "anthropic": {
+          "default": false,
+          "title": "Anthropic",
+          "type": "boolean"
         }
       },
       "title": "CliProxyApi",
@@ -1410,7 +1415,8 @@
       "default": {
         "enabled": false,
         "ohmycpa": false,
-        "github": false
+        "github": false,
+        "anthropic": false
       }
     },
     "career_ops": {

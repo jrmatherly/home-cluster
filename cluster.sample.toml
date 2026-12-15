@@ -1130,6 +1130,16 @@ schematic_id = ""
 
 # github = false
 
+# Adds the Anthropic API key in the vault field ANTHROPIC_API_KEY to the seed
+# config as a Claude credential, for open-cowork's user keys. Every client key
+# with no cpa-key-billing route can then be served by it, so bind each service
+# key to a route that denies it before a re-seed. A change reaches a running
+# proxy only by re-seeding or through the management API. Needs enabled and
+# [open_cowork], whose cpa-key-billing plugin holds those routes.
+# OPTIONAL. Default: false
+
+# anthropic = false
+
 # =============================================================================
 #    career-ops, a job-search dashboard, at https://career.<domain.name> on the
 #    internal gateway, and also on the external gateway with public = true.

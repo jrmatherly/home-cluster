@@ -529,10 +529,12 @@ class CliProxyApi(Model):
     # The seed config carries the GitHub token in the vault, for the plugin store's
     # release lookups.
     github: bool = False
+    # The seed config adds the Anthropic API key in the vault as a Claude credential.
+    anthropic: bool = False
 
     @model_validator(mode="after")
     def check(self) -> Self:
-        for name in ("ohmycpa", "github"):
+        for name in ("ohmycpa", "github", "anthropic"):
             if getattr(self, name) and not self.enabled:
                 raise ValueError(f"cliproxyapi.{name} needs enabled")
         return self
@@ -1364,6 +1366,11 @@ class Config(Model):
             raise ValueError(
                 "open_cowork.d7_decision requires open_cowork.oidc_client_id: "
                 "the seat gate it lifts is the open-cowork server's"
+            )
+        if self.cliproxyapi.anthropic and not self.open_cowork_enabled:
+            raise ValueError(
+                "cliproxyapi.anthropic requires open_cowork: only cpa-key-billing routes, seeded "
+                "with it, keep other client keys off the API key"
             )
         if self.open_cowork_automations_enabled and not self.gvisor_enabled:
             raise ValueError(

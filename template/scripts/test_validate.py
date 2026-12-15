@@ -1124,6 +1124,7 @@ def test_open_cowork_gate_follows_client_id():
             "open_cowork.workspaces": None,
             "open_cowork.automations": None,
             "open_cowork.d7_decision": None,
+            "cliproxyapi.anthropic": None,
             "toolhive.enabled": None,
             "toolhive.upstream_providers": None,
         },
