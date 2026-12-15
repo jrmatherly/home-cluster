@@ -15,7 +15,8 @@ spec:
     pods: "4"
     # Personal agents' session claims, archived agents' included until purged: 3
     # members x 10 claims x 1Gi. local-path enforces no size, so the count is the real
-    # cap; raise both lines together.
+    # cap; raise both lines together. With the workspaces quota the nominal total
+    # exceeds the shared 128 GiB disk; WorkspaceDiskLow watches the real use.
     local-path-workspaces.storageclass.storage.k8s.io/persistentvolumeclaims: "30"
     local-path-workspaces.storageclass.storage.k8s.io/requests.storage: 30Gi
     # No claim here lands on nodefs, a claim with no class included: it gets the

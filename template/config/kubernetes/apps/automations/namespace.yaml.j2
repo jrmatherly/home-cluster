@@ -2,6 +2,8 @@
 ---
 # Prune stays on: the database is the source of truth and the reconciler re-creates
 # every object, so turning the flag off may delete the CronJobs open-cowork made.
+# Not the personal agents' session claims: their PVs are Delete, so pruning erases
+# every agent's conversation history.
 apiVersion: v1
 kind: Namespace
 metadata:
