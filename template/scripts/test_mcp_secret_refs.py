@@ -1,9 +1,10 @@
-"""Every Secret key a ToolHive object in mcp names is one an ExternalSecret there makes.
+"""Every Secret key an object in mcp names is one an ExternalSecret there makes.
 
 kubeconform checks each object alone, so a gate that drops a key from the
-ExternalSecret still renders while vMCP's auth config points at nothing. The live
-config runs remote sessions with no upstream providers, a path no valid fixture
-takes, so this also renders the public fixture without its providers.
+ExternalSecret, or drops the ExternalSecret from its kustomization, still renders
+while vMCP's auth config points at nothing. The live config runs remote sessions
+with no upstream providers, a path no valid fixture takes, so this also renders the
+public fixture without its providers.
 """
 
 import os
@@ -17,23 +18,29 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / ".github/template-tests/valid/public.toml"
-SECRET_REFS = ("clientSecretRef", "valueSecretRef")
+SECRET_REFS = ("clientSecretRef", "valueSecretRef", "secretKeyRef")
+REMOTE_SESSION = (
+    "MCPExternalAuthConfig/remote-session-exchange",
+    ("mcp-introspection", "exchange-client-secret"),
+)
 
 
 def render(config: Path, out: Path) -> Path:
     env = os.environ | {"HOME_CLUSTER_CONFIG": str(config), "PYTHONDONTWRITEBYTECODE": "1"}
-    subprocess.run(
+    run = subprocess.run(
         [sys.executable, "-m", "makejinja", "--output", str(out)],
         cwd=ROOT,
         env=env,
-        check=True,
         capture_output=True,
+        text=True,
+        check=False,
     )
+    assert run.returncode == 0, run.stderr
     return out / "kubernetes/apps/mcp"
 
 
 @pytest.fixture(scope="module", params=["all-providers", "no-providers"])
-def mcp(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Path:
+def variant(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory):
     tmp = tmp_path_factory.mktemp(request.param)
     config = FIXTURE
     if request.param == "no-providers":
@@ -42,11 +49,20 @@ def mcp(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
         assert len(kept) == len(lines) - 1, "public.toml must set upstream_providers"
         config = tmp / "config.toml"
         config.write_text("".join(kept))
-    return render(config, tmp / "out")
+    return request.param, render(config, tmp / "out")
+
+
+def applied_files(root: Path) -> Iterator[Path]:
+    """The files a kustomization.yaml lists: Flux applies nothing else."""
+    for kustomization in sorted(root.rglob("kustomization.yaml")):
+        for entry in yaml.safe_load(kustomization.read_text()).get("resources") or []:
+            path = (kustomization.parent / entry).resolve()
+            if path.is_file():
+                yield path
 
 
 def documents(root: Path) -> Iterator[dict]:
-    for path in sorted(root.rglob("*.yaml")):
+    for path in applied_files(root):
         for doc in yaml.safe_load_all(path.read_text()):
             if isinstance(doc, dict):
                 yield doc
@@ -66,20 +82,24 @@ def secret_refs(node: object) -> Iterator[tuple[str, str]]:
 
 def produced_keys(spec: dict) -> set[tuple[str, str]]:
     target = spec["target"]["name"]
-    keys = set((spec["target"].get("template") or {}).get("data") or {})
-    keys |= {entry["secretKey"] for entry in spec.get("data") or []}
+    template = (spec["target"].get("template") or {}).get("data")
+    # With a template, ESO's default merge policy writes only the template's keys.
+    keys = set(template) if template else {e["secretKey"] for e in spec.get("data") or []}
     return {(target, key) for key in keys}
 
 
-def test_every_toolhive_secret_ref_is_produced(mcp: Path):
+def test_every_secret_ref_is_produced(variant):
+    name, mcp = variant
     produced: set[tuple[str, str]] = set()
-    wanted: dict[tuple[str, str], str] = {}
+    wanted: list[tuple[str, tuple[str, str]]] = []
     for doc in documents(mcp):
-        if doc["kind"] == "ExternalSecret":
+        if doc.get("kind") == "ExternalSecret":
             produced |= produced_keys(doc["spec"])
-        elif doc["kind"].startswith("MCP"):
-            for ref in secret_refs(doc.get("spec")):
-                wanted[ref] = f"{doc['kind']}/{doc['metadata']['name']}"
-    assert wanted, "no ToolHive object names a Secret; the render changed shape"
-    missing = {owner: ref for ref, owner in wanted.items() if ref not in produced}
-    assert not missing
+        else:
+            owner = f"{doc.get('kind')}/{doc.get('metadata', {}).get('name')}"
+            wanted += [(owner, ref) for ref in secret_refs(doc.get("spec"))]
+    assert wanted, "no object names a Secret; the render changed shape"
+    if name == "no-providers":
+        assert REMOTE_SESSION in wanted, "public.toml must keep remote_sessions on"
+    missing = [(owner, ref) for owner, ref in wanted if ref not in produced]
+    assert not missing, f"refs no ExternalSecret in mcp produces: {missing}"
