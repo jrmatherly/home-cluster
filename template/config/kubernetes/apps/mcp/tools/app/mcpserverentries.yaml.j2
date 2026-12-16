@@ -57,7 +57,9 @@ spec:
 apiVersion: toolhive.stacklok.dev/v1beta1
 kind: MCPServerEntry
 metadata:
-  name: openwork-helper
+  # The 0- prefix sorts it first: vMCP keeps the first backend by name for a shared
+  # resource URI, and this one serves the org skill:// catalog.
+  name: 0-openwork-helper
 spec:
   transport: streamable-http
   groupRef:

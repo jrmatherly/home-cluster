@@ -8,13 +8,18 @@ spec:
   groupRef:
     name: tools
   config:
+    instructions:
+      mode: append
+      value: |
+        Your organization's tools are listed on this server by name. Use search_capabilities to find one, then call it by its listed name. execute_capability does not run tools.
+        Organization skills are instructions your administrator published. Call list_skills to see them, and get_skill with {"name": "<capability>"} to read one in full before you follow it.
     aggregation:
       conflictResolution: prefix
       conflictResolutionConfig:
         prefixFormat: "{workload}_"
       # Hide the helper's raw tools; the composite steps below still call them.
       tools:
-        - workload: openwork-helper
+        - workload: 0-openwork-helper
           excludeAll: true
         #% if firecrawl_enabled %#
         # The rest of firecrawl-mcp's tools need Firecrawl's cloud.
@@ -36,7 +41,7 @@ spec:
               type: string
         steps:
           - id: s
-            tool: openwork-helper.search_capabilities
+            tool: 0-openwork-helper.search_capabilities
             arguments:
               query: "{{.params.query}}"
               intent: "{{.params.intent}}"
@@ -53,11 +58,34 @@ spec:
             - name
         steps:
           - id: e
-            tool: openwork-helper.execute_capability
+            tool: 0-openwork-helper.execute_capability
             arguments:
               name: "{{.params.name}}"
               # The step receives this as a JSON string; the helper parses it.
               arguments: "{{json .params.arguments}}"
+      - name: get_skill
+        description: Read one organization skill's full instructions by name or capability.
+        parameters:
+          type: object
+          properties:
+            name:
+              type: string
+          required:
+            - name
+        steps:
+          - id: g
+            tool: 0-openwork-helper.get_skill
+            arguments:
+              name: "{{.params.name}}"
+      - name: list_skills
+        description: List the organization's skills.
+        parameters:
+          type: object
+          properties: {}
+        steps:
+          - id: l
+            tool: 0-openwork-helper.list_skills
+            arguments: {}
   incomingAuth:
     type: oidc
     oidcConfigRef:

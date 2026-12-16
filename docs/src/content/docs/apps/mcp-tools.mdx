@@ -94,7 +94,7 @@ After the push and `just kube reconcile`:
     ```
 
 5. Once Open CoWork can mint MCP tokens: a fresh token gets `200` on `initialize` through `/mcp/agent` and through `/mcp/agent/connections/tools`.
-6. Once Open CoWork serves the composite helper: `kubectl get virtualmcpserver tools -n mcp -o yaml` shows `openwork-helper` healthy, and `tools/list` through `/mcp/agent` holds `search_capabilities` and `execute_capability`, unprefixed.
+6. Once Open CoWork serves the composite helper: `kubectl get virtualmcpserver tools -n mcp -o yaml` shows `0-openwork-helper` healthy, and `tools/list` through `/mcp/agent` holds `search_capabilities`, `execute_capability`, `get_skill` and `list_skills`, unprefixed.
 
 Until the Open CoWork image with these features runs, the helper backend is unhealthy and the two desktop tools are missing. That is expected.
 
