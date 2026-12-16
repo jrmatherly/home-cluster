@@ -12,14 +12,14 @@ The org MCP gateway behind [Open CoWork](/apps/open-cowork/) runs on ToolHive. I
 | Step | State |
 | --- | --- |
 | Templates: section, operator, vMCP, backends, policy seed, route, fences, open-cowork Role and env | Live since 2026-12-09 |
-| ToolHive version | 0.79.1 since 2026-12-12, after open-cowork's ToolHive smoke passed on it |
+| ToolHive version | 0.80.0 since 2026-12-16, after open-cowork's ToolHive smoke passed on it |
 | Vault item `toolhive` | Created; the `mcp` Secrets sync |
 | Rollout | vMCP `tools` Ready with its four backends: DeepWiki, Context7, Trommel and Open CoWork's helper |
 | Open CoWork image with token mint, introspection and the composite helper | Released in 0.2.0; 0.5.0 runs |
 
 ## What it is
 
-The ToolHive operator (chart pinned in the template, 0.79.1 on 2026-12-12) runs in `toolhive-system`. In the `mcp` namespace it deploys one virtual MCP server, vMCP `tools`, over the org's MCP backends. The desktop app, its plugin, the CLI, workspaces and automations reach it at `https://cowork.${SECRET_DOMAIN}/mcp/agent` and `https://cowork.${SECRET_DOMAIN}/mcp/agent/connections/tools`.
+The ToolHive operator (chart pinned in the template, 0.80.0 on 2026-12-16) runs in `toolhive-system`. In the `mcp` namespace it deploys one virtual MCP server, vMCP `tools`, over the org's MCP backends. The desktop app, its plugin, the CLI, workspaces and automations reach it at `https://cowork.${SECRET_DOMAIN}/mcp/agent` and `https://cowork.${SECRET_DOMAIN}/mcp/agent/connections/tools`.
 
 - vMCP checks every token with the Open CoWork server. Clients carry an opaque MCP token that Open CoWork mints, so the section needs `[open_cowork]`.
 - Open CoWork owns the Cedar policy `mcp-policy`, which decides who may list and call which tool. The policy starts as default-deny, and an admin grants tools in the Open CoWork admin portal.
