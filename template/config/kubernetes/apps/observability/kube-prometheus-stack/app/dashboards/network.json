@@ -37,10 +37,10 @@
           "uid": "${datasource}"
         },
         "query": {
-          "query": "label_values(hubble_policy_verdicts_total, source_namespace)",
+          "query": "label_values({__name__=~\"hubble_(drop|flows_to_world|policy_verdicts)_total\"}, source_namespace)",
           "refId": "ns"
         },
-        "definition": "label_values(hubble_policy_verdicts_total, source_namespace)",
+        "definition": "label_values({__name__=~\"hubble_(drop|flows_to_world|policy_verdicts)_total\"}, source_namespace)",
         "refresh": 2,
         "multi": true,
         "includeAll": true,
@@ -206,7 +206,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(envoy_http_downstream_rq_xx{envoy_response_code_class=\"5\",envoy_http_conn_manager_prefix=~\"https-.*\"}[5m])) / sum(rate(envoy_http_downstream_rq_total{envoy_http_conn_manager_prefix=~\"https-.*\"}[5m]))",
+          "expr": "(sum(rate(envoy_http_downstream_rq_xx{envoy_response_code_class=\"5\",envoy_http_conn_manager_prefix=~\"https?-.*\"}[5m])) or vector(0)) / sum(rate(envoy_http_downstream_rq_total{envoy_http_conn_manager_prefix=~\"https?-.*\"}[5m]))",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -932,7 +932,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Route latency p95 (top 10)",
+      "title": "Slowest routes, p95",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -1028,7 +1028,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Active upstream connections by gateway",
+      "title": "Active upstream connections by gateway pod",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -1270,7 +1270,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (nodename, device) (rate(node_network_receive_bytes_total{device=~\"(ens|eno|enp|eth|bond|vmbr).*\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info)",
+          "expr": "sum by (nodename, device) (rate(node_network_receive_bytes_total{device=~\"(ens|eno|enp|eth|nic|bond|vmbr).*\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info)",
           "legendFormat": "{{nodename}} {{device}}",
           "datasource": {
             "type": "prometheus",
@@ -1318,7 +1318,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (nodename, device) (rate(node_network_transmit_bytes_total{device=~\"(ens|eno|enp|eth|bond|vmbr).*\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info)",
+          "expr": "sum by (nodename, device) (rate(node_network_transmit_bytes_total{device=~\"(ens|eno|enp|eth|nic|bond|vmbr).*\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info)",
           "legendFormat": "{{nodename}} {{device}}",
           "datasource": {
             "type": "prometheus",
@@ -1366,7 +1366,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (nodename) (rate(node_network_receive_errs_total{device=~\"(ens|eno|enp|eth|bond|vmbr).*\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info) > 0",
+          "expr": "sum by (nodename) (rate(node_network_receive_errs_total{device=~\"(ens|eno|enp|eth|nic|bond|vmbr).*\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info) > 0",
           "legendFormat": "rx errs {{nodename}}",
           "datasource": {
             "type": "prometheus",
@@ -1375,7 +1375,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum by (nodename) (rate(node_network_transmit_errs_total{device=~\"(ens|eno|enp|eth|bond|vmbr).*\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info) > 0",
+          "expr": "sum by (nodename) (rate(node_network_transmit_errs_total{device=~\"(ens|eno|enp|eth|nic|bond|vmbr).*\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info) > 0",
           "legendFormat": "tx errs {{nodename}}",
           "datasource": {
             "type": "prometheus",
@@ -1384,7 +1384,7 @@
         },
         {
           "refId": "C",
-          "expr": "sum by (nodename) (rate(node_network_receive_drop_total{device=~\"(ens|eno|enp|eth|bond|vmbr).*\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info) > 0",
+          "expr": "sum by (nodename) (rate(node_network_receive_drop_total{device=~\"(ens|eno|enp|eth|nic|bond|vmbr).*\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info) > 0",
           "legendFormat": "rx drop {{nodename}}",
           "datasource": {
             "type": "prometheus",
@@ -1393,7 +1393,7 @@
         },
         {
           "refId": "D",
-          "expr": "sum by (nodename) (rate(node_network_transmit_drop_total{device=~\"(ens|eno|enp|eth|bond|vmbr).*\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info) > 0",
+          "expr": "sum by (nodename) (rate(node_network_transmit_drop_total{device=~\"(ens|eno|enp|eth|nic|bond|vmbr).*\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info) > 0",
           "legendFormat": "tx drop {{nodename}}",
           "datasource": {
             "type": "prometheus",
@@ -1475,7 +1475,7 @@
     {
       "type": "timeseries",
       "title": "Conntrack table use",
-      "description": "",
+      "description": "Host netfilter conntrack only. Cilium tracks pod and Service traffic in its own BPF maps (see BPF map pressure).",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1521,6 +1521,59 @@
       "id": 33
     },
     {
+      "type": "table",
+      "title": "Link carrier changes (window)",
+      "description": "Each change is a link going down or up. vs03 nic0 flaps have restarted pods before.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 80
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (nodename, device) (increase(node_network_carrier_changes_total{device=~\"(ens|eno|enp|eth|nic|bond|vmbr).*\"}[$__range]) * on (instance) group_left (nodename) node_uname_info) > 0",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "sortBy": [
+          {
+            "displayName": "Value",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            }
+          }
+        }
+      ],
+      "id": 34
+    },
+    {
       "type": "row",
       "title": "Cilium datapath",
       "collapsed": false,
@@ -1528,10 +1581,10 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 80
+        "y": 86
       },
       "panels": [],
-      "id": 34
+      "id": 35
     },
     {
       "type": "timeseries",
@@ -1545,7 +1598,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 81
+        "y": 87
       },
       "targets": [
         {
@@ -1588,7 +1641,7 @@
           "sort": "desc"
         }
       },
-      "id": 35
+      "id": 36
     },
     {
       "type": "timeseries",
@@ -1602,7 +1655,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 81
+        "y": 87
       },
       "targets": [
         {
@@ -1636,7 +1689,7 @@
           "sort": "desc"
         }
       },
-      "id": 36
+      "id": 37
     },
     {
       "type": "timeseries",
@@ -1650,7 +1703,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 81
+        "y": 87
       },
       "targets": [
         {
@@ -1684,7 +1737,7 @@
           "sort": "desc"
         }
       },
-      "id": 37
+      "id": 38
     },
     {
       "type": "timeseries",
@@ -1698,7 +1751,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 89
+        "y": 95
       },
       "targets": [
         {
@@ -1732,7 +1785,7 @@
           "sort": "desc"
         }
       },
-      "id": 38
+      "id": 39
     },
     {
       "type": "timeseries",
@@ -1746,7 +1799,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 89
+        "y": 95
       },
       "targets": [
         {
@@ -1780,7 +1833,7 @@
           "sort": "desc"
         }
       },
-      "id": 39
+      "id": 40
     },
     {
       "type": "row",
@@ -1790,10 +1843,10 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 96
+        "y": 102
       },
       "panels": [],
-      "id": 40
+      "id": 41
     },
     {
       "type": "table",
@@ -1807,7 +1860,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 97
+        "y": 103
       },
       "targets": [
         {
@@ -1825,7 +1878,7 @@
         "overrides": []
       },
       "options": {},
-      "id": 41
+      "id": 42
     }
   ]
 }
