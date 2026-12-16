@@ -1,0 +1,72 @@
+#% if toolhive_enabled and observability_enabled %#
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: vmcp-tools
+spec:
+  groups:
+    - name: vmcp-tools
+      rules:
+        # Only 0-openwork-helper may serve a skill:// resource. vMCP counts each routed read
+        # in a series that lives as long as its pod and first appears at 1, and every publish
+        # replaces the pod. So the bare series would fire until the next publish, and
+        # increase() alone misses a first read. A series new within the hour counts, and so
+        # does one that grew.
+        - alert: VmcpSkillReadFromOtherBackend
+          expr: |
+            count by (namespace, target_workload_id) (
+              (
+                last_over_time(toolhive_vmcp_backend_requests_total{
+                  action="read_resource", resource_uri=~"skill://.*",
+                  target_workload_id!="0-openwork-helper"
+                }[1h])
+                unless
+                last_over_time(toolhive_vmcp_backend_requests_total{
+                  action="read_resource", resource_uri=~"skill://.*",
+                  target_workload_id!="0-openwork-helper"
+                }[1h] offset 1h)
+              )
+              or
+              (
+                increase(toolhive_vmcp_backend_requests_total{
+                  action="read_resource", resource_uri=~"skill://.*",
+                  target_workload_id!="0-openwork-helper"
+                }[1h]) > 0
+              )
+            )
+          labels:
+            severity: critical
+          annotations:
+            summary: "Backend {{ $labels.target_workload_id }} served an org skill read"
+            description: >-
+              vMCP routed a skill:// read to {{ $labels.target_workload_id }} in the last hour.
+              Only 0-openwork-helper may serve org skills, so that backend lists a skill://
+              resource or template, and a member's agent may have read its content. List the
+              URIs with toolhive_vmcp_backend_requests_total{action="read_resource"}. This
+              clears about an hour after the last such read, not when the backend is fixed.
+        # The canary in open-cowork reads the index through vMCP every 5 minutes, so a flat
+        # count means the helper, vMCP, the route or this scrape is broken. It also catches
+        # the alert above going blind after a ToolHive upgrade renames the metric.
+        - alert: VmcpSkillIndexReadsStalled
+          expr: |
+            (
+              sum(changes(toolhive_vmcp_backend_requests_total{
+                action="read_resource", resource_uri="skill://index.json",
+                target_workload_id="0-openwork-helper"
+              }[30m]))
+              or vector(0)
+            ) == 0
+          for: 15m
+          labels:
+            severity: warning
+            namespace: mcp
+          annotations:
+            summary: No org skill index read has reached the helper for 45 minutes
+            description: >-
+              vMCP has served no skill://index.json read from 0-openwork-helper for 45
+              minutes. open-cowork reads it every 5 minutes, so the helper is down or fenced
+              off, vMCP or its route is down, or Prometheus no longer scrapes vMCP. Desktops
+              lose the org tools and skills while the helper is away. Read the skill_canary
+              line in kubectl -n open-cowork logs deploy/open-cowork.
+#% endif %#

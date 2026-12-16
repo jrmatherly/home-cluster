@@ -13,6 +13,7 @@ resources:
   - ./mcptelemetryconfig.yaml
   - ./networkpolicy.yaml
   - ./podmonitor.yaml
+  - ./prometheusrule.yaml
   - ./rbac.yaml
   - ./trommel-externalsecret.yaml
   - ./upstream-authconfigs.yaml
