@@ -54,3 +54,29 @@ spec:
       # Above Trommel's 330 s MCP API timeout; a shorter cut cancels the search.
       timeouts:
         request: 360s
+---
+# tools/call is not idempotent, so this route retries only what never reached vMCP.
+# The gateway policy's `reset` trigger replays a request that was already sent.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: cowork-mcp-tools
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: cowork-mcp-tools
+  # Merges into the gateway policy, keeping its compressors and tcpKeepalive; the
+  # triggers list is replaced, not appended.
+  mergeType: JSONMerge
+  retry:
+    numRetries: 2
+    retryOn:
+      triggers:
+        - connect-failure
+        - refused-stream
+        - reset-before-request
+  # Below vMCP's 120 s keep-alive, so Envoy never reuses a connection vMCP is closing.
+  timeout:
+    http:
+      connectionIdleTimeout: 60s
