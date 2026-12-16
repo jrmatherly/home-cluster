@@ -7,7 +7,7 @@ resources:
   - ./externalsecret.yaml
   - ./httproute.yaml
   - ./mcpauthzconfig.yaml
-  #% if trommel_enabled %#
+  #% if trommel_enabled or toolhive_remote_sessions %#
   - ./mcpexternalauthconfig.yaml
   #% endif %#
   - ./mcpgroup.yaml

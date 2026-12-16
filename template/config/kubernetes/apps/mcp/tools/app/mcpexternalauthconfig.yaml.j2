@@ -12,3 +12,22 @@ spec:
       name: mcp-backend-trommel
       key: header-value
 #% endif %#
+#% if toolhive_enabled and toolhive_remote_sessions %#
+---
+# vMCP trades the member's desktop MCP token at open-cowork's STS, which echoes it
+# back for this audience; only a member's live desktop token passes.
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPExternalAuthConfig
+metadata:
+  name: remote-session-exchange
+spec:
+  type: tokenExchange
+  tokenExchange:
+    tokenUrl: http://open-cowork-internal.open-cowork.svc.cluster.local:8081/oauth/token
+    clientId: vmcp-tools
+    clientSecretRef:
+      name: mcp-introspection
+      key: exchange-client-secret
+    audience: urn:open-cowork:remote-session
+    subjectTokenType: access_token
+#% endif %#

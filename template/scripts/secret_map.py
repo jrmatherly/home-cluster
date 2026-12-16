@@ -179,7 +179,7 @@ _FIELDS: list[tuple[str, str, str | None]] = [
     ("open_cowork.pocket_id_api_key", "open_cowork_enabled", SECRET),
     ("open_cowork.ws_oidc_client_secret", "open_cowork_workspaces_enabled", SECRET),
     ("toolhive.introspection_client_secret", "toolhive_enabled", API_KEY),
-    ("toolhive.exchange_client_secret", "toolhive_upstream", API_KEY),
+    ("toolhive.exchange_client_secret", "toolhive_exchange", API_KEY),
     # Static OAuth clients registered with each provider; the DCR providers need none.
     ("toolhive.upstream.github_client_id", "upstream_github", SECRET),
     ("toolhive.upstream.github_client_secret", "upstream_github", SECRET),
@@ -249,6 +249,10 @@ GATES: dict[str, Callable[[dict[str, Any]], bool]] = {
     ),
     "career_ops_oauth": lambda c: bool(
         c.get("career_ops_enabled") and lookup(c, "career_ops.claude_credential") != "proxy"
+    ),
+    # vMCP's token exchange at open-cowork serves both features.
+    "toolhive_exchange": lambda c: bool(
+        c.get("toolhive_upstream") or c.get("toolhive_remote_sessions")
     ),
     "upstream_github": lambda c: "github" in (c.get("toolhive_upstream") or []),
     "upstream_google": lambda c: "google" in (c.get("toolhive_upstream") or []),

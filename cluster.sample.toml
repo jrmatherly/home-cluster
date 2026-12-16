@@ -1384,8 +1384,9 @@ schematic_id = ""
 #
 #    The vault item `toolhive` holds INTROSPECTION_CLIENT_SECRET, at least 32
 #    letters and digits, which vMCP sends when it checks a token. With
-#    upstream_providers set it also holds EXCHANGE_CLIENT_SECRET (same form),
-#    which vMCP sends when it asks open-cowork for a user's provider token.
+#    upstream_providers or remote_sessions set it also holds
+#    EXCHANGE_CLIENT_SECRET (same form), which vMCP sends when it exchanges a
+#    user's token at open-cowork.
 #    The vault item `toolhive-upstream` holds the OAuth client of each static
 #    provider listed: GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET,
 #    GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, MICROSOFT_TENANT_ID,
@@ -1407,6 +1408,15 @@ schematic_id = ""
 # OPTIONAL. Default: []
 
 # upstream_providers = ["github", "google"]
+
+# Adds the remote-session backend: six tools with which a member's desktop
+# agent starts and drives work in their own cloud computer. vMCP reaches
+# open-cowork's internal port with a token exchange, so the vault item
+# `toolhive` needs EXCHANGE_CLIENT_SECRET. Needs enabled = true and
+# open-cowork 0.5.13 or later; an older server fails the backend's checks.
+# OPTIONAL. Default: false
+
+# remote_sessions = false
 
 # =============================================================================
 #    The ToolHive Registry Server at registry.<domain> on the internal

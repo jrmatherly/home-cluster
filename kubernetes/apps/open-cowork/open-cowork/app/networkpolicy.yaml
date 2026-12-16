@@ -24,7 +24,7 @@ spec:
         - protocol: TCP
           port: 8080
     # vMCP checks tokens on 8080 and calls the composite helper (and, with upstream
-    # providers, the token exchange) on the internal port 8081, which no route serves.
+    # providers or remote sessions, the token exchange) on the internal port 8081, which no route serves.
     - from:
         - namespaceSelector:
             matchLabels:

@@ -1120,6 +1120,11 @@
           },
           "title": "Upstream Providers",
           "type": "array"
+        },
+        "remote_sessions": {
+          "default": false,
+          "title": "Remote Sessions",
+          "type": "boolean"
         }
       },
       "title": "Toolhive",
@@ -1466,7 +1471,8 @@
       "$ref": "#/$defs/Toolhive",
       "default": {
         "enabled": false,
-        "upstream_providers": []
+        "upstream_providers": [],
+        "remote_sessions": false
       }
     },
     "toolhive_registry": {

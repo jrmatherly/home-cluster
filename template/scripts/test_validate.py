@@ -1127,6 +1127,7 @@ def test_open_cowork_gate_follows_client_id():
             "cliproxyapi.anthropic": None,
             "toolhive.enabled": None,
             "toolhive.upstream_providers": None,
+            "toolhive.remote_sessions": None,
         },
     )
     assert _load_raw(off).open_cowork_enabled is False

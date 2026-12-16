@@ -316,6 +316,10 @@ def test_upstream_secret_rows_follow_providers():
     problems = check({}, {"toolhive_upstream": ["notion"]})
     assert "toolhive/EXCHANGE_CLIENT_SECRET: missing" in problems
     assert not [p for p in problems if p.startswith("toolhive-upstream/")]
+    # Remote sessions use the same exchange, with no provider listed.
+    problems = check({}, {"toolhive_upstream": [], "toolhive_remote_sessions": True})
+    assert "toolhive/EXCHANGE_CLIENT_SECRET: missing" in problems
+    assert not [p for p in problems if p.startswith("toolhive-upstream/")]
 
 
 def test_microsoft_tenant_id_is_uuid():

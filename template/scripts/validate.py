@@ -624,6 +624,8 @@ class Toolhive(Model):
     upstream_providers: list[
         Literal["github", "google", "microsoft", "slack", "atlassian", "notion", "linear"]
     ] = []
+    # Serves open-cowork's remote-session tools through vMCP; needs open-cowork 0.5.13 or later.
+    remote_sessions: bool = False
 
 
 class ToolhiveRegistry(Model):
@@ -1003,6 +1005,12 @@ class Config(Model):
     @property
     def toolhive_upstream(self) -> list[str]:
         return list(self.toolhive.upstream_providers)
+
+    # Gates the remote-session backend (open-cowork's /mcp/remote-session) in vMCP.
+    @computed_field
+    @property
+    def toolhive_remote_sessions(self) -> bool:
+        return self.toolhive.remote_sessions
 
     # Microsoft has no hosted MCP server, so it deploys the ms365-mcp pod in mcp.
     @computed_field
@@ -1386,6 +1394,11 @@ class Config(Model):
             raise ValueError(
                 "toolhive.upstream_providers requires toolhive.enabled: "
                 "vMCP is what calls the providers"
+            )
+        if self.toolhive.remote_sessions and not self.toolhive_enabled:
+            raise ValueError(
+                "toolhive.remote_sessions requires toolhive.enabled: "
+                "vMCP serves the remote-session tools"
             )
         if self.network_optimizer_enabled and not self.observability_enabled:
             raise ValueError(

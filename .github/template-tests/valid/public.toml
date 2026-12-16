@@ -190,6 +190,7 @@ d7_decision = "decisions/2026-12-xx-d7.md"
 [toolhive]
 enabled = true
 upstream_providers = ["github", "google", "microsoft", "slack", "atlassian", "notion", "linear"]
+remote_sessions = true
 
 [toolhive_registry]
 enabled = true
