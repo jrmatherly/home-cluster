@@ -624,7 +624,7 @@ class Toolhive(Model):
     upstream_providers: list[
         Literal["github", "google", "microsoft", "slack", "atlassian", "notion", "linear"]
     ] = []
-    # Serves open-cowork's remote-session tools through vMCP; needs open-cowork 0.5.13 or later.
+    # Serves open-cowork's remote-session tools through vMCP; needs open-cowork 0.5.14 or later.
     remote_sessions: bool = False
 
 
@@ -1399,6 +1399,11 @@ class Config(Model):
             raise ValueError(
                 "toolhive.remote_sessions requires toolhive.enabled: "
                 "vMCP serves the remote-session tools"
+            )
+        if self.toolhive.remote_sessions and not self.open_cowork_workspaces_enabled:
+            raise ValueError(
+                "toolhive.remote_sessions requires open_cowork.workspaces: "
+                "the tools drive a member's workspace"
             )
         if self.network_optimizer_enabled and not self.observability_enabled:
             raise ValueError(

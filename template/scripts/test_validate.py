@@ -1152,7 +1152,9 @@ def test_workspaces_requires_the_open_cowork_client():
 
 def test_workspaces_enabled_flag():
     assert _load_raw(config_from("public.toml")).open_cowork_workspaces_enabled is True
-    off = config_from("public.toml", **{"open_cowork.workspaces": False})
+    off = config_from(
+        "public.toml", **{"open_cowork.workspaces": False, "toolhive.remote_sessions": None}
+    )
     assert _load_raw(off).open_cowork_workspaces_enabled is False
 
 

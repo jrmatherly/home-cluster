@@ -1412,8 +1412,9 @@ schematic_id = ""
 # Adds the remote-session backend: six tools with which a member's desktop
 # agent starts and drives work in their own cloud computer. vMCP reaches
 # open-cowork's internal port with a token exchange, so the vault item
-# `toolhive` needs EXCHANGE_CLIENT_SECRET. Needs enabled = true and
-# open-cowork 0.5.13 or later; an older server fails the backend's checks.
+# `toolhive` needs EXCHANGE_CLIENT_SECRET. Needs enabled = true,
+# [open_cowork] workspaces = true and open-cowork 0.5.14 or later; an older
+# server fails the backend's checks.
 # OPTIONAL. Default: false
 
 # remote_sessions = false

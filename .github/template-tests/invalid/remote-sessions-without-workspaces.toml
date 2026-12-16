@@ -1,0 +1,229 @@
+# Negative fixture: toolhive.remote_sessions without open_cowork.workspaces.
+# Expected to be rejected because open-cowork mounts the remote-session route only with workspaces.
+# expect: toolhive.remote_sessions requires open_cowork.workspaces: the tools drive a member's workspace
+[network]
+node_cidr = "10.10.10.0/24"
+default_gateway = "10.10.10.1"
+vlan_tag = "100"
+dns_servers = ["1.1.1.1"]
+ntp_servers = ["162.159.200.123"]
+
+[kubernetes]
+pod_cidr = "10.42.0.0/16"
+svc_cidr = "10.43.0.0/16"
+
+[kubernetes.api]
+addr = "10.10.10.254"
+tls_sans = ["example.com"]
+
+[gateways]
+internal = "10.10.10.252"
+dns = "10.10.10.253"
+external = "10.10.10.251"
+
+[repository]
+url = "https://github.com/onedr0p/cluster-template.git"
+branch = "main"
+
+[onepassword]
+vault = "homelab"
+
+[domain]
+name = "example.com"
+
+[dns]
+
+[ingress]
+tunnel_id = "fake"
+
+[cilium]
+loadbalancer_mode = "dsr"
+
+[cilium.bgp]
+router_addr = "10.10.1.1"
+router_asn = "64513"
+node_asn = "64514"
+
+[cilium.hubble]
+oidc_client_id = "fake-hubble-client"
+
+[talos]
+schematic_id = "376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba"
+
+[postgres.backup]
+endpoint = "https://fake.r2.cloudflarestorage.com"
+bucket = "fake"
+
+[etcd_backup]
+enabled = true
+
+[volume_backup]
+enabled = true
+
+[observability]
+enabled = true
+discord = true
+heartbeat = true
+secret_key = true
+grafana_oidc_client_id = "fake-grafana-client"
+github_app_id = "123456"
+github_app_installation_id = "12345678"
+sentry_org = "fake-org"
+sentry_url = "https://us.sentry.io"
+proxmox_hosts = ["10.10.10.2", "10.10.10.3"]
+
+[unifi]
+host = "https://192.0.2.1"
+
+[pocket_id]
+enabled = true
+public = true
+
+[radar]
+oidc_client_id = "fake"
+
+[matherlynet]
+google_client_id = "google-client-id"
+enabled = true
+smtp = true
+mail = true
+github = true
+google = true
+github_client_id = "fake-github-client"
+playground = true
+
+[reactive_resume]
+enabled = true
+oidc_client_id = "fake-resume-client"
+s3_bucket = "fake-resume"
+
+[redis]
+enabled = true
+
+[kener]
+enabled = true
+smtp = true
+
+[network_optimizer]
+enabled = true
+oidc_client_id = "fake-network-optimizer"
+
+[pegaprox]
+enabled = true
+metrics = true
+
+[actual_budget]
+oidc_client_id = "fake-actual-budget"
+public = true
+
+[media]
+nfs_server = "10.10.10.50"
+nfs_share = "/srv/media"
+node = "k8s-1"
+timezone = "America/Chicago"
+oidc_client_id = "fake-media"
+recyclarr = true
+plex_host = "10.10.10.60"
+public = true
+
+[localai]
+oidc_client_id = "fake-localai"
+
+[ai_workspace]
+oidc_client_id = "fake-ai-workspace"
+allowlist = true
+admins = true
+browsing = true
+env_keys = ["ANTHROPIC_API_KEY"]
+public = true
+
+[ai_kb]
+enabled = true
+rustfs = true
+neo4j = true
+searxng = true
+admin_email = "admin@example.com"
+oidc_client_id = "ai-kb"
+tracing = true
+
+[rustfs]
+enabled = true
+node = "k8s-1"
+
+[langfuse]
+enabled = true
+oidc_client_id = "langfuse"
+
+[itsaplan]
+enabled = true
+web_push = true
+git_webhooks = true
+
+[cliproxyapi]
+enabled = true
+ohmycpa = true
+github = true
+anthropic = true
+
+[career_ops]
+oidc_client_id = "fake-career-ops"
+enabled = true
+publish = true
+publish_oidc_client_id = "fake-publish"
+public = true
+
+[firecrawl]
+enabled = true
+
+[assay]
+oidc_client_id = "fake-assay"
+public = true
+maps_map_id = "8e0a97af9386fef"
+
+[trommel]
+enabled = true
+
+[open_cowork]
+oidc_client_id = "fake-open-cowork"
+d7_decision = "decisions/2026-12-xx-d7.md"
+
+[toolhive]
+enabled = true
+upstream_providers = ["github", "google", "microsoft", "slack", "atlassian", "notion", "linear"]
+remote_sessions = true
+
+[toolhive_registry]
+enabled = true
+oidc_client_id = "fake"
+
+[github_runner]
+enabled = true
+
+[[nodes]]
+name = "k8s-0"
+address = "10.10.10.100"
+controller = true
+disk = "/dev/sdfake"
+mac_addr = "00:00:00:00:00:00"
+
+[[nodes]]
+name = "k8s-1"
+address = "10.10.10.101"
+controller = false
+disk = "/dev/sdfake"
+mac_addr = "00:00:00:00:00:01"
+schematic_id = "376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba"
+mtu = 1500
+secureboot = true
+encrypt_disk = true
+kernel_modules = ["nvidia", "nvidia_uvm"]
+
+# k8s-1 is the nvidia node, which may not run gVisor.
+[[nodes]]
+name = "k8s-2"
+address = "10.10.10.102"
+controller = false
+disk = "/dev/sdfake"
+mac_addr = "00:00:00:00:00:02"
+gvisor = true
+workspace_node = true
