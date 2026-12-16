@@ -43,6 +43,9 @@ spec:
               LOCALAI_BACKEND_GALLERIES: "[]"
               LOCALAI_AUTOLOAD_GALLERIES: "false"
               LOCALAI_AUTOLOAD_BACKEND_GALLERIES: "false"
+              # v5 also reads its official libraries every 6 h (model update check, plugin
+              # marketplace) regardless of the gallery lists above; this stops both.
+              LOCALAI_OFFICIAL_LIBRARIES: "false"
               # The ConfigMap sets context and slots; the auto-tuner would pick its own.
               LOCALAI_DISABLE_HARDWARE_DEFAULTS: "true"
               # Loads the model at start, so /readyz means loaded, not merely listening.
