@@ -43,9 +43,11 @@ spec:
     #% endif %#
 ---
 # The server reaches DNS, its database, Pocket ID and the model proxy, plus the API
-# server (ciliumnetworkpolicy.yaml). Public egress on 443 opens only with
-# toolhive.upstream_providers, for each user's provider OAuth. With
-# open_cowork.workspaces it also reaches each workspace pod on 8787.
+# server (ciliumnetworkpolicy.yaml). Public egress on 443 opens with
+# toolhive.upstream_providers, for each user's provider OAuth, and with toolhive
+# plus open_cowork.workspaces, for the org skills archive (github.com, which
+# redirects to codeload.github.com). With open_cowork.workspaces it also reaches
+# each workspace pod on 8787.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -116,8 +118,9 @@ spec:
         - protocol: TCP
           port: 8787
     #% endif %#
-    #% if toolhive_upstream %#
-    # Each user's provider OAuth: code exchange, refresh, revoke and client registration.
+    #% if toolhive_upstream or (toolhive_enabled and open_cowork_workspaces_enabled) %#
+    # Each user's provider OAuth (code exchange, refresh, revoke, client registration)
+    # and the org skills archive the server serves through MCP.
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
