@@ -59,3 +59,20 @@ spec:
     name: tools
   remoteUrl: http://open-cowork-internal.open-cowork.svc.cluster.local:8081/mcp/helper
   allowPrivateEndpoint: true
+---
+# The stock desktop draws its card only for openwork-cloud_remote-session_<action>,
+# so never rename this entry. Grantable; keep it out of excludeAll.
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: remote-session
+  annotations:
+    open-cowork/title: Cloud computer
+spec:
+  transport: streamable-http
+  groupRef:
+    name: tools
+  remoteUrl: http://open-cowork-internal.open-cowork.svc.cluster.local:8081/mcp/remote-session
+  allowPrivateEndpoint: true
+  externalAuthConfigRef:
+    name: remote-session-exchange
