@@ -1,0 +1,65 @@
+---
+# Entry names are open-cowork's vmcp_backends for the provider (Cedar Backend ids).
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: google-gmail
+spec:
+  transport: streamable-http
+  groupRef:
+    name: tools
+  remoteUrl: https://gmailmcp.googleapis.com/mcp/v1self
+  externalAuthConfigRef:
+    name: upstream-google
+---
+# Entry names are open-cowork's vmcp_backends for the provider (Cedar Backend ids).
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: google-drive
+spec:
+  transport: streamable-http
+  groupRef:
+    name: tools
+  remoteUrl: https://drivemcp.googleapis.com/mcp/v1self
+  externalAuthConfigRef:
+    name: upstream-google
+---
+# Entry names are open-cowork's vmcp_backends for the provider (Cedar Backend ids).
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: google-calendar
+spec:
+  transport: streamable-http
+  groupRef:
+    name: tools
+  remoteUrl: https://calendarmcp.googleapis.com/mcp/v1self
+  externalAuthConfigRef:
+    name: upstream-google
+---
+# Entry names are open-cowork's vmcp_backends for the provider (Cedar Backend ids).
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: google-docs
+spec:
+  transport: streamable-http
+  groupRef:
+    name: tools
+  remoteUrl: https://docsmcp.googleapis.com/mcp/v1self
+  externalAuthConfigRef:
+    name: upstream-google
+---
+# Entry names are open-cowork's vmcp_backends for the provider (Cedar Backend ids).
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: google-sheets
+spec:
+  transport: streamable-http
+  groupRef:
+    name: tools
+  remoteUrl: https://sheetsmcp.googleapis.com/mcp/v1self
+  externalAuthConfigRef:
+    name: upstream-google

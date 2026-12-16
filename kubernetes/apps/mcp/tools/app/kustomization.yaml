@@ -15,4 +15,6 @@ resources:
   - ./podmonitor.yaml
   - ./rbac.yaml
   - ./trommel-externalsecret.yaml
+  - ./upstream-authconfigs.yaml
+  - ./upstream-entries.yaml
   - ./virtualmcpserver.yaml
