@@ -55,7 +55,7 @@ def variant(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFac
 def applied_files(root: Path) -> Iterator[Path]:
     """The files a kustomization.yaml lists: Flux applies nothing else."""
     for kustomization in sorted(root.rglob("kustomization.yaml")):
-        for entry in yaml.safe_load(kustomization.read_text()).get("resources") or []:
+        for entry in (yaml.safe_load(kustomization.read_text()) or {}).get("resources") or []:
             path = (kustomization.parent / entry).resolve()
             if path.is_file():
                 yield path

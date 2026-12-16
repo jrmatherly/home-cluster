@@ -50,7 +50,8 @@ spec:
   allowPrivateEndpoint: true
 #% endif %#
 ---
-# The desktop probe's two composite tools call this identity-free helper on
+# The four composite tools (the desktop probe's two and the org skills pair) call
+# this identity-free helper on
 # open-cowork's internal port. Its own tools are hidden (excludeAll in
 # virtualmcpserver.yaml), and it is never a grantable backend. If it is down,
 # the composites vanish and every desktop re-mints its MCP token each tick.
