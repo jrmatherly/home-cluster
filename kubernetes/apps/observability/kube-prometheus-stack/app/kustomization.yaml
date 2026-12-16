@@ -12,6 +12,15 @@ resources:
   - ./proxmox-hosts-prometheusrule.yaml
   - ./proxmox-hosts-scrapeconfig.yaml
 configMapGenerator:
+  - name: grafana-dashboard-network
+    files:
+      - dashboards/network.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
   - name: grafana-dashboard-github
     files:
       - dashboards/github.json

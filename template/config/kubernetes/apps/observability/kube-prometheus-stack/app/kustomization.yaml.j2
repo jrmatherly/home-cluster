@@ -18,8 +18,16 @@ resources:
   - ./proxmox-hosts-prometheusrule.yaml
   - ./proxmox-hosts-scrapeconfig.yaml
   #% endif %#
-#% if observability.github_app_id or observability.sentry_org %#
 configMapGenerator:
+  - name: grafana-dashboard-network
+    files:
+      - dashboards/network.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
   #% if observability.github_app_id %#
   - name: grafana-dashboard-github
     files:
@@ -46,5 +54,4 @@ configMapGenerator:
       annotations:
         kustomize.toolkit.fluxcd.io/substitute: disabled
   #% endif %#
-#% endif %#
 #% endif %#
