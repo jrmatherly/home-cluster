@@ -83,6 +83,14 @@ spec:
           - id: l
             tool: 0-openwork-helper.list_skills
             arguments: {}
+    operational:
+      timeouts:
+        default: 30s
+        # A workload timeout above backendInit also stretches session init, so this pins it.
+        backendInit: 30s
+        perWorkload:
+          # Trommel's 330 s MCP API timeout < 340 s < the route's 360 s.
+          trommel: 340s
   incomingAuth:
     type: oidc
     oidcConfigRef:
