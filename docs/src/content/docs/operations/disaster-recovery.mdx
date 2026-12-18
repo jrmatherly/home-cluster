@@ -54,7 +54,7 @@ No file in the repo is encrypted. Git history still holds the sops ciphertext of
     kubectl -n kube-system logs job/etcd-snapshot-manual --all-containers
     ```
 
-The first ran at 227 MB in a 256 MiB limit (measured 2026-11-01). The 30-day prune has only run against a scratch store so far. The files have no client-side encryption. Secret values inside are encrypted under a key that stays in the Talos secrets bundle (config read 2026-11-01, not proved on a stored Secret), and everything else in etcd is plaintext. The bucket has no public access. The `talosctl` image tag in the CronJob tracks the Talos version by hand, so bump it with a Talos upgrade.
+The first ran at 227 MB in a 256 MiB limit (measured 2026-11-01). The 7-day prune was proved against a scratch store. The files have no client-side encryption. Secret values inside are encrypted under a key that stays in the Talos secrets bundle (config read 2026-11-01, not proved on a stored Secret), and everything else in etcd is plaintext. The bucket has no public access. The `talosctl` image tag in the CronJob is in Renovate's `talos` group, so it moves with the Talos version pin.
 
 ## Lost etcd quorum
 

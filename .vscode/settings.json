@@ -7,7 +7,6 @@
   },
   "files.trimTrailingWhitespace": true,
   "evenBetterToml.schema.cache.diskExpiration": 0,
-  "sops.defaults.ageKeyFile": "age.key",
   "vs-kubernetes": {
     "vs-kubernetes.kubeconfig": "./kubeconfig",
     "vs-kubernetes.knownKubeconfigs": ["./kubeconfig"]

@@ -52,7 +52,10 @@ echo "flux $*" >>"$LOG"
 [[ "$1" == get ]] || exit 0
 echo "NAMESPACE NAME REVISION SUSPENDED READY MESSAGE"
 # The nth listing of a kind prints unready-<kind>-<n>, so a case can change it across the merge.
-cat "$FIX/unready-$2-$(grep -c "^flux get $2 " "$LOG")" 2>/dev/null || true
+# Past the last fixture it repeats that one, so the settle loop sees the state hold.
+n=$(grep -c "^flux get $2 " "$LOG")
+while ((n > 0)) && [[ ! -f "$FIX/unready-$2-$n" ]]; do n=$((n - 1)); done
+cat "$FIX/unready-$2-$n" 2>/dev/null || true
 EOF
 cat >"$bin/flate" <<'EOF'
 #!/usr/bin/env bash
@@ -163,6 +166,16 @@ for flux_kind in hr ks; do
     status=$(run "$FIX/verdicts.json")
     assert "$flux_kind newly not Ready after the merge reverts it" "logged 'revert --no-edit $merged'"
     assert "$flux_kind newly not Ready after the merge names the object" "grep -q 'media/radarr' '$FIX/err'"
+
+    case_start "cluster-blip-after-merge-$flux_kind"
+    pr_fixture 69 kener 4.1.8 4.1.9 "$oid_a" OPEN
+    echo "[$(verdict 69 kener 4.1.8 4.1.9 "$oid_a" safe)]" >"$FIX/verdicts.json"
+    touch "$FIX/on-main-$oid_a"
+    echo "media radarr v1 False False dependency not ready, 1m" >"$FIX/unready-$flux_kind-2"
+    : >"$FIX/unready-$flux_kind-3"
+    status=$(run "$FIX/verdicts.json")
+    assert "$flux_kind not Ready for one poll after the merge does not revert it" "! logged 'revert --no-edit'"
+    assert "$flux_kind not Ready for one poll after the merge reports passed" "grep -q '^#69 kener 4.1.8 -> 4.1.9: merged, checks passed' '$FIX/out'"
 done
 
 case_start never-automerged

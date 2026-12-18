@@ -31,7 +31,7 @@ The claim belongs to open-cowork, not to the Sandbox. A Sandbox deleted by hand 
 
 While a Sandbox is not Ready, the member's route points at open-cowork on 8080, which serves the wait page, resumes the Sandbox if a slot is free (at most 3 running), and moves the route to `ws-<slug>:8787` once the workspace answers. The reaper suspends a workspace after 30 idle minutes and moves the route back.
 
-Each route sits on both gateways, so a member's first launch creates a proxied Cloudflare record `ws-<slug>.${SECRET_DOMAIN}` through `envoy-external`, and a UniFi record through `envoy-internal` while `[unifi_dns]` is on. The slug is a hash, so no record carries a name. Removing the route deletes both.
+Each route sits on both gateways, so a member's first launch creates a proxied Cloudflare record `ws-<slug>.${SECRET_DOMAIN}` through `envoy-external`, and a UniFi record through `envoy-internal` while `[unifi]` is on. The slug is a hash, so no record carries a name. Removing the route deletes both.
 
 ## Models and tools
 

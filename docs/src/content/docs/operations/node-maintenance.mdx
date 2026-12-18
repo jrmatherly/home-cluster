@@ -135,7 +135,7 @@ pods start:
 
 ```sh
 just talos resume k8s-cp-3             # waits for etcd on this node
-just talos resume k8s-worker-4         # waits for Ready, uncordons, waits for the media pods, health
+just talos resume k8s-worker-4         # waits for Ready, uncordons, waits for the media pods
 kubectl -n media exec deploy/sonarr -c app -- df -h /data/ext   # expect /srv/media/ext, about 19T
 ```
 
@@ -242,7 +242,7 @@ After a Talos config apply that needs a reboot, or to clear a node that misbehav
 
 ```sh
 just talos status k8s-worker-2
-just talos reboot-node k8s-worker-2    # drain, reboot, wait for a new boot ID, resume, health
+just talos reboot-node k8s-worker-2    # drain, reboot, wait for a new boot ID, resume
 ```
 
 `just talos apply-node <node>` with topf already reboots when the change needs it; use this for a

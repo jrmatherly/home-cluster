@@ -167,8 +167,11 @@ they watch.
 
 ## Apps
 
-Every app under `template/config/kubernetes/apps/`, by namespace. "Gate" is the `cluster.toml`
-section or field that renders it; "always" means it renders for every config.
+The platform and the first apps under `template/config/kubernetes/apps/`, by namespace. "Gate" is the
+`cluster.toml` section or field that renders it; "always" means it renders for every config. Later
+namespaces are not in this table yet: `actions-runner`, `agent-sandbox-system`, `assay`, `automations`,
+`career-ops`, `firecrawl`, `itsaplan`, `llms`, `mcp`, `open-cowork`, `toolhive-registry`,
+`toolhive-system`, `trommel` and `workspaces`, plus `etcd-snapshot` and `gvisor` in `kube-system`.
 
 | Namespace           | App                      | Gate                                                   | Gateway                                                     | Purpose                                                                |
 | --- | --- | --- | --- | --- |

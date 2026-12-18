@@ -75,7 +75,7 @@ talos/                rendered Talos machine configuration (topf)
 bootstrap/            rendered helmfile for the first install
 docs/                 the documentation site (Nimbus on Astro) and its Dockerfile
 images/               recipes for the model images LocalAI mounts
-.github/              workflows, label and release-note config, and the template's test fixtures
+.github/              workflows, label config, and the template's test fixtures
 ```
 
 ## Private files
