@@ -32,6 +32,8 @@ spec:
               # Per-cluster log files would need a writable logs directory;
               # stdout is where kubectl reads them anyway.
               PEGAPROX_DISABLE_FILE_LOG: "1"
+              # 1.6.0 serves consoles on the main port; this closes the old 5001 and 5002.
+              PEGAPROX_LEGACY_CONSOLE_PORTS: "0"
             envFrom:
               - secretRef:
                   name: pegaprox-secret
@@ -77,15 +79,10 @@ spec:
         seccompProfile: { type: RuntimeDefault }
     service:
       app:
-        # The console and terminal WebSockets have their own ports. The syslog
-        # receiver on 1514 is deliberately not exposed.
+        # The syslog receiver on 1514 is deliberately not exposed.
         ports:
           http:
             port: *port
-          vnc:
-            port: 5001
-          ssh:
-            port: 5002
 #% if pegaprox_metrics %#
     serviceMonitor:
       app:

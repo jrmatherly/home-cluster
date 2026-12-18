@@ -74,7 +74,7 @@ The hosts are standalone, not a Proxmox cluster (see [Proxmox hosts](/hosts/prox
 
 1. Settings, Clusters, Add Cluster (docs, Quick Start). Name it after the host, enter its address and port 8006, user `<proxmox service account>@pam` (or `root@pam`), and the password. Leave the SSH key field empty.
 2. PegaProx logs in, creates the API token, and the dashboard fills within seconds. Node count and VM count should match.
-3. Open a VM console and a node shell. Behind a proxy the UI dials both on this origin, and the HTTPRoute sends `.../vncwebsocket` to port 5001 and `.../shellws` to 5002, which is the routing the docs require (docs, Reverse Proxy). If a console stays blank, check those two route rules first.
+3. Open a VM console and a node shell. Since 1.6.0 both are WebSockets on the main port, so the one HTTPRoute rule carries them and `PEGAPROX_LEGACY_CONSOLE_PORTS: "0"` closes the old ports 5001 and 5002. If a console stays blank, check that the gateway passes the WebSocket upgrade.
 4. Repeat for each other host.
 5. For each host, confirm auto-migrate, dry-run, HA and scheduled actions are off.
 
