@@ -339,6 +339,27 @@
       allowedVersions: "<26.11",
     },
     {
+      description: "prometheus-operator-crds 34 ships operator v0.96.0, but kube-prometheus-stack 96.7.0 ships v0.95.2 and replaces these CRDs (2026-12-18). Lift this when a kube-prometheus-stack release ships v0.96.x, and move both together",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/prometheus-community/charts/prometheus-operator-crds"],
+      allowedVersions: "<34",
+    },
+    {
+      description: "SABnzbd 5.2.0 refuses any request carrying X-Forwarded-For while verify_xff_header is off, and the configure hook can no longer set that protected key (measured 2026-12-18). Lift this once a Docker probe proves an init container writing verify_xff_header and xff_trusted_hosts into sabnzbd.ini, and Jason decides how envoy-external clients are treated",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/home-operations/sabnzbd"],
+      allowedVersions: "<5.2.0",
+    },
+    {
+      description: "ToolHive 0.81.0: open-cowork's patched vMCP is built on 0.80.0 and has no 0.81.0 build, and 0.81.0 fixes no advisory (2026-12-18). Lift this when Jason picks open-cowork's vmcp-v0.81.0-ocw.1 plus its smoke, or a stock 0.81.0 smoke; then chart, CRDs and operator.vmcpImage move in one commit",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "ghcr.io/stacklok/toolhive/toolhive-operator",
+        "ghcr.io/stacklok/toolhive/toolhive-operator-crds",
+      ],
+      allowedVersions: "<0.81.0",
+    },
+    {
       description: "Talos 1.14 supports Kubernetes up to 1.37 (MaximumKubernetesVersion 1.37.99 in its talos114 compatibility package, PR #242, 2026-12-17); 1.37 patches still come. Lift this once every node runs Talos 1.15, which supports 1.38",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/siderolabs/kubelet"],
