@@ -92,6 +92,10 @@ The callback URLs in use (repo, `cluster.sample.toml` and the templates):
 | AI KB | `https://ai-kb.${SECRET_DOMAIN}/api/v1/auth/oidc/callback` |
 | Langfuse | `https://langfuse.${SECRET_DOMAIN}/api/auth/callback/custom` (restricted to `cluster_admins`) |
 | Open CoWork | `https://cowork.${SECRET_DOMAIN}/api/auth/callback/pocket-id` and `https://cowork-admin.${SECRET_DOMAIN}/api/auth/callback/pocket-id` (restricted to `cowork_users`) |
+| Open CoWork workspaces | `https://ws-*.${SECRET_DOMAIN}/oauth2/callback` (client `open-cowork-ws`, restricted to `cowork_users`) |
+| career-ops | `https://career.${SECRET_DOMAIN}/oauth2/callback` (restricted to `cluster_admins`) and, in a second client, `https://cv.${SECRET_DOMAIN}/api/auth/callback/pocket-id` |
+| Assay | `https://assay.${SECRET_DOMAIN}/api/auth/callback/pocket-id` |
+| ToolHive registry | `http://localhost/callback` (public client with PKCE, restricted to `mcp_registry_users`) |
 
 `ALLOW_INSECURE_CALLBACK_URLS` is `"false"` (repo, `app/helmrelease.yaml.j2`), so use `https` callbacks.
 
@@ -104,13 +108,13 @@ The callback URLs in use (repo, `cluster.sample.toml` and the templates):
 `public = true` in `[pocket_id]` also attaches the route to `envoy-external`, so `cloudflare-dns` publishes `auth.${SECRET_DOMAIN}` and the internet reaches the sign-in page and the API through the Cloudflare tunnel (repo, `app/helmrelease.yaml.j2`; commit `271d117`). The route keeps its `envoy-internal` parent, so LAN clients and pods keep the internal path. The hostname does not change, so passkeys keep working (repo, `cluster.sample.toml`).
 
 - It needs `enabled = true` and an `ingress.mode` other than `none` (repo, `validate.py`).
-- `actual_budget.public`, `ai_workspace.public` and `media.public` each require it, because a visitor from the internet must reach the login (repo, `validate.py`).
+- `actual_budget.public`, `ai_workspace.public`, `media.public`, `career_ops.public` and `assay.public` each require it, because a visitor from the internet must reach the login, and so does `[open_cowork]`, for desktop and CLI sign-in from outside the LAN (repo, `validate.py`).
 - Why it is on: Pocket ID was made public on 2026-10-04 for Reactive Resume, which is on the external gateway (decision 2026-10-04). Radar, Grafana and Hubble stay LAN-only.
 - What it exposes: the whole Pocket ID UI and API, the admin pages and `/setup` included. On a new instance, create the admin before turning it on.
 
 ## Backups
 
-`pocket-id-db` archives WAL continuously and takes a daily backup at 03:00 UTC, plus one when the ScheduledBackup is created (repo, `app/cluster.yaml.j2`, `app/scheduledbackup.yaml.j2`). Both go through the barman-cloud plugin to the `postgres-backup` ObjectStore in the bucket from `[postgres.backup]`, under the cluster name `pocket-id-db`, with a 30-day retention policy (repo, `components/postgres/objectstore.yaml.j2`). The `postgres-backup` PrometheusRule alerts when a backup fails, is older than 36 hours, or WAL archiving fails, and when the cluster stops reporting a backup metric, its replica lags or it drops to one instance (repo, `.claude/rules/apps/postgres.md`).
+`pocket-id-db` archives WAL continuously and takes a daily backup at 03:00 UTC, plus one when the ScheduledBackup is created (repo, `app/cluster.yaml.j2`, `app/scheduledbackup.yaml.j2`). Both go through the barman-cloud plugin to the `postgres-backup` ObjectStore in the bucket from `[postgres.backup]`, under the cluster name `pocket-id-db`, with a 7-day retention policy (repo, `components/postgres/objectstore.yaml.j2`). The `postgres-backup` PrometheusRule alerts when a backup fails, is older than 36 hours, or WAL archiving fails, and when the cluster stops reporting a backup metric, its replica lags or it drops to one instance (repo, `.claude/rules/apps/postgres.md`).
 
 ```sh
 kubectl -n security get backup

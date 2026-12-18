@@ -184,7 +184,8 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   the bootstrap's `helm` field manager owned it and helm-controller's server-side apply cannot prune a field
   another manager owns (measured 2026-10-24: `kubectl diff --server-side --field-manager=helm-controller`
   showed nothing, `--field-manager=helm` showed the removal). Every chart from `just bootstrap apps`
-  (cilium, coredns, spegel, cert-manager, flux-operator, flux-instance) carries that manager, so after any
+  (cilium, coredns, spegel, cert-manager, flux-operator, flux-instance, external-secrets,
+  onepassword-connect) carries that manager, so after any
   of them drops a key run `scripts/bootstrap-drift.sh` (read-only dry diff) and, when it lists stale
   fields, `scripts/bootstrap-drift.sh --apply`, then restart the workload that reads the ConfigMap
   (`kubectl -n kube-system rollout restart ds/cilium`; Cilium reads its config at start). The agents log
@@ -341,8 +342,8 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   and `admin service-account info`, `create` and `update`, and check its log for a secret key: `rc` prints
   one on success, so the script sends that output to `/dev/null`. The `volume-backup` and `etcd-snapshot` jobs
   also depend on `object copy`, `object find --older --json`, `object remove --force` and `mirror`, so run those
-  too. Tier 1: never, for `rc`, and
-  `auto-merge.sh` never merges it either (it has no entry in `auto-checks.yaml`).
+  too. `rc` is left out of Renovate's digest automerge, and
+  `auto-merge.sh` never merges it either (it has no entry in `auto-checks.yaml`); the chart itself is mergeable.
 - **pegaprox** releases about once a week and holds the Proxmox credentials. Read each release's list of
   behaviour changes before bumping. Two critical authorization advisories were fixed in 1.1.1, so never go below
   1.2.0. GitHub tags carry a `v` and image tags do not. Never automerge its updates. Tier 1: never, and
@@ -422,8 +423,8 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   major move needs the Docker probe: sync with the old pin on a volume, start the new server on it, sync, diff
   the arr API state, then rerun the old pin on that volume to prove a rollback (8 to 9 passed on 2026-12-05).
   Read the release notes for CLI args and settings keys, because v9 refused v8's `sync --log` and exited 1.
-  Check that the `recyclarr_sync_job_duration_seconds` labels the PrometheusRule uses still exist. Tier 1:
-  never (not on Renovate's patch allowlist).
+  Check that the `recyclarr_sync_job_duration_seconds` labels the PrometheusRule uses still exist.
+  Tier 1: never (not on Renovate's patch allowlist, and left out of its digest automerge).
 - **kener, seerr, maintainerr, browserless and echo** needed nothing beyond the version bump in their merged
   history (PRs 33 to 92). Tier 1: patch.
 - **prometheus-operator-crds** is applied once by `just bootstrap apps` and is not a Flux app. Changing its

@@ -14,7 +14,7 @@ This guide takes Firecrawl from the templates in Git to a working scraping API. 
 | Templates, schema and Renovate rules | In Git, and the section is enabled |
 | First rollout | Done on 2026-11-23. Every pod was Ready within a minute |
 | Live checks | Passed on 2026-11-23, including a restart of the queue database |
-| It's a Plan connected | Release 1.14.0 and its allow-list entry are in Git. The credential in the app is not added yet |
+| It's a Plan connected | Done on 2026-11-23. Proven on release 1.16.1: a Research bot run scraped and searched |
 
 ## What it is and is not
 
@@ -58,7 +58,7 @@ Then run `just template secrets-check`, `just configure`, commit and push.
 ## Watch the first rollout
 
 ```sh
-kubectl get kustomization -n flux-system firecrawl
+kubectl get kustomization -n firecrawl firecrawl
 kubectl get externalsecret,helmrelease,pods -n firecrawl
 kubectl logs -n firecrawl deploy/firecrawl-api | grep -i -E "ACCESS_REFUSED|ECONNREFUSED|EROFS|EACCES"
 ```
@@ -97,7 +97,7 @@ Point a client at the instance with its base URL and the gateway key:
 
 - The Firecrawl CLI and the local MCP server read `FIRECRAWL_API_URL` and `FIRECRAWL_API_KEY`.
 - The SDKs take an `api_url` or `base_url` option beside the key.
-- A pod in the cluster uses the Service address. Its namespace has to be admitted by the `firecrawl-api` NetworkPolicy, which admits the `network` namespace, where the gateways run, and It's a Plan today.
+- A pod in the cluster uses the Service address. Its namespace has to be admitted by the `firecrawl-api` NetworkPolicy, which admits the `network` namespace, where the gateways run, It's a Plan, and the `firecrawl-mcp` server in `mcp` when `[toolhive]` is on. With `[observability]`, the Prometheus pods in `observability` reach port 3003.
 
 It's a Plan uses the instance from release 1.14.0 of its fork on. Its HelmRelease allow-lists the Service host for plain http, and the credential is added in the app: Team settings, Integrations, Firecrawl, with the Instance URL `http://firecrawl-api.firecrawl.svc.cluster.local:3002` and no API key. Since release 1.15.0 the entry sits in `FIRECRAWL_ALLOWED_HOSTS`, which only the Firecrawl tools and the credential check read, so the host is not a permitted webhook target or attachment source.
 
@@ -110,7 +110,7 @@ Firecrawl tags its API image several times a day, and publishes the Playwright a
 - One shared gateway key and no accounts, as above.
 - With `[observability]`, Prometheus scrapes the queue metrics from a second listener on port 3003, which only the Prometheus pods can reach. There is no dashboard.
 - Egress is limited to public addresses, the model proxy and the search engine. A scrape of a private address returns empty content with status 403. Measured live for private IP addresses and for hostnames that resolve to one.
-- `/v2/extract` still answers but reports itself deprecated. Use `/v2/scrape` with a `json` format.
+- `/v2/extract` is removed upstream: it answers 404 since 2.11.900 (measured 2026-12-10). Use `/v2/scrape` with a `json` format.
 
 ## Sources
 

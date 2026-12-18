@@ -7,15 +7,15 @@ sidebar:
 
 The org MCP gateway behind [Open CoWork](/apps/open-cowork/) runs on ToolHive. It is deployed from the `[toolhive]` section of the cluster config, `kubernetes/apps/toolhive-system/` and `kubernetes/apps/mcp/`. This page covers the steps outside Git: the vault item, turning the section on, and the checks after the rollout.
 
-## Status on 2026-12-13
+## Status on 2026-12-16
 
 | Step | State |
 | --- | --- |
 | Templates: section, operator, vMCP, backends, policy seed, route, fences, open-cowork Role and env | Live since 2026-12-09 |
 | ToolHive version | 0.80.0 since 2026-12-16, after open-cowork's ToolHive smoke passed on it |
 | Vault item `toolhive` | Created; the `mcp` Secrets sync |
-| Rollout | vMCP `tools` Ready with its four backends: DeepWiki, Context7, Trommel and Open CoWork's helper |
-| Open CoWork image with token mint, introspection and the composite helper | Released in 0.2.0; 0.5.0 runs |
+| Rollout | vMCP `tools` Ready with its backends: DeepWiki, Context7 and Open CoWork's helper, plus Trommel, Firecrawl, remote sessions and the upstream providers when their sections or fields are on |
+| Open CoWork image with token mint, introspection and the composite helper | Released in 0.2.0; 0.5.17 runs since 2026-12-16 |
 
 ## What it is
 

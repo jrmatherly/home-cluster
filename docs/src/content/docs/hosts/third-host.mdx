@@ -171,7 +171,7 @@ id <proxmox service account> && pveum user list   # the account and its @pam use
     umount /mnt/usb-*
     ```
 
-5. Wipe the USB disks (`wipefs -a` on each), then label two as backup media. Add one as a Proxmox directory storage named `usb-backup` (Datacenter, Storage, Add, Directory, content `VZDump backup file`) and set a nightly `vzdump` of the Plex LXC and the worker VM to it (Datacenter, Backup, Add). The other rotates off-site. The remaining five become the USB media tier (section below). This step first planned three backup disks and no media tier; the status says what replaced that.
+5. Wipe the USB disks (`wipefs -a` on each), then label the smallest as backup media. Add it as a Proxmox directory storage named `usb-backup` (Datacenter, Storage, Add, Directory, content `VZDump backup file`) and set a nightly `vzdump` of the Plex LXC and the worker VM to it (Datacenter, Backup, Add). There is no off-site copy. The other six become the USB media tier (section below). This step first planned three backup disks and no media tier; the status says what replaced that.
 
 Check.
 
@@ -300,7 +300,7 @@ Decided 2026-10-08: the six spare portables become a second media tier with pari
 | usbd4      | WD50NDZW-11BCSS0 4.5 TiB     | `<serial>` | data   |
 | usb-backup | Seagate Expansion 3.6 TiB    | `<serial>` | vzdump |
 
-About 16.3 TiB usable (18.2 TiB of data disks less the 300 GiB floor on each). The smallest disk holds the backups, swapped into that role at 14:49 while the array was still empty; there is no off-site location, so a second backup disk bought nothing and became `usbp2`.
+About 15.5 TiB usable as `df` reports it, from 18.2 TiB of data disks; mergerfs also keeps 300 GiB free on each. The smallest disk holds the backups, swapped into that role at 14:49 while the array was still empty; there is no off-site location, so a second backup disk bought nothing and became `usbp2`.
 
 ### Boot order and hotplug
 

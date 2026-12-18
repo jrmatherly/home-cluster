@@ -1,6 +1,6 @@
 ---
 title: Grafana plugins
-description: Set up the GitHub App, the Sentry internal integration, the LLM app and Infinity behind the four Grafana plugins, verify the data sources, then scrape the Proxmox hosts and add the Alertmanager heartbeat.
+description: Set up the GitHub App, the Sentry internal integration, the LLM app and Infinity behind four of the Grafana plugins, verify the data sources, then scrape the Proxmox hosts and add the Alertmanager heartbeat.
 sidebar:
   order: 2
 ---
@@ -26,7 +26,7 @@ Infinity and the LLM app need no input. They deploy as soon as the change is pus
 
 ## How the plugins are installed
 
-All four are in the chart's `grafana.plugins` list, which the chart turns into `GF_PLUGINS_PREINSTALL_SYNC`. Grafana installs those plugins before provisioning runs, which matters because provisioning fails to start when a provisioned plugin is missing. The list carries no versions; `preinstall_auto_update` keeps them current on every start. Each plugin is in the list only when its fields are set, so an unconfigured plugin is never installed.
+The plugins are in the chart's `grafana.plugins` list, which the chart turns into `GF_PLUGINS_PREINSTALL_SYNC`. Six can be in it: Infinity, `canvas` and `victoriametrics-logs-datasource` always, and the GitHub, Sentry and LLM plugins under their gates. Grafana installs those plugins before provisioning runs, which matters because provisioning fails to start when a provisioned plugin is missing. The list carries no versions; `preinstall_auto_update` keeps them current on every start. The GitHub and Sentry plugins are in the list only when their fields are set, and the LLM app only when a node loads the nvidia kernel module, so an unconfigured plugin is never installed.
 
 ## Create the GitHub App
 
@@ -118,7 +118,7 @@ Two dashboards ship with the data sources and appear in Grafana's General folder
 
 1. Data source health. Each data source has a UID that Grafana generates. Read it from `https://grafana.${SECRET_DOMAIN}/api/datasources/name/GitHub`, then open `https://grafana.${SECRET_DOMAIN}/api/datasources/uid/<uid>/health`. It should answer `"status": "OK"`. Do the same for `Sentry` and `Infinity`. The Test button on each data source's page runs the same check.
 2. The Advisor page (Administration, Advisor) should show no new failing data source checks.
-3. Memory. Grafana used about 252Mi of its 768Mi limit before this change. Check it with `kubectl -n observability top pod -l app.kubernetes.io/name=grafana` after the restart, and again after a day of use. Each backend plugin runs its own process, so the number goes up.
+3. Memory. Grafana used about 252Mi of its then 768Mi limit before this change (October 2026); the limit is 1728Mi since 2026-12-14. Check it with `kubectl -n observability top pod -l app.kubernetes.io/name=grafana` after the restart, and again after a day of use. Each backend plugin runs its own process, so the number goes up.
 4. A panel's edit pane shows the generate buttons for its title and description.
 
 ## The Grafana OIDC client
