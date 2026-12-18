@@ -29,7 +29,7 @@ spec:
           wait-for-postgres:
             image: &apiImage
               repository: ghcr.io/firecrawl/firecrawl
-              tag: 2.11.943@sha256:5000fe134eba61026cab532d9641281f2673746b12da79cbf582191dd095e21f
+              tag: 2.11.977@sha256:ce7a298ec079956a71efc425cc9936428558a4b04c3f6c5a65776d7ca7b80f20
             command:
               - node
               - -e
@@ -124,7 +124,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/playwright-service
-              tag: latest@sha256:227ce3d8059173925a5a0697c63a1e947662cca934a609151651f578774edd5d
+              tag: latest@sha256:937fd57c1f093a2117d40ce0493bee4c9743ecc37f79564653b67425750903d6
             # The image's `pnpm start` goes through corepack, which downloads pnpm into a
             # home directory that does not exist and exits on the read-only root.
             command: ["node", "dist/api.js"]

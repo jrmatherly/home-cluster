@@ -20,7 +20,7 @@ spec:
           app:
             image:
               repository: ghcr.io/fluent/fluent-bit
-              tag: 5.2.1
+              tag: 5.2.2
             args: ["--config=/fluent-bit/etc/fluent-bit.yaml"]
             probes:
               liveness: &probes
@@ -122,12 +122,16 @@ spec:
                   tag: talos.services
                   port: 5170
                   format: json
+                  # 5.2.2 closes a stream input idle for 600 s by default; Talos keeps one
+                  # connection open and may send nothing for longer.
+                  net.io_timeout: 0s
                   # The node tag is the sender's own claim; the address is the connection's.
                   source_address_key: source_address
                 - name: tcp
                   tag: talos.kernel
                   port: 5171
                   format: json
+                  net.io_timeout: 0s
                   source_address_key: source_address
               filters:
                 # A sender's own node_address must not stand in for the parsed one.

@@ -259,6 +259,10 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   none; its query shapes follow `src/types.ts` of `grafana/sentry-datasource` at the installed version.
 - **postgres (ImageCatalog)** stays on 18: Postgres 19 needs CloudNativePG 1.31, a major-version upgrade per cluster
   and a ParadeDB build for ai-kb-db, and a Renovate rule holds the image below 19. Report a 19.x as held, never as an update.
+- **fluent-bit (image)** 5.2.2 made stream inputs close a connection idle for `net.io_timeout` (default `600s`).
+  Each Talos node keeps one connection open to the `tcp` inputs (5170, 5171) and can stay quiet longer than that, so
+  both inputs pin `net.io_timeout: 0s`. Keep it on any new stream input, and check the log for timeout closes after
+  an update.
 - **influxdb** stays on 2.x: InfluxDB 3 is a different database with no Flux, and a Renovate rule holds the image
   below 3. The admin password and token are read on the first start only, so changing them in `cluster.toml`
   later changes nothing in the database. The Proxmox hosts write to it over the internal gateway.

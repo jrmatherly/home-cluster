@@ -21,7 +21,7 @@ spec:
           wait-for-proxy:
             image: &image
               repository: ghcr.io/seakee/cpa-manager-plus
-              tag: v1.14.12@sha256:9c8d91204fd8cc8a87b9c38785b384e99ad0c9741f4f14a2302f485f740c2731
+              tag: v1.14.14@sha256:75084cb59fbff0382c39f09926093de177d87ede20782437840c052132e1c773
             command:
               - sh
               - -c
