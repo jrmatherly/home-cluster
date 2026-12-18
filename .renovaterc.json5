@@ -343,12 +343,6 @@
       allowedVersions: "<26.11",
     },
     {
-      description: "prometheus-operator-crds 34 ships operator v0.96.0, but kube-prometheus-stack 96.7.0 ships v0.95.2 and replaces these CRDs (2026-12-18). Lift this when a kube-prometheus-stack release ships v0.96.x, and move both together",
-      matchDatasources: ["docker"],
-      matchPackageNames: ["ghcr.io/prometheus-community/charts/prometheus-operator-crds"],
-      allowedVersions: "<34",
-    },
-    {
       description: "SABnzbd 5.2.0 refuses any request carrying X-Forwarded-For while verify_xff_header is off, and the configure hook can no longer set that protected key (measured 2026-12-18). Lift this once a Docker probe proves an init container writing verify_xff_header and xff_trusted_hosts into sabnzbd.ini, and Jason decides how envoy-external clients are treated",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/home-operations/sabnzbd"],
@@ -368,6 +362,18 @@
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/siderolabs/kubelet"],
       allowedVersions: "<1.38",
+    },
+    {
+      description: "kubectl follows the cluster's Kubernetes minor, held below 1.38 with the kubelet above; lift both together",
+      matchManagers: ["mise"],
+      matchDepNames: ["kubectl"],
+      allowedVersions: "<1.38",
+    },
+    {
+      description: "Keep the npm constraint at the top of this file on 11 (the docs image's npm); Renovate otherwise proposes npm 12, which refuses tailwind's oxide-wasm32-wasi tarball. Lift with that constraint",
+      matchFileNames: [".renovaterc.json5"],
+      matchDepNames: ["npm"],
+      allowedVersions: "<12",
     },
     {
       description: "Tier 1 automerge, docs Dockerfile digests: the Docs Image workflow builds every PR that touches docs/**, so it is the check",
