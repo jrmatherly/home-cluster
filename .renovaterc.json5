@@ -9,6 +9,9 @@
   // ignorePaths does not merge, so this repeats config:recommended's list (:ignoreModulesAndTests).
   // The rendered HelmRepository is skipped because the flux manager also reads its .j2 source and
   // would hand the HelmRelease the same URL twice ("Excess registryUrls" on the dashboard).
+  // docs/src holds no dependencies (they are in docs/package.json and docs/Dockerfile), and its
+  // byte-identical Nimbus starter file MobileTOC.astro indents with U+2003, which raised the
+  // "Hidden Unicode characters" repository problem on every run.
   ignorePaths: [
     "**/node_modules/**",
     "**/bower_components/**",
@@ -21,6 +24,7 @@
     "**/.mise/locks/**",
     "**/.config/mise/locks/**",
     "kubernetes/**/helmrepository.yaml",
+    "docs/src/**",
   ],
   lockFileMaintenance: {
     enabled: true,
