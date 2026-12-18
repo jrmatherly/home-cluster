@@ -100,7 +100,8 @@ cannot run stops with no revert, and every other verdict gets one comment openin
 `scripts/bootstrap-drift.sh` never runs on the runner, because it reads the Helm release Secrets, which the
 runner's RBAC refuses; that is why the eight bootstrap charts are not in `auto-checks.yaml`.
 `scripts/test-auto-merge.sh` is the script's test, with fake `gh`, `kubectl`, `flux`, `git` and `flate` on
-`PATH`; run it after any change to the script or the registry.
+`PATH`. `scripts/test_auto_merge.py` runs it under pytest, so the Template workflow and the Stop hook
+both run it; run it by hand after any change to the script or the registry.
 
 ## Gotchas
 
@@ -170,7 +171,7 @@ runner's RBAC refuses; that is why the eight bootstrap charts are not in `auto-c
   It exits 1 when a release is not readable, which is what happens on the runner.
 - `scripts/auto-merge.sh` — the apply step of the weekly run, described under "Runs in CI". Run it, do not
   read it; `--dry-run` prints the action per PR and touches nothing.
-- `scripts/test-auto-merge.sh` — its behaviour test.
+- `scripts/test-auto-merge.sh` — its behaviour test, run by pytest through `scripts/test_auto_merge.py`.
 - `scripts/research-guard.jq` — the token and shape guard `.github/workflows/update-apps.yaml` runs on the
   research output before anything is published. A change to the output's fields must keep it passing.
 - `references/auto-checks.yaml` — the apps the script may merge, each with the Flux object to wait on and the
