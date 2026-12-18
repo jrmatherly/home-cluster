@@ -42,6 +42,9 @@ claude plugin test .claude/skills/cluster-guard
 tsc -p .claude/skills/cluster-guard
 ```
 
+lefthook runs `plugin test` when the mod's files are staged, and the Template workflow runs it on
+every pull request and push to `main` with the npm CLI pinned in its `CLAUDE_CODE_VERSION`.
+
 `tsc -p` needs `.claude-plugin/types/`, which the engine lays beside a mod it hot-reloads and
 which is gitignored. A `/reload-plugins` on 2.1.296 did not lay it (measured 2026-10-10). Without
 it, copy the declarations from the bundled plugin-authoring skill into a scratch folder and point a

@@ -24,6 +24,10 @@ env:
   # off the runner. node installs oxfmt (npm backend); lefthook is for mise's postinstall hook;
   # jq and yq are what auto-merge.sh's test needs.
   TOOLS: just uv node oxfmt taplo kubeconform kustomize gum lefthook zizmor jq yq github:postfinance/topf
+  # The CLI runs cluster-guard's tests and needs no sign-in for them. It stays out of mise so its
+  # shim never shadows the operator's own claude in this repo.
+  # renovate: datasource=npm depName=@anthropic-ai/claude-code
+  CLAUDE_CODE_VERSION: 2.1.352
 
 jobs:
   tests:
@@ -47,6 +51,9 @@ jobs:
       # Covers every invalid fixture through test_invalid_fixture_rejected, and the skills' scripts.
       - name: pytest
         run: uv run --quiet --locked pytest template/scripts .claude/skills/*/scripts -q
+
+      - name: cluster-guard
+        run: npx --yes "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" plugin test .claude/skills/cluster-guard
 
       - name: oxfmt
         run: oxfmt --check .

@@ -88,6 +88,8 @@ claude plugin validate .claude/skills/cluster-guard
 claude plugin test .claude/skills/cluster-guard
 ```
 
+lefthook runs `plugin test` when the mod's files are staged, and the Template workflow runs it on every pull request and push to `main` with the npm CLI pinned in its `CLAUDE_CODE_VERSION`. The tests need no sign-in.
+
 For types, the engine lays declarations in `.claude/skills/cluster-guard/.claude-plugin/types/` (gitignored) when it hot-reloads the mod, and then `tsc -p .claude/skills/cluster-guard` works. `/reload-plugins` did not lay them (measured). Without them, copy `types/claude-code.d.ts` from the bundled plugin-authoring skill (`/plugin-authoring` prints its path) into a scratch folder and point a tsconfig at it and at the plugin's `hooks/` and `tests/`; `docs/superpowers/specs/2026-10-10-mods-probe/tsconfig.external.json` is that tsconfig.
 
 Saving a loaded mod hot-reloads it in open sessions (docs, "Developing one"; not measured here). Commit as usual; lefthook runs oxfmt over the TypeScript and JSON, and oxfmt wants long regex lines wrapped after the `=`.
