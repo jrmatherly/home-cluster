@@ -48,8 +48,9 @@ order, and the next app starts only when the current one is healthy.
    `gh pr list --json number,title,headRefOid,files` instead of the inventory, and take the app, the two
    versions and the bump from each PR's title and files. A PR whose files are outside the scope above is `not
    ours`.
-2. **Plan the order.** Read `references/apps.md` for apps that must move together and for the order to take when
-   several are pending.
+2. **Plan the order.** Read the "Apps that move together" and "Order when several are pending" sections of
+   `references/apps.md`, then grep it for each target app's name and read the rows and bullets that match. Read
+   the rest of the file only when a step below sends you there.
 3. **Research each target.** Read `references/breaking-changes.md` and follow it. With three or more targets, give
    each app's research to its own subagent and keep only the verdicts. End with one verdict per app: `safe`,
    `needs template change`, or `blocked`. With `--auto`, write them to `verdicts.json`, an array of
@@ -133,10 +134,9 @@ both run it; run it by hand after any change to the script or the registry.
   fetch both chart tarballs from the index and `helm template` them with the rendered HelmRelease values.
 - **Bump `digest` means the tag did not move but its digest did.** Renovate opens a PR for it (a rebuilt
   base image, usually). The tier 1 rules in `.renovaterc.json5` merge it on their own on the weekend once
-  Flate passes, unless the digest rule's `!` list in `.renovaterc.json5` excludes it (LocalAI, rustfs rc,
-  pegaprox, the Servarr builds, the shared Postgres image, CLIProxyAPI, CPA-Manager-Plus, career-ops and
-  Firecrawl, measured 2026-11-25; the Postgres digest rolls every CloudNativePG cluster, so it waits for a
-  hand merge). They
+  Flate passes, unless the digest rule's `!` list in `.renovaterc.json5` excludes it (read the
+  list there; the shared Postgres image is on it because its digest rolls every CloudNativePG cluster, so
+  it waits for a hand merge). They
   merge patch PRs the same way for the apps in the "Tier 1 automerge, patch" allowlist, and the docs digest
   merges at once as a branch. A PR still open on Monday is one Flate failed, one no tier 1 rule covers, or
   one under three days old. A digest-only PR needs no research beyond reading what the rebuild changed; merge

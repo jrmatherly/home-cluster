@@ -73,7 +73,7 @@ Dropped: `postBuild.substituteFrom` on `cluster-secrets` has three exceptions (`
 
 ## Tests (Step 2 of the plan)
 
-The twelve tests the plan lists, unchanged, plus `test_gate_must_be_computed_field`. They run in CI through `.github/workflows/template-checks.yaml` and in the Stop hook's pytest call, both extended to `.claude/skills/*/scripts` (update-apps has no pytest tests, so only add-app's run). The Stop hook watches `.claude/skills` too, so an edit to a skill script alone runs them. The live probe (`default/addapp-probe`) is cleaned up with `git restore` and `git clean` on the paths `plan` listed plus the rendered `kubernetes/apps/default/addapp-probe/`, because makejinja never deletes output.
+The twelve tests the plan lists, unchanged, plus `test_gate_must_be_computed_field`. They run in CI through `.github/workflows/template-checks.yaml` and in the Stop hook's pytest call, both extended to `.claude/skills/*/scripts`. The Stop hook watches `.claude/skills` too, so an edit to a skill script alone runs them. The live probe (`default/addapp-probe`) is cleaned up with `git restore` and `git clean` on the paths `plan` listed plus the rendered `kubernetes/apps/default/addapp-probe/`, because makejinja never deletes output.
 
 ## Not decided here
 

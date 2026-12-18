@@ -6,8 +6,9 @@ sidebar:
 ---
 
 The steps outside the repo that `[volume_backup]` in `cluster.toml` needs, in order. The jobs are in
-Git. They copy PegaProx's and Network Optimizer's volumes and AI KB's RustFS files to one R2 bucket
-each night and keep 7 days.
+Git. Each night they copy these volumes to one R2 bucket and keep 7 days: PegaProx, Network
+Optimizer, AI KB's RustFS files, career-ops and its publish service, CLIProxyAPI and its two
+consoles, and Bazarr, Maintainerr, Seerr and Tautulli.
 
 ## What it needs first
 
@@ -33,10 +34,13 @@ commit and push the rendered files.
 
 ## First run
 
-Once per namespace (`pegaprox`, `network-optimizer`, `rustfs`):
+Once per CronJob. It is `volume-backup` in `pegaprox`, `network-optimizer`, `rustfs` and
+`career-ops`, and `<app>-volume-backup` for the rest: `publish` in `career-ops`, `cliproxyapi`,
+`cpa-manager` and `oh-my-cpa` in `llms`, and `bazarr`, `maintainerr`, `seerr` and `tautulli` in
+`media`.
 
 ```sh
-kubectl -n <namespace> create job --from=cronjob/volume-backup volume-backup-first
+kubectl -n <namespace> create job --from=cronjob/<cronjob> volume-backup-first
 kubectl -n <namespace> logs job/volume-backup-first --all-containers
 ```
 

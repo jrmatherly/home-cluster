@@ -196,9 +196,9 @@ just talos health
 just kube primaries                    # confirm the placement above still holds
 just talos stop-node k8s-worker-1      # Prometheus, Network Optimizer, RustFS and AI KB's Redis go Pending; no Postgres
 kubectl drain k8s-worker-2 --ignore-daemonsets --delete-emptydir-data --disable-eviction --timeout=5m
-talosctl -n <k8s-worker-2 address> shutdown
+talosctl -n <worker-2 address> shutdown
 kubectl drain k8s-worker-3 --ignore-daemonsets --delete-emptydir-data --disable-eviction --timeout=5m
-talosctl -n <k8s-worker-3 address> shutdown
+talosctl -n <worker-3 address> shutdown
 just talos stop-node k8s-cp-1          # the three cordoned workers are ignored; cp-2 and cp-3 are checked
 ```
 
@@ -395,7 +395,7 @@ Then `just talos resume k8s-worker-4` and `just talos health`.
 ### Fetch the Talos ISO on the GPU host and the media host
 
 Both hosts, as root. The schematic is the cluster's (`talos/topf.yaml`); `-nc` makes a re-run a
-no-op. `<talos version>` is `talosVersion` in `template/config/talos/topf.yaml.j2`, such as `v1.14.7`.
+no-op. `<talos version>` is `talosVersion` in `template/config/talos/topf.yaml.j2`, such as `v1.14.8`.
 
 ```sh
 wget -nc -O /var/lib/vz/template/iso/talos-<talos version>-metal-amd64.iso \

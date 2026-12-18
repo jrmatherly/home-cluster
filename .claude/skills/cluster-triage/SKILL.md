@@ -4,7 +4,7 @@ description: Read-only diagnosis of a broken app or Flux object in this cluster.
 argument-hint: "[<namespace>/<app> | <symptom>]"
 context: fork
 background: false
-allowed-tools: Bash(kubectl get *), Bash(kubectl describe *), Bash(kubectl logs *), Bash(kubectl events *), Bash(kubectl top *), Bash(kubectl * get *), Bash(kubectl * describe *), Bash(kubectl * logs *), Bash(kubectl * events *), Bash(flux get *), Bash(flux events *), Bash(flux * get *), Bash(just talos health), Read, Grep, Glob
+allowed-tools: Bash(kubectl get *), Bash(kubectl describe *), Bash(kubectl logs *), Bash(kubectl events *), Bash(kubectl top *), Bash(kubectl * get *), Bash(kubectl * describe *), Bash(kubectl * logs *), Bash(kubectl * events *), Bash(flux get *), Bash(flux events *), Bash(flux * get *), Bash(just talos health), Read, Grep, Glob, mcp__radar__issues, mcp__radar__diagnose, mcp__radar__get_changes, mcp__radar__get_events, mcp__radar__get_resource, mcp__radar__list_resources, mcp__radar__search, mcp__radar__get_workload_logs, mcp__radar__get_pod_logs, mcp__radar__query_prometheus
 ---
 
 # Cluster triage
@@ -13,6 +13,7 @@ Find the first layer that is wrong, name the root cause, and propose the Git cha
 
 ## How it reads
 
+- When the `mcp__radar__*` tools are present, start with `issues`, then `diagnose` on the suspect and `get_changes`. An issues row is a hypothesis: confirm it with one read at the layer it names below. Radar redacts Secret data in its resource and log tools; never use `exec_pod`. Radar is a local MCP entry on the owner's machine, so when it is absent or a call fails, use kubectl and flux.
 - `kubectl` and `flux` run outside the sandbox through `sandbox.excludedCommands` in `.claude/settings.local.json`, so they reach the cluster. Never curl a LAN address.
 - Prometheus and VictoriaLogs are read through the API server proxy: `kubectl get --raw "/api/v1/namespaces/observability/services/<service>:<port>/proxy/<path>"`, for example a PromQL `api/v1/query?query=...` or a LogsQL `select/logsql/query?query=...`.
 - Secret data is never read: the cluster-guard refuses it ("reading Secret data is refused"). Read a Secret's key names with `kubectl describe secret`, and its ExternalSecret's status instead.

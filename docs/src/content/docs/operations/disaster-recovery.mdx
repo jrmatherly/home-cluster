@@ -105,7 +105,7 @@ Remove `spec.plugins` until you have checked the restored data. With it set, the
 
 ## Lost a node's disk
 
-A `local-path` volume lives on one node. CloudNativePG instances re-sync from a peer or the bucket. These volumes have no copy, apart from the three that [volume backups](/apps/volume-backup/) cover once `[volume_backup]` is set:
+A `local-path` volume lives on one node. CloudNativePG instances re-sync from a peer or the bucket. These volumes have no copy, apart from the ones that [volume backups](/apps/volume-backup/) cover once `[volume_backup]` is set:
 
 | Volume | What is lost |
 | --- | --- |
@@ -115,7 +115,7 @@ A `local-path` volume lives on one node. CloudNativePG instances re-sync from a 
 | `langfuse/data-clickhouse-0` | Traces |
 | `observability/influxdb` | Metrics pushed from outside the cluster |
 | `actual-budget/actual-budget` | The budget files. Clients keep their own copy. |
-| `media/*` configs | App settings. The configure hooks rebuild most of them. |
+| `media/*` configs | App settings. The configure hooks rebuild most of them, and Bazarr, Maintainerr, Seerr and Tautulli are restorable from a nightly copy. |
 | Grafana's volume | State made in the UI. Dashboards are in Git. |
 | `*/data-redis-0`, `ai-kb/ai-kb-neo4j`, `ai-kb/ai-kb-data-files` | Caches and queues. Neo4j and the data files rebuild from a re-ingest (inferred, not tried). |
 

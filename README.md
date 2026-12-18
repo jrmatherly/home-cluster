@@ -19,7 +19,7 @@ addresses, because this repository is public.
 
 - **Platform:** Talos Linux, Cilium with BGP to the gateway, Flux, cert-manager, Envoy Gateway,
   external-dns for Cloudflare and for the UniFi console, a Cloudflare tunnel, spegel, reloader,
-  and an in-cluster GitHub Actions runner.
+  External Secrets Operator reading a 1Password vault, and an in-cluster GitHub Actions runner.
 - **Storage:** `local-path` volumes pinned to a node, an NFS share from the media host through
   csi-driver-nfs, CloudNativePG for every Postgres with backups to object storage (except Radar's
   seven-day history), a daily etcd snapshot to its own bucket, one Redis per app that needs it,
@@ -27,12 +27,13 @@ addresses, because this repository is public.
 - **Identity:** Pocket ID issues passkey logins, and apps without a login sit behind an Envoy
   Gateway security policy that signs users in with it.
 - **Observability:** kube-prometheus-stack with Grafana and Alertmanager, InfluxDB for the
-  Proxmox and network time series, Hubble.
+  Proxmox and network time series, VictoriaLogs for logs, Hubble.
 - **Apps:** a media stack (Sonarr, Radarr, Prowlarr, SABnzbd, Recyclarr, Bazarr, Tautulli, Seerr,
   Maintainerr), Actual Budget, Kener, Network Optimizer, PegaProx, Radar, Reactive Resume, AI
   Workspace (with a browserless pod), AI KB (with SearXNG for web search), Langfuse for AI KB's
-  traces, LocalAI on the GPU node (a chat and an embedding model), the public site, and this
-  documentation.
+  traces, LocalAI on the GPU node (a chat and an embedding model), CLIProxyAPI, Firecrawl,
+  It's a Plan, Assay with Trommel, career-ops, Open CoWork with its member workspaces and a
+  ToolHive MCP gateway and registry, the public site, and this documentation.
 
 Each app lives under `kubernetes/apps/<namespace>/<app>/`, rendered from its `.j2` source under
 `template/config/`. `cluster.sample.toml` documents every setting, and a section in `cluster.toml`

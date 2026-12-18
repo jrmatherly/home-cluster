@@ -72,10 +72,14 @@ def git(*args: str) -> str:
 
 
 def state_hash() -> str | None:
-    # Diff against where the branch left main, so committing a broken change
-    # does not hide it from the check.
+    # Diff against origin/main, so committing a broken change (on main too, where
+    # merge-base with local main is HEAD) does not hide it from the check.
     base = subprocess.run(
-        ["git", "merge-base", "HEAD", "main"], cwd=ROOT, capture_output=True, text=True, check=False
+        ["git", "merge-base", "HEAD", "origin/main"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     diff = git("diff", base.stdout.strip() if base.returncode == 0 else "HEAD", "--", *WATCHED)
     untracked = git("ls-files", "--others", "--exclude-standard", "--", *WATCHED).splitlines()
