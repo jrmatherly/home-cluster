@@ -42,7 +42,7 @@ The data flows in one direction. `cluster.toml` goes through `validate.load()`, 
 
 - Edit the `.j2` source under `template/config/`, never the rendered copy. makejinja uses `#{ var }#` and `#% block %#`, and plain `{{ }}` passes through to the output.
 - Area rules in `.claude/rules/` load by their `paths` when you open matching files.
-- Renovate updates chart and image versions in `.yaml.j2` files on its own. `# renovate:` comments are only for the pins its managers cannot find: the Talos and Kubernetes versions in `template/config/talos/topf.yaml.j2`, the `prometheus-operator-crds` chart in `template/config/bootstrap/helmfile/crds.yaml.j2`, and the cloudflared tag, whose template does not parse as YAML. A deferred upgrade gets an `allowedVersions` rule in `.renovaterc.json5`: closing its PR ignores only that one version.
+- Renovate updates chart and image versions in `.yaml.j2` files on its own. `# renovate:` comments are only for the pins its managers cannot find: the Talos and Kubernetes versions in `template/config/talos/topf.yaml.j2`, the `prometheus-operator-crds` chart in `template/config/bootstrap/helmfile/crds.yaml.j2`, the cloudflared tag, whose template does not parse as YAML, and the Template workflow's `CLAUDE_CODE_VERSION`. A deferred upgrade gets an `allowedVersions` rule in `.renovaterc.json5`: closing its PR ignores only that one version.
 - oxfmt formats YAML, JSON, Markdown and TOML at width 100, rendered output included, so TOML has no aligned `=` columns.
 - Python: `validate.py` subclasses `Model` (`extra="forbid"`), uses `Annotated` validators, and reports errors through `ConfigError` and `format_errors`, one per line. `validate.py` uses double quotes, `plugin.py` mixes single and double quotes, and new code uses double quotes.
 
@@ -63,7 +63,7 @@ The data flows in one direction. `cluster.toml` goes through `validate.load()`, 
 
 ## Git Insights
 
-- `.github/workflows/template-checks.yaml` (workflow `Template`) runs the Stop hook's checks for every pull request and push to `main`. `Template - Success` is its roll-up check.
+- `.github/workflows/template-checks.yaml` (workflow `Template`) runs the Stop hook's checks, plus zizmor and cluster-guard's `plugin test`, for every pull request and push to `main`. `Template - Success` is its roll-up check.
 
 <!-- END AUTO-MANAGED -->
 

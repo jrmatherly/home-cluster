@@ -79,6 +79,12 @@
       minimumReleaseAge: "3 days",
     },
     {
+      description: "The Template workflow runs the Claude Code CLI through npx with no lockfile, so a release waits as long as the other CI tools do",
+      matchDatasources: ["npm"],
+      matchPackageNames: ["@anthropic-ai/claude-code"],
+      minimumReleaseAge: "3 days",
+    },
+    {
       description: "Talos Group",
       groupName: "talos",
       matchPackageNames: ["siderolabs/talos", "ghcr.io/siderolabs/talosctl"],

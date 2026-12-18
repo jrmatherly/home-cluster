@@ -2,8 +2,9 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: "Template"
 
-# The checks the Stop hook runs (.claude/hooks/stop.py), on hosted runners so a
-# fork's pull request never runs inside the cluster. None needs a secret.
+# The checks the Stop hook runs (.claude/hooks/stop.py), plus zizmor and cluster-guard's
+# plugin test, on hosted runners so a fork's pull request never runs inside the cluster.
+# None needs a secret.
 on:
   workflow_dispatch:
   push:
