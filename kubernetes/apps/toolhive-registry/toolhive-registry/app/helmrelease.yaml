@@ -22,7 +22,7 @@ spec:
     # Without it every name is toolhive-registry-toolhive-registry-server.
     fullnameOverride: toolhive-registry
     image:
-      registryServerUrl: ghcr.io/stacklok/thv-registry-api:v1.8.0@sha256:5b4c46cf0e9a4437367b5884790127c3492f591603f43a30cf05234938edcf47
+      registryServerUrl: ghcr.io/stacklok/thv-registry-api:v1.9.0@sha256:3586e14cd5c0172ce17d476a79fc721e747d11b240bdad4a76e146fdce66169c
     # Working set 67 MiB in Docker (2026-12-14).
     resources:
       requests:
