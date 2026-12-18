@@ -2,6 +2,10 @@
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["github>home-operations/renovate-presets#12.0.0"],
   schedule: ["every weekend"],
+  // The docs image builds with node:26-alpine's npm 11. npm 12 defaults allow-remote to none and
+  // refuses tailwind's oxide-wasm32-wasi tarball (EALLOWREMOTE, Mend log 2026-12-18), so every
+  // docs lockfile update failed. Lift this when the image ships npm 12 and a lock update passes.
+  constraints: { npm: "^11" },
   // ignorePaths does not merge, so this repeats config:recommended's list (:ignoreModulesAndTests).
   // The rendered HelmRepository is skipped because the flux manager also reads its .j2 source and
   // would hand the HelmRelease the same URL twice ("Excess registryUrls" on the dashboard).
