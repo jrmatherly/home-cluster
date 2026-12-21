@@ -1,0 +1,22 @@
+---
+paths:
+    - "template/config/kubernetes/apps/hindsight/**"
+    - "kubernetes/apps/hindsight/**"
+---
+
+# Hindsight (`[hindsight]`)
+
+- `hindsight/hindsight` is the memory server the coding agents' hooks on the owner's Mac save to and recall from. It replaces a daemon on that Mac. The plan is `docs/superpowers/plans/2026-12-20-hindsight-self-host.md` (gitignored) and holds every measurement. "Rehearsed" marks what was measured on 2026-12-20 in Docker on a copy of the real data and not yet on the cluster.
+- Model route. `model_route = "proxy"` sends model calls through CLIProxyAPI, `"api"` calls Anthropic with an API key. Both use Hindsight's `anthropic` provider, so only the base URL and the key differ, and the two never fall back to each other: a failing proxy must not start spending on the API key. The proxy presents Hindsight as Claude Code and moves its system prompt, as for every other app. `openai` with base URL `http://cliproxyapi.llms.svc.cluster.local:8317/v1` is the fallback provider if `anthropic` fails through the proxy. It was not chosen because the proxy forwards an OpenAI-style schema unchanged, and Anthropic rejects keywords such as `maxItems`.
+- The vault item `hindsight` comes before `enabled`: on the proxy route `cliproxyapi-secret` reads it too and stops syncing without it. The seed reaches a running proxy only on a re-seed, so `PROXY_API_KEY` is also added once by hand on a console's key page.
+- Access is the internal gateway and Hindsight's own bearer key. The route carries only `/v1` and `/health`, because `/metrics`, `/docs` and `/openapi.json` answer without a key. The hooks run with no browser, so a Pocket ID redirect would only break them. Reconsider a Pocket ID machine token (Envoy `jwt` in front of the key) when a second person needs access, when it must be public, or when the hook package ships `apiHeadersCommand`, which came after 0.9.1.
+- When the server is unreachable, sessions go on without memory. A name that does not resolve, the away-from-home case, costs under a second at session start; an address that never answers costs 22 s at session start and 44 s at stop. Unsent saves are retried for 3 days after a session's last write.
+- Never start an older image on a database a newer one has migrated: migrations only go forward. So the release is labelled `home-cluster.io/remediation: manual` and Renovate never merges the image. Take a dump, read the release notes, then merge by hand. Going back means restoring that dump.
+- The embedder stays `BAAI/bge-small-en-v1.5` (384 dimensions), which is in the image. Changing it means re-embedding every memory.
+- `HINDSIGHT_API_OPERATION_RETENTION_DAYS` stays unset until the failed saves of October to December 2026 are replayed (plan, Task 8). Any value deletes them, and they hold the only copy of that text.
+- Backup: `hindsight-db` has no WAL archive (about 3 GB of WAL a day) and no scheduled backup. The nightly `hindsight-db-dump` CronJob keeps 3 nights under `volumes/hindsight/`, each about 750 MB (estimated), and fails before it prunes when `memory_units` is empty. So it also fails every night until the first memory is saved.
+- Restore (rehearsed): suspend the HelmRelease and scale the Deployment to 0, recreate the `app` database with the three extensions in `cluster.yaml.j2`, then run `pg_restore` as `postgres` with `--role=app --no-owner --no-privileges --no-comments --exit-on-error` and `PGOPTIONS='-c max_parallel_maintenance_workers=0'`: parallel vector-index builds failed on `/dev/shm`. Run `ANALYZE` after it. Flux does not scale the Deployment back, because nothing in the release changed. Never compare `total_links` across versions: 1.3.3 counts the same rows differently.
+- Memory text is sensitive, and so are its dumps: the hooks' redaction rule misses passwords and opaque tokens.
+- `HindsightOperationsFailing` looks at the change over 6 hours, because failed operations are kept and counted. It fires for about 6 hours after a restore that brings old failures in. `HindsightDown` names the `job`, because the database pods in the namespace have an `up` series too.
+- The pool is capped at 20: Hindsight's default of 100 is Postgres's whole `max_connections`. The image ran as uid 1000 with a read-only root, no capabilities and no internet, was ready in 15 s and used 1.3 to 1.4 GiB (rehearsed, on arm64).
+- The owner's steps are in the gitignored `private/hindsight-setup.md`, and `docs/src/content/docs/apps/hindsight.mdx` is its scrubbed copy.
