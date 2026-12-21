@@ -524,7 +524,7 @@ class Itsaplan(Model):
 
 class CliProxyApi(Model):
     enabled: bool = False
-    # Deploys Oh-My-CPA, the second console, with its master key from the vault.
+    # Deploys Oh-My-CPA, the proxy's console, with its master key from the vault.
     ohmycpa: bool = False
     # The seed config carries the GitHub token in the vault, for the plugin store's
     # release lookups.

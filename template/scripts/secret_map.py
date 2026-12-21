@@ -138,7 +138,6 @@ _FIELDS: list[tuple[str, str, str | None]] = [
     ("itsaplan.web_push_subject", "itsaplan.web_push", r"^(mailto:[^\s@]+@[^\s@]+|https://\S+)$"),
     ("cliproxyapi.management_key", "cliproxyapi_enabled", LONG_SECRET),
     ("cliproxyapi.api_key", "cliproxyapi_enabled", LONG_SECRET),
-    ("cliproxyapi.manager_admin_key", "cliproxyapi_enabled", LONG_SECRET),
     ("cliproxyapi.ohmycpa_master_key", "ohmycpa_enabled", r'^$|^[0-9a-f]{64}$'),
     ("cliproxyapi.github_token", "cliproxyapi.github", None),
     ("cliproxyapi.anthropic_api_key", "cliproxyapi.anthropic", SECRET),

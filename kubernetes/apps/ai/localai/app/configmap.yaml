@@ -36,7 +36,8 @@ data:
     function:
       grammar:
         disable: true
-  # The GGUF declares mean pooling and an 8192-token window, which llama.cpp honours.
+  # The GGUF declares mean pooling and a 2048-token window, so a longer input is rejected
+  # whatever context_size says.
   # v5.1 raises an unset parallel to 8 slots, and LOCALAI_DISABLE_HARDWARE_DEFAULTS turns
   # off the guard that drops it back to 1 on a small GPU, so one slot is set here.
   nomic-embed-text-v1.5.yaml: |

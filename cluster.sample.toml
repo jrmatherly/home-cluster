@@ -1090,29 +1090,27 @@ schematic_id = ""
 # =============================================================================
 #    CLIProxyAPI, an OpenAI-, Anthropic- and Gemini-compatible proxy that pools
 #    subscription logins (Claude, Codex and others) behind one API key, served
-#    at https://llms.<domain.name>. Its management UI, CPA-Manager-Plus, is at
-#    https://llms-admin.<domain.name>. Both are on the internal gateway only.
-#    The manager's admin key is its only login. The provider logins are added
-#    in Oh-My-CPA (ohmycpa below), or in the manager UI without it.
+#    at https://llms.<domain.name> on the internal gateway only. The provider
+#    logins are added in its console, Oh-My-CPA (ohmycpa below).
 #
 #    The vault item `cliproxyapi` holds MANAGEMENT_KEY (the proxy's
-#    remote-management key), API_KEY (the one client key for
-#    https://llms.<domain.name>, sent as a bearer token) and MANAGER_ADMIN_KEY
-#    (the manager's own login key), each at least 32 characters. The first two
-#    are seeded into the app's config once: the app replaces the management key
-#    with its bcrypt hash on the volume, and a later change reaches a running
-#    proxy only by re-seeding, which resets every setting made in the manager
-#    UI except the provider logins.
+#    remote-management key) and API_KEY (the one client key for
+#    https://llms.<domain.name>, sent as a bearer token), each at least 32
+#    characters. Both are seeded into the app's config once: the app replaces
+#    the management key with its bcrypt hash on the volume, and a later change
+#    reaches a running proxy only by re-seeding, which resets every setting made
+#    in the console except the provider logins.
 # =============================================================================
 [cliproxyapi]
 
-# Deploys the proxy and its manager.
+# Deploys the proxy.
 # OPTIONAL. Default: false
 
 # enabled = false
 
-# Deploys Oh-My-CPA, a second console for the same proxy at
-# https://llms-mgmt.<domain.name>, signed in with MANAGEMENT_KEY. The vault
+# Deploys Oh-My-CPA, the proxy's console, at
+# https://llms-mgmt.<domain.name>, signed in with MANAGEMENT_KEY. Without it
+# nothing here adds a provider login. The vault
 # field OHMYCPA_MASTER_KEY is its at-rest encryption key for the stored
 # credentials and usage payloads, exactly 64 hex characters. Never change it
 # once the console has data, because nothing stored can be read without it.
