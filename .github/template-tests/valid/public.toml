@@ -172,6 +172,9 @@ public = true
 [firecrawl]
 enabled = true
 
+[hindsight]
+enabled = true
+
 [assay]
 oidc_client_id = "fake-assay"
 public = true

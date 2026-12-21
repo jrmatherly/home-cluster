@@ -152,6 +152,9 @@ _FIELDS: list[tuple[str, str, str | None]] = [
     ("career_ops.publish_api_key", "career_ops.publish", SECRET),
     ("firecrawl.postgres_password", "firecrawl_enabled", ALNUM_24),
     ("firecrawl.gateway_api_key", "firecrawl_enabled", API_KEY),
+    ("hindsight.tenant_api_key", "hindsight_enabled", API_KEY),
+    ("hindsight.proxy_api_key", "hindsight_proxy", API_KEY),
+    ("hindsight.anthropic_api_key", "hindsight_api", SECRET),
     ("assay.better_auth_secret", "assay_enabled", LONG_SECRET),
     ("assay.cron_secret", "assay_enabled", LONG_SECRET),
     ("assay.pocket_id_client_secret", "assay_enabled", SECRET),
@@ -249,6 +252,13 @@ GATES: dict[str, Callable[[dict[str, Any]], bool]] = {
     ),
     "career_ops_oauth": lambda c: bool(
         c.get("career_ops_enabled") and lookup(c, "career_ops.claude_credential") != "proxy"
+    ),
+    # Exactly one model key, the one hindsight.model_route names.
+    "hindsight_proxy": lambda c: bool(
+        c.get("hindsight_enabled") and lookup(c, "hindsight.model_route") == "proxy"
+    ),
+    "hindsight_api": lambda c: bool(
+        c.get("hindsight_enabled") and lookup(c, "hindsight.model_route") == "api"
     ),
     # vMCP's token exchange at open-cowork serves both features.
     "toolhive_exchange": lambda c: bool(
