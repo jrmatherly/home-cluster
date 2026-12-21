@@ -72,6 +72,7 @@ The data flows in one direction. `cluster.toml` goes through `validate.load()`, 
 
 ## Best Practices
 
+- Every change goes through a branch and a pull request, small ones included: never push to `main`. A merge to `main` deploys through Flux, so merge with a rebase, only on the owner's go and once `Template - Success` passes. Only automation writes to `main` directly: Renovate's docs image digest, and the weekly update job reverting its own failed merge.
 - Never commit secrets or machine config. A secret value goes in the vault, never in `cluster.toml` or a template.
 - The Stop hook (`.claude/hooks/stop.py`) blocks the end of a turn while template changes fail. A second Stop with the same unchanged failure is let through. It does not lint workflows: after a workflow change, run `zizmor --offline .github/workflows/*.yaml` yourself.
 - `.claude/settings.json` blocks reading the key files and asks before destructive commands. rtk's Claude Code hook rewrites commands before those rules and the sandbox exclusions read them, so `exclude_commands` in `~/Library/Application Support/rtk/config.toml` must list `just`, `sops`, `gh`, `kubectl` and `helm`. Don't work around a prompt, for example with `yes |` or `--yes`.
