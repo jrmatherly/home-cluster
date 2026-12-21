@@ -1253,7 +1253,7 @@ schematic_id = ""
 # =============================================================================
 #    Hindsight, the long-term memory the coding agents' hooks save to and
 #    recall from, at https://hindsight.<domain.name> on the internal gateway.
-#    Every request needs its own bearer key. Needs [volume_backup], which
+#    Every /v1 request needs a bearer key. Needs [volume_backup], which
 #    keeps its nightly database dump, and [cliproxyapi] unless model_route is
 #    "api".
 #

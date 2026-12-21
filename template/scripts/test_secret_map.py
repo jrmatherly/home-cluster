@@ -266,6 +266,15 @@ def test_hindsight_needs_the_key_its_route_names():
     assert "hindsight/PROXY_API_KEY: missing" not in check({}, api)
 
 
+def test_hindsight_hook_key_is_not_the_proxy_key():
+    config = {"hindsight_enabled": True, "hindsight": {"model_route": "proxy"}}
+    same = [{"label": k, "value": "x" * 32} for k in ("TENANT_API_KEY", "PROXY_API_KEY")]
+    problem = "hindsight/PROXY_API_KEY: same as hindsight/TENANT_API_KEY"
+    assert problem in check({"hindsight": same}, config)
+    same[1]["value"] = "y" * 32
+    assert problem not in check({"hindsight": same}, config)
+
+
 CFG_OCW = {"open_cowork_enabled": True}
 
 

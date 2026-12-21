@@ -1,7 +1,7 @@
 #% if hindsight_enabled %#
 ---
 # The gateways and Prometheus call Hindsight. It holds the memory of every repository, so it
-# dials only its database and the one model endpoint its route uses.
+# dials only its database and what its model route needs.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

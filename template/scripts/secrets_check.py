@@ -30,6 +30,8 @@ _DISTINCT: list[tuple[Key, Key]] = [
     (("itsaplan", "RUSTFS_ACCESS_KEY"), ("rustfs", "ACCESS_KEY")),
     (("itsaplan", "RUSTFS_ACCESS_KEY"), ("ai-kb", "RUSTFS_ACCESS_KEY")),
     (("itsaplan", "RUSTFS_ACCESS_KEY"), ("langfuse", "RUSTFS_ACCESS_KEY")),
+    # The hooks' key opens the memory server only, never the model proxy.
+    (("hindsight", "PROXY_API_KEY"), ("hindsight", "TENANT_API_KEY")),
 ]
 _BACKUP_BUCKETS: list[Key] = [("etcd-backup", "BUCKET"), ("volume-backup", "BUCKET")]
 
