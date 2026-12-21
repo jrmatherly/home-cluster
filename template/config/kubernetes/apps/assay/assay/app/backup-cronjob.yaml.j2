@@ -2,7 +2,8 @@
 ---
 # assay-db keeps no WAL archive: the keyword sync rewrote 100 to 200 MB of pages every
 # 15 minutes, about 13 GB of WAL a day, 7 GB of it compressed into R2 (2026-12-13). A nightly logical
-# dump of the whole database is about 230 MB, and the job corpus re-syncs from Trommel,
+# dump of the whole database was 350 MB on 2026-12-20 and grew 18 MB a day, so only the
+# newest is kept, to stay inside R2's free 10 GB. The job corpus re-syncs from Trommel,
 # so a restore loses at most a day of user edits.
 apiVersion: batch/v1
 kind: CronJob
@@ -91,8 +92,9 @@ spec:
                   # Built here so the keys are never on a command line or in the pod spec.
                   export RC_HOST_s3="https://$ACCESS_KEY:$SECRET_KEY@$ENDPOINT_HOST"
                   rc object copy /work/assay.dump "s3/$BUCKET/volumes/assay/assay-db-$(date -u +%Y%m%dT%H%M%SZ).dump"
+                  # 12h leaves only this dump; 1d would sit on the boundary of last night's.
                   # Reached only after a good upload. Files, not pipes, so a failed step fails the run.
-                  rc object find "s3/$BUCKET/volumes/assay/" --older 7d --json > /tmp/found
+                  rc object find "s3/$BUCKET/volumes/assay/" --older 12h --json > /tmp/found
                   jq -r --arg prefix "s3/$BUCKET/" '.matches[] | $prefix + .key' /tmp/found > /tmp/expired
                   cat /tmp/expired
                   xargs -r -n1 rc object remove --force < /tmp/expired
