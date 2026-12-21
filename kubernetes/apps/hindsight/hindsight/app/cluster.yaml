@@ -1,0 +1,45 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: hindsight-db
+spec:
+  # Each instance is pinned to a node by its local-path volume, so a second one
+  # lets a node go down without taking the app with it.
+  instances: 2
+  # CloudNativePG refuses a memory request below shared_buffers. The vector indexes
+  # and 128,000 memories are 3.2 GB on disk (2026-12-20).
+  resources:
+    requests:
+      cpu: 100m
+      memory: 768Mi
+    limits:
+      memory: 2Gi
+  postgresql:
+    parameters:
+      shared_buffers: 512MB
+  # Switch the primary over to the replica on a roll, instead of a restart in place
+  # that refuses connections for up to the 180 s smart shutdown.
+  primaryUpdateMethod: switchover
+  # Counts schedulable nodes, because instance pods do not tolerate the control plane taint.
+  affinity:
+    enablePodAntiAffinity: true
+    topologyKey: kubernetes.io/hostname
+    podAntiAffinityType: required
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ImageCatalog
+    name: postgresql
+    major: 18
+  # The extensions the server needs, there before it first connects.
+  bootstrap:
+    initdb:
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS vector
+        - CREATE EXTENSION IF NOT EXISTS pg_trgm
+        - CREATE EXTENSION IF NOT EXISTS btree_gin
+  # No WAL archiver: the nightly hindsight-db-dump CronJob backs this database up instead
+  # (backup-cronjob.yaml.j2 says why).
+  storage:
+    storageClass: local-path
+    size: 20Gi
