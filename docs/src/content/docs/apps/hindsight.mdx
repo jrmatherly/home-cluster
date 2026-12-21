@@ -73,13 +73,28 @@ They print `200`, `401`, `200` and `404`. Then save one memory and ask one quest
 
 ## Backup and restore
 
-A nightly job writes a compressed dump of the database to the volume backup bucket and keeps three nights. There is no write-ahead log archive, because the database writes about 3 GB of it a day. A restore loses at most a day of memories. The job fails while the database holds no memories, so a night before the first save raises an alert.
+A nightly job writes a compressed dump of the database to the volume backup bucket and keeps three nights. There is no write-ahead log archive, because the database writes about 3 GB of it a day. A restore loses at most a day of memories. The job fails while the database holds no memories, so a night before the first save raises an alert. It keeps firing until the failed Job is deleted.
 
 Database migrations only go forward. Never start an older image on a database that a newer one has opened: restore a dump from before the update instead.
 
+To restore a dump:
+
+1. Suspend the `hindsight` HelmRelease and scale its Deployment to 0.
+2. On the primary, as `postgres`, drop and recreate the `app` database with owner `app`, then create the extensions `vector`, `pg_trgm` and `btree_gin`.
+3. Restore the dump through the primary pod. Parallel index builds run out of shared memory, so they are switched off:
+
+    ```sh
+    kubectl exec -i -n hindsight <primary pod> -c postgres -- env PGOPTIONS='-c max_parallel_maintenance_workers=0' \
+      pg_restore -U postgres --role=app -d app --no-owner --no-privileges --no-comments --exit-on-error < hindsight.dump
+    ```
+
+4. Run `ANALYZE` on the `app` database, resume the HelmRelease and scale the Deployment back to 1.
+
+The restore itself was measured on a copy of real data. Recreating the database this way on CloudNativePG was not.
+
 ## Updates
 
-Renovate opens a pull request for a new image and never merges it. Run the dump job, read the release notes, then merge by hand.
+Renovate opens a pull request for a new image and never merges it. Run the dump job, read the release notes, then merge by hand. That dump is the only way back, and the nightly job deletes it after three days, so copy it out of `volumes/hindsight/` to keep it longer.
 
 ## Known limits
 

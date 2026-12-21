@@ -719,6 +719,15 @@ def test_firecrawl_needs_redis():
         _load_raw(raw)
 
 
+@pytest.mark.parametrize(
+    ("field", "value"), [("model", "claude-haiku-5-5"), ("model_route", "api")]
+)
+def test_hindsight_settings_need_enabled(field, value):
+    raw = config_from("private.toml", **{f"hindsight.{field}": value})
+    with pytest.raises(ConfigError, match=rf"hindsight\.{field} requires enabled"):
+        _load_raw(raw)
+
+
 def test_firecrawl_model_needs_enabled():
     raw = config_from("private.toml", **{"firecrawl.model": "claude-haiku-5-5"})
     with pytest.raises(ConfigError, match=r"firecrawl\.model requires enabled"):

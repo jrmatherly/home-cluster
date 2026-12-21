@@ -8,7 +8,8 @@ sidebar:
 The steps outside the repo that `[volume_backup]` in `cluster.toml` needs, in order. The jobs are in
 Git. Each night they copy these volumes to one R2 bucket and keep 7 days: PegaProx, Network
 Optimizer, AI KB's RustFS files, career-ops and its publish service, CLIProxyAPI and its two
-consoles, and Bazarr, Maintainerr, Seerr and Tautulli.
+consoles, and Bazarr, Maintainerr, Seerr and Tautulli. Two database dumps share the bucket: Assay's, also
+kept 7 days, and [Hindsight's](/apps/hindsight/), kept 3 nights because each is about 750 MB.
 
 ## What it needs first
 
