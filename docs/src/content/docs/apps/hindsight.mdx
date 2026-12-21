@@ -1,0 +1,93 @@
+---
+title: Hindsight
+description: Take a self-hosted Hindsight from the templates in Git to the memory server that coding agents save to and recall from.
+sidebar:
+  order: 30
+---
+
+This guide takes Hindsight from the templates in Git to a working memory server. Coding agents' hooks save each session to it and recall what bears on a new one. The deployment is in Git: the `[hindsight]` section of `cluster.toml` and `kubernetes/apps/hindsight/`. "Measured" below was run in Docker against `ghcr.io/vectorize-io/hindsight-api:1.3.3` on 2026-12-20, under the pod's restrictions.
+
+## Status on 2026-12-20
+
+| Step | State |
+| --- | --- |
+| Templates, schema and Renovate rule | In Git, and the section is off by default |
+| First rollout | Not done |
+| Model calls through CLIProxyAPI | Not tested yet. The first rollout is the test |
+
+## What it is
+
+It is served at `https://hindsight.${SECRET_DOMAIN}` on the internal gateway only. Every request to `/v1` needs `Authorization: Bearer <token>`, where the token is the `TENANT_API_KEY` field of the vault item `hindsight`. The gateway routes `/v1` and `/health` and nothing else, because the metrics and API description pages answer without a key.
+
+<Aside type="caution">
+The memories hold the text of coding sessions. The hooks redact known key formats, not passwords or opaque tokens, so treat the database and its dumps as sensitive.
+</Aside>
+
+- One pod runs the API and its worker. It has no volume, so it can move to another node.
+- A two-instance CloudNativePG cluster, `hindsight-db`, holds everything.
+- The embedding model is in the image. The pod reaches its database and one model endpoint, and no other address.
+
+## Choose the model route
+
+| `model_route` | Model calls go to | Needs | Cost |
+| --- | --- | --- | --- |
+| `"proxy"` (default) | [CLIProxyAPI](/apps/cliproxyapi/) | `[cliproxyapi]` and `PROXY_API_KEY` | Draws on the pooled logins' limits |
+| `"api"` | Anthropic | `ANTHROPIC_API_KEY` | Billed to the key. Set a monthly spend limit first |
+
+A failing route never falls back to the other. `model` names the model for answers and page refreshes, and extraction always runs on `claude-haiku-5-5`.
+
+## Fill the section
+
+The section needs `[volume_backup]`, and `[cliproxyapi]` on the proxy route. Create the vault item `hindsight` first ([External Secrets and 1Password](/apps/external-secrets/)): on the proxy route the proxy's own Secret reads it, and stops syncing when it is missing. Generate two different values:
+
+```sh
+openssl rand -hex 24   # TENANT_API_KEY
+openssl rand -hex 24   # PROXY_API_KEY
+```
+
+On the proxy route, also add `PROXY_API_KEY` as a client key in a CLIProxyAPI console. The key in Git only reaches a proxy that starts with an empty volume.
+
+Then set `enabled = true`, run `just template secrets-check` and `just configure`, commit and push.
+
+## Watch the first rollout
+
+```sh
+kubectl get externalsecret,helmrelease,cluster,pods -n hindsight
+kubectl logs -n hindsight deploy/hindsight
+```
+
+The HelmRelease is Ready, the Hindsight pod has no restarts, and the two database pods run on different nodes. The image is about 6 GB, so the first pull takes a while.
+
+## Verify
+
+`<token>` is the `TENANT_API_KEY` value:
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' https://hindsight.${SECRET_DOMAIN}/health
+curl -s -o /dev/null -w '%{http_code}\n' https://hindsight.${SECRET_DOMAIN}/v1/default/banks
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: Bearer <token>' https://hindsight.${SECRET_DOMAIN}/v1/default/banks
+curl -s -o /dev/null -w '%{http_code}\n' https://hindsight.${SECRET_DOMAIN}/metrics
+```
+
+They print `200`, `401`, `200` and `404`. Then save one memory and ask one question, which proves the model route.
+
+## Backup and restore
+
+A nightly job writes a compressed dump of the database to the volume backup bucket and keeps three nights. There is no write-ahead log archive, because the database writes about 3 GB of it a day. A restore loses at most a day of memories. The job fails while the database holds no memories, so a night before the first save raises an alert.
+
+Database migrations only go forward. Never start an older image on a database that a newer one has opened: restore a dump from before the update instead.
+
+## Updates
+
+Renovate opens a pull request for a new image and never merges it. Run the dump job, read the release notes, then merge by hand.
+
+## Known limits
+
+- One shared key and no accounts.
+- Away from home the server is reachable only through a VPN. Without it, coding sessions go on without memory, and unsent saves are retried for three days.
+- With `[observability]`, two alerts cover it: one when saves keep failing, one when the server is down. There is no dashboard and no web page.
+
+## Sources
+
+- Hindsight documentation, `https://hindsight.vectorize.io`.
+- The source of `hindsightai/hindsight` at `v1.3.3`.

@@ -26,8 +26,8 @@ Renovate merges, as soon as Flate passes on the pull request:
 
 - Digest updates under `kubernetes/**`. A digest update is a rebuild of the same tag. The rule
   leaves out LocalAI, the `rustfs/rc` image, PegaProx, CLIProxyAPI and its manager, the Servarr
-  images and Recyclarr, the shared Postgres image, the docs and career-ops images, Firecrawl, the
-  Open CoWork workspace and opencode images, and any `0.x` version (the digest rule in
+  images and Recyclarr, the shared Postgres image, the docs and career-ops images, Firecrawl,
+  Hindsight, the Open CoWork workspace and opencode images, and any `0.x` version (the digest rule in
   `.renovaterc.json5` has the list). The Postgres pin rolls every CloudNativePG cluster at once, so
   its pull request waits for a hand merge in a window. The first took under two minutes, by
   switchover on the seven two-instance clusters (measured 2026-11-02).
