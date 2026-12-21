@@ -590,6 +590,15 @@ class Firecrawl(Model):
         return self
 
 
+class Hindsight(Model):
+    # Deploys the Hindsight memory server the coding agents' hooks call.
+    enabled: bool = False
+    # Who answers its model calls: the CLIProxyAPI logins, or Anthropic with an API key.
+    model_route: Literal["proxy", "api"] = "proxy"
+    # The model for reflect and page refreshes; extraction always runs on Haiku.
+    model: str = Field(default="claude-sonnet-5-5", pattern=r"^[A-Za-z0-9._-]+$")
+
+
 class Assay(Model):
     # The OIDC client created in the Pocket ID admin UI for Assay's sign-in.
     oidc_client_id: str = Field(default="", pattern=r"^[A-Za-z0-9._~-]*$")
@@ -716,6 +725,7 @@ class Config(Model):
     cliproxyapi: CliProxyApi = CliProxyApi()
     career_ops: CareerOps = CareerOps()
     firecrawl: Firecrawl = Firecrawl()
+    hindsight: Hindsight = Hindsight()
     assay: Assay = Assay()
     trommel: Trommel = Trommel()
     open_cowork: OpenCowork = OpenCowork()
@@ -960,6 +970,11 @@ class Config(Model):
     @property
     def firecrawl_enabled(self) -> bool:
         return self.firecrawl.enabled
+
+    @computed_field
+    @property
+    def hindsight_enabled(self) -> bool:
+        return self.hindsight.enabled
 
     # Gates Assay. The client is created in Pocket ID first, so its ID being set
     # means the login it signs in with already exists.
@@ -1296,6 +1311,19 @@ class Config(Model):
         if self.firecrawl_enabled and not self.redis_enabled:
             raise ValueError(
                 "firecrawl requires redis: its cache and rate limits use the Redis component"
+            )
+        if (
+            self.hindsight_enabled
+            and self.hindsight.model_route == "proxy"
+            and not self.cliproxyapi_enabled
+        ):
+            raise ValueError(
+                "hindsight.model_route 'proxy' requires cliproxyapi: its model calls go "
+                "through the proxy"
+            )
+        if self.hindsight_enabled and not self.volume_backup_enabled:
+            raise ValueError(
+                "hindsight requires volume_backup: its database is backed up by a nightly dump there"
             )
         if self.assay_enabled and not self.postgres_backup_enabled:
             raise ValueError("assay requires postgres.backup: its database is backed up there")

@@ -1,8 +1,8 @@
 #% if cliproxyapi_enabled %#
 ---
 # The gateways and the two consoles, plus Firecrawl's API pod, Assay's web pod and the
-# open-cowork server pod when they are deployed and the career-ops web pod when it is
-# routed through the proxy.
+# open-cowork server pod when they are deployed and the career-ops web pod and Hindsight
+# when they are routed through the proxy.
 # Egress stays open: the proxy dials the providers and its version checks on the internet.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -62,6 +62,14 @@ spec:
             matchLabels:
               app.kubernetes.io/name: firecrawl
               app.kubernetes.io/controller: api
+        #% endif %#
+        #% if hindsight_enabled and hindsight.model_route == "proxy" %#
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: hindsight
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hindsight
         #% endif %#
       ports:
         - protocol: TCP

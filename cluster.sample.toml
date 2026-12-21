@@ -1251,6 +1251,39 @@ schematic_id = ""
 # model = "claude-sonnet-5-5"
 
 # =============================================================================
+#    Hindsight, the long-term memory the coding agents' hooks save to and
+#    recall from, at https://hindsight.<domain.name> on the internal gateway.
+#    Every request needs its own bearer key. Needs [volume_backup], which
+#    keeps its nightly database dump, and [cliproxyapi] unless model_route is
+#    "api".
+#
+#    The vault item `hindsight` holds TENANT_API_KEY, the key the hooks send,
+#    and one key for its model calls: PROXY_API_KEY, a [cliproxyapi] client
+#    key of its own, or ANTHROPIC_API_KEY with model_route = "api". The first
+#    two are different values of at least 32 letters and digits. Fill the item
+#    before enabling: on the proxy route the proxy's own secret reads it too.
+# =============================================================================
+[hindsight]
+
+# Deploys Hindsight.
+# OPTIONAL. Default: false
+
+# enabled = false
+
+# Who answers its model calls: "proxy" sends them through [cliproxyapi] and
+# draws on its logins' limits, "api" calls Anthropic directly and is billed to
+# the API key. A failing route never falls back to the other.
+# OPTIONAL. Default: "proxy"
+
+# model_route = "proxy"
+
+# The model for reflect and page refreshes. Extraction and consolidation
+# always run on claude-haiku-5-5.
+# OPTIONAL. Default: "claude-sonnet-5-5"
+
+# model = "claude-sonnet-5-5"
+
+# =============================================================================
 #    Assay, a job-search app, at https://assay.<domain.name> on the internal
 #    gateway, and also on the external gateway with public = true. It signs
 #    users in itself with Pocket ID, its only login. Needs [pocket_id],

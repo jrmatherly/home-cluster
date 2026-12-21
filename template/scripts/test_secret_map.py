@@ -48,11 +48,14 @@ def test_every_requirement_is_a_gate_or_a_config_path():
 
 
 def test_full_fixture_requires_every_field():
-    """The fixture that turns everything on needs every mapped field but the proxy key."""
+    """The fixture that turns everything on needs every mapped field but the routes it does not use."""
     config = load(str(FULL))
     missing = {p.removesuffix(": missing") for p in check({}, config)}
     mapped = {f"{e.item}/{e.field}" for e in ENTRIES if e.field != "*"}
-    assert mapped - missing == {"career-ops/ANTHROPIC_AUTH_TOKEN"}
+    assert mapped - missing == {
+        "career-ops/ANTHROPIC_AUTH_TOKEN",
+        "hindsight/ANTHROPIC_API_KEY",
+    }
     assert "ai-workspace-env/ANTHROPIC_API_KEY" in missing
 
 
@@ -129,6 +132,7 @@ def test_disabled_feature_needs_nothing():
         ({"career_ops_enabled": True}, "career-ops/PUBLISH_ALLOWED_EMAILS"),
         ({"firecrawl_enabled": True}, "firecrawl/POSTGRES_PASSWORD"),
         ({"firecrawl_enabled": True}, "firecrawl/GATEWAY_API_KEY"),
+        ({"hindsight_enabled": True}, "hindsight/TENANT_API_KEY"),
         ({"assay_enabled": True}, "assay/CRON_SECRET"),
         ({"assay_enabled": True}, "assay/SUPABASE_SERVICE_ROLE_KEY"),
         ({"assay_enabled": True}, "assay/BYOK_ENCRYPTION_KEY"),
@@ -251,6 +255,15 @@ def test_career_ops_needs_the_credential_its_mode_names():
     assert "career-ops/CLAUDE_OAUTH_TOKEN: missing" not in check({}, proxy)
     assert "career-ops/CLAUDE_OAUTH_TOKEN: missing" in check({}, oauth)
     assert "career-ops/ANTHROPIC_AUTH_TOKEN: missing" not in check({}, oauth)
+
+
+def test_hindsight_needs_the_key_its_route_names():
+    proxy = {"hindsight_enabled": True, "hindsight": {"model_route": "proxy"}}
+    api = {"hindsight_enabled": True, "hindsight": {"model_route": "api"}}
+    assert "hindsight/PROXY_API_KEY: missing" in check({}, proxy)
+    assert "hindsight/ANTHROPIC_API_KEY: missing" not in check({}, proxy)
+    assert "hindsight/ANTHROPIC_API_KEY: missing" in check({}, api)
+    assert "hindsight/PROXY_API_KEY: missing" not in check({}, api)
 
 
 CFG_OCW = {"open_cowork_enabled": True}

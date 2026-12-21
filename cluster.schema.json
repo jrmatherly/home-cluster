@@ -396,6 +396,30 @@
       "title": "GithubRunner",
       "type": "object"
     },
+    "Hindsight": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "model_route": {
+          "default": "proxy",
+          "enum": ["proxy", "api"],
+          "title": "Model Route",
+          "type": "string"
+        },
+        "model": {
+          "default": "claude-sonnet-5-5",
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Model",
+          "type": "string"
+        }
+      },
+      "title": "Hindsight",
+      "type": "object"
+    },
     "Hubble": {
       "additionalProperties": false,
       "properties": {
@@ -1440,6 +1464,14 @@
       "$ref": "#/$defs/Firecrawl",
       "default": {
         "enabled": false,
+        "model": "claude-sonnet-5-5"
+      }
+    },
+    "hindsight": {
+      "$ref": "#/$defs/Hindsight",
+      "default": {
+        "enabled": false,
+        "model_route": "proxy",
         "model": "claude-sonnet-5-5"
       }
     },
