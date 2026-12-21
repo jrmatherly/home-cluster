@@ -598,6 +598,13 @@ class Hindsight(Model):
     # The model for reflect and page refreshes; extraction always runs on Haiku.
     model: str = Field(default="claude-sonnet-5-5", pattern=r"^[A-Za-z0-9._-]+$")
 
+    @model_validator(mode="after")
+    def check(self) -> Self:
+        for name in ("model_route", "model"):
+            if getattr(self, name) != type(self).model_fields[name].default and not self.enabled:
+                raise ValueError(f"hindsight.{name} requires enabled")
+        return self
+
 
 class Assay(Model):
     # The OIDC client created in the Pocket ID admin UI for Assay's sign-in.
