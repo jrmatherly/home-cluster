@@ -38,7 +38,7 @@ At each layer, read the app's rule file `.claude/rules/apps/<app>.md` first: it 
 End with, in this order:
 
 1. The root cause in one sentence, and the evidence (the command and the line of its output).
-2. The proposed change: the `.j2` file under `template/config/` and the edit, then "run `just configure`, commit, push, and reconcile with the owner's go".
+2. The proposed change: the `.j2` file under `template/config/` and the edit, then "run `just configure`, commit on a branch, open a pull request, and merge and reconcile with the owner's go".
 3. What was not checked.
 
 If the cause is outside Git (a node, the host, an upstream outage, a vault value), say so and hand the step to the owner.

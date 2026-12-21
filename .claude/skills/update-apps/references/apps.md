@@ -234,8 +234,8 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   newer, and its notes name any higher minimum: check that before updating either one. The chart also sets the
   sidecar image that runs in every backed-up Postgres pod, so a new plugin version rolls every backed-up
   Cluster at once (cloudnative-pg/plugin-barman-cloud#1151), and the one-instance `ai-kb-db` goes down while
-  it restarts. Push it together with a Postgres catalog image change when both are pending, so the clusters
-  roll once.
+  it restarts. Put it in one pull request with a Postgres catalog image change when both are pending, so the
+  clusters roll once.
 - **kube-prometheus-stack** ships the Prometheus Operator CRDs and replaces them on every install and upgrade,
   so it, not the bootstrap `prometheus-operator-crds` pin, decides the CRD version on a running cluster. Follow
   the CRD section of `breaking-changes.md`, and read the chart's upgrade notes for each major version crossed:
@@ -298,9 +298,9 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
 - **localai** renders only on a cluster with an NVIDIA node, and holds the whole GPU. Its main image and backend
   image move together (Renovate group "LocalAI"); the backend tag must keep the `-gpu-nvidia-cuda-12-llama-cpp`
   suffix, because the GPU is a GTX 1080 (Pascal). The model images are hand-bumped: edit the pins in
-  `images/<model>/Dockerfile` and push, the Model Images workflow builds the new tag and prints its digest in
-  the run summary, then update the image volume reference and `parameters.model` in the `localai-models`
-  ConfigMap. The `ai` namespace enforces the `restricted` pod security level, so a test pod there needs a full
+  `images/<model>/Dockerfile` and merge that pull request, because the Model Images workflow builds the new tag
+  only on `main` and prints its digest in the run summary. A second pull request then updates the image volume
+  reference and `parameters.model` in the `localai-models` ConfigMap. The `ai` namespace enforces the `restricted` pod security level, so a test pod there needs a full
   security context. After an update, `/readyz` answers 200 only once the models are preloaded. The embedding
   model (`images/nomic-embed-text-v1.5`) produces the 768-dimension vectors AI KB stores, so a replacement
   must keep that dimension or every knowledge base is re-embedded. Tier 1: never, for both images, and

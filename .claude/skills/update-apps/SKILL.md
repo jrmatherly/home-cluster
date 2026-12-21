@@ -7,8 +7,8 @@ argument-hint: "[app ...] | all | --check | --auto"
 # Update Apps
 
 Move one or more templated apps to a newer chart or image version without breaking the cluster. The end state is a
-merged pull request per app, a healthy Flux release at the new version, and a short report of what changed and why it was
-safe.
+merged pull request per app, a healthy Flux release at the new version, and a short report of what changed and why
+it was safe.
 
 ## Scope
 
@@ -66,8 +66,8 @@ order, and the next app starts only when the current one is healthy.
    written to `$GITHUB_STEP_SUMMARY` when that is set, else to
    `private/findings/<date>-auto-updates/README.md`.
 5. **Branch, then edit the templates.** Start a branch from an up-to-date `main` in the main checkout, because a
-   worktree has no config file and cannot render. Change the tag in the `.j2` source, plus any value the new version renamed, removed, or
-   now requires. Never edit the rendered copy under `kubernetes/` or `bootstrap/`. A change that needs a new
+   worktree has no config file and cannot render. Change the tag in the `.j2` source, plus any value the new
+   version renamed, removed, or now requires. Never edit the rendered copy under `kubernetes/` or `bootstrap/`. A change that needs a new
    `cluster.toml` field follows `.claude/rules/validator.md`. When the update needed a step that
    `references/apps.md` does not mention, add it there now so it lands in the same commit. That file is only as
    current as this step keeps it. Before pinning any image, or merging a Renovate image PR by hand, run
@@ -80,8 +80,9 @@ order, and the next app starts only when the current one is healthy.
    When the render fails or the diff holds something the report did not predict, stop and report it instead of
    committing.
 7. **Pull request, merge, wait, verify.** Commit as `chore(<namespace>): update <app> to <version>`, push the
-   branch and open a pull request. Merge it with `gh pr merge --rebase --match-head-commit <full SHA>` once
-   `Template - Success` and `Flate - Success` pass, then switch back to `main` and pull. Run
+   branch and open a pull request. Merge it with `gh pr merge --rebase --match-head-commit <full SHA>` once every
+   check on it has finished and passed. When `kubernetes/` changed, `Flate` and `Image Platforms` must be among
+   them: `Flate - Success` also passes when Flate was skipped. Then switch back to `main` and pull. Run
    `just kube reconcile`, then wait for the release and run the checks, both as `references/apps.md` describes.
    Flux upgrades asynchronously, so a check made before the wait sees the old version still healthy.
 8. **Roll back on failure.** Flux retries a failed Helm upgrade twice and then rolls the release back itself. Make
@@ -182,6 +183,6 @@ both run it; run it by hand after any change to the script or the registry.
 - `references/auto-checks.yaml` — the apps the script may merge, each with the Flux object to wait on and the
   checks to run. An app not in it is only ever merged by hand.
 - `references/breaking-changes.md` — how to research an update and what counts as a finding. Read in step 3.
-- `references/apps.md` — per-app upstream sources, coupling, update order, the post-push wait, and the health
+- `references/apps.md` — per-app upstream sources, coupling, update order, the post-merge wait, and the health
   checks. Read in steps 2 and 7.
 - `templates/report.md` — the shape of the approval report. Read before reporting in step 4.

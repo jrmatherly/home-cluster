@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A home Kubernetes cluster on Talos Linux, managed with Flux. The repo is a fork of `onedr0p/cluster-template`. You fill in one config file, `cluster.toml`, and makejinja renders it into the Talos, Kubernetes, Flux and bootstrap config. `cluster.toml` holds no secret: External Secrets Operator reads each one from a 1Password vault (`.claude/rules/apps/external-secrets.md`). The Talos secrets bundle is the vault document `talos`, fetched only while a `topf` command runs (`.claude/rules/talos.md`). sops and the age key are gone from the repo.
 
-- The repo is still at the template stage, so the template tooling is present. `just configure` has rendered `bootstrap/`, `kubernetes/` and `talos/`, and the cluster is bootstrapped and live. Flux reconciles `kubernetes/` from Git, so a config change reaches the cluster by re-rendering with `just configure`, then committing and pushing.
+- The repo is still at the template stage, so the template tooling is present. `just configure` has rendered `bootstrap/`, `kubernetes/` and `talos/`, and the cluster is bootstrapped and live. Flux reconciles `kubernetes/` from Git, so a config change reaches the cluster by re-rendering with `just configure`, then merging the pull request that holds the render.
 - `just template tidy` ends the template stage. It moves all template tooling to `.private/<timestamp>/`, and you cannot undo it.
 
 <!-- END AUTO-MANAGED -->
@@ -72,7 +72,7 @@ The data flows in one direction. `cluster.toml` goes through `validate.load()`, 
 
 ## Best Practices
 
-- Every change goes through a branch and a pull request, small ones included: never push to `main`. A merge to `main` deploys through Flux, so merge with a rebase, only on the owner's go and once `Template - Success` passes. Only automation writes to `main` directly: Renovate's docs image digest, and the weekly update job reverting its own failed merge.
+- Every change goes through a branch and a pull request, small ones included: never push to `main`. A merge to `main` deploys through Flux, so merge with a rebase, only on the owner's go and once every check on the pull request has passed. Only automation writes to `main` directly: Renovate's docs and career-ops image digests, and the weekly update job reverting its own failed merge.
 - Never commit secrets or machine config. A secret value goes in the vault, never in `cluster.toml` or a template.
 - The Stop hook (`.claude/hooks/stop.py`) blocks the end of a turn while template changes fail. A second Stop with the same unchanged failure is let through. It does not lint workflows: after a workflow change, run `zizmor --offline .github/workflows/*.yaml` yourself.
 - `.claude/settings.json` blocks reading the key files and asks before destructive commands. rtk's Claude Code hook rewrites commands before those rules and the sandbox exclusions read them, so `exclude_commands` in `~/Library/Application Support/rtk/config.toml` must list `just`, `sops`, `gh`, `kubectl` and `helm`. Don't work around a prompt, for example with `yes |` or `--yes`.

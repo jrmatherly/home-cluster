@@ -132,7 +132,8 @@ When either pages after an update:
    pushed. If a revert exists, Flux is already applying it, and what is left is to read why the
    check failed in the `apply` log before merging that pull request again by hand.
 4. If no revert exists, the merge came from Renovate or from a check the run could
-   not see. Revert the merge commit by hand, push, and let Flux apply it. Then research the update as
+   not see. Revert the merge commit on a branch, merge its pull request, and let
+   Flux apply it. Then research the update as
    the `update-apps` skill describes before merging it again.
 
 ## Hold an app
