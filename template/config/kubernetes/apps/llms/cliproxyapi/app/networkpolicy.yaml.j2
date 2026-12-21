@@ -1,6 +1,6 @@
 #% if cliproxyapi_enabled %#
 ---
-# The gateways and the two consoles, plus Firecrawl's API pod, Assay's web pod and the
+# The gateways and Oh-My-CPA, plus Firecrawl's API pod, Assay's web pod and the
 # open-cowork server pod when they are deployed and the career-ops web pod and Hindsight
 # when they are routed through the proxy.
 # Egress stays open: the proxy dials the providers and its version checks on the internet.
@@ -19,9 +19,6 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: network
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: cpa-manager
         #% if ohmycpa_enabled %#
         - podSelector:
             matchLabels:

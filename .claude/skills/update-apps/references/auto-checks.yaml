@@ -224,14 +224,6 @@ apps:
     checks:
       - kubectl -n langfuse rollout status deploy/langfuse-web --timeout=10m
       - kubectl -n langfuse rollout status deploy/langfuse-worker --timeout=10m
-  cpa-manager:
-    namespace: llms
-    kind: HelmRelease
-    name: cpa-manager
-    wait: 60
-    checks:
-      - kubectl -n llms rollout status deploy/cpa-manager --timeout=10m
-      - curl -fsS -o /dev/null https://llms-admin.$CLUSTER_DOMAIN/health
   oh-my-cpa:
     namespace: llms
     kind: HelmRelease

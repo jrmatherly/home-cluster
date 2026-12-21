@@ -25,9 +25,9 @@ spec:
               OMCPA_PUBLIC_URL: https://llms-mgmt.${SECRET_DOMAIN}
               # The gateway forwards the client address.
               OMCPA_TRUSTED_PROXY_CIDRS: "10.42.0.0/16"
-              # The proxy broadcasts usage to every subscriber, so both consoles ingest; a
-              # pull mode would see nothing while another console subscribes. It retries
-              # once a second while the proxy is away, so no wait-for-proxy init container.
+              # open-cowork subscribes to the usage queue too, and the proxy broadcasts only to
+              # subscribers, so a pull mode would see nothing. It retries once a second while
+              # the proxy is away, so no wait-for-proxy init container.
               OMCPA_USAGE_INGEST_MODE: subscribe
               # The updater needs the Docker socket.
               OMCPA_UPDATER_ENABLED: "false"

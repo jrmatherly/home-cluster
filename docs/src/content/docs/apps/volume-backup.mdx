@@ -7,8 +7,8 @@ sidebar:
 
 The steps outside the repo that `[volume_backup]` in `cluster.toml` needs, in order. The jobs are in
 Git. Each night they copy these volumes to one R2 bucket and keep 7 days: PegaProx, Network
-Optimizer, AI KB's RustFS files, career-ops and its publish service, CLIProxyAPI and its two
-consoles, and Bazarr, Maintainerr, Seerr and Tautulli. Two database dumps share the bucket: Assay's, also
+Optimizer, AI KB's RustFS files, career-ops and its publish service, CLIProxyAPI and
+Oh-My-CPA, and Bazarr, Maintainerr, Seerr and Tautulli. Two database dumps share the bucket: Assay's, also
 kept 7 days, and [Hindsight's](/apps/hindsight/), kept 3 nights because each is about 750 MB.
 
 ## What it needs first
@@ -36,8 +36,8 @@ commit and push the rendered files.
 ## First run
 
 Once per CronJob. It is `volume-backup` in `pegaprox`, `network-optimizer`, `rustfs` and
-`career-ops`, and `<app>-volume-backup` for the rest: `publish` in `career-ops`, `cliproxyapi`,
-`cpa-manager` and `oh-my-cpa` in `llms`, and `bazarr`, `maintainerr`, `seerr` and `tautulli` in
+`career-ops`, and `<app>-volume-backup` for the rest: `publish` in `career-ops`, `cliproxyapi`
+and `oh-my-cpa` in `llms`, and `bazarr`, `maintainerr`, `seerr` and `tautulli` in
 `media`.
 
 ```sh
