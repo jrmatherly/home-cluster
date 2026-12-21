@@ -1092,8 +1092,8 @@ schematic_id = ""
 #    subscription logins (Claude, Codex and others) behind one API key, served
 #    at https://llms.<domain.name>. Its management UI, CPA-Manager-Plus, is at
 #    https://llms-admin.<domain.name>. Both are on the internal gateway only.
-#    The manager's admin key is its only login, and the provider logins are
-#    added in the manager UI.
+#    The manager's admin key is its only login. The provider logins are added
+#    in Oh-My-CPA (ohmycpa below), or in the manager UI without it.
 #
 #    The vault item `cliproxyapi` holds MANAGEMENT_KEY (the proxy's
 #    remote-management key), API_KEY (the one client key for
