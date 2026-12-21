@@ -28,7 +28,7 @@ env:
   # The CLI runs cluster-guard's tests and needs no sign-in for them. It stays out of mise so its
   # shim never shadows the operator's own claude in this repo.
   # renovate: datasource=npm depName=@anthropic-ai/claude-code
-  CLAUDE_CODE_VERSION: 2.1.352
+  CLAUDE_CODE_VERSION: 2.1.353
 
 jobs:
   tests:
