@@ -29,7 +29,7 @@ spec:
             # cannot open a WAL database read-only once its -shm file is gone; local-path
             # keeps this pod on the app's node, so WAL locking holds.
             - name: snapshot
-              image: docker.io/library/python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+              image: docker.io/library/python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
               command: ["python3", "-c"]
               args:
                 - |
@@ -152,7 +152,7 @@ spec:
             # cannot open a WAL database read-only once its -shm file is gone; local-path
             # keeps this pod on the app's node, so WAL locking holds.
             - name: snapshot
-              image: docker.io/library/python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+              image: docker.io/library/python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
               command: ["python3", "-c"]
               args:
                 - |
@@ -275,7 +275,7 @@ spec:
             # cannot open a WAL database read-only once its -shm file is gone; local-path
             # keeps this pod on the app's node, so WAL locking holds.
             - name: snapshot
-              image: docker.io/library/python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+              image: docker.io/library/python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
               command: ["python3", "-c"]
               args:
                 - |
@@ -398,7 +398,7 @@ spec:
             # cannot open a WAL database read-only once its -shm file is gone; local-path
             # keeps this pod on the app's node, so WAL locking holds.
             - name: snapshot
-              image: docker.io/library/python:3.15.3-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+              image: docker.io/library/python:3.15.3-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
               command: ["python3", "-c"]
               args:
                 - |
