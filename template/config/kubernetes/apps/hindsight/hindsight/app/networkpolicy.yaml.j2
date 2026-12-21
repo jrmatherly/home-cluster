@@ -1,0 +1,72 @@
+#% if hindsight_enabled %#
+---
+# The gateways and Prometheus call Hindsight. It holds the memory of every repository, so it
+# dials only its database and the one model endpoint its route uses.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hindsight
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hindsight
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+        #% if observability_enabled %#
+        # The Prometheus pods only: /metrics shares the API's port.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+        #% endif %#
+      ports:
+        - protocol: TCP
+          port: 8888
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: hindsight-db
+      ports:
+        - protocol: TCP
+          port: 5432
+    #% if hindsight.model_route == "proxy" %#
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: llms
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cliproxyapi
+      ports:
+        - protocol: TCP
+          port: 8317
+    #% else %#
+    # api.anthropic.com, which a NetworkPolicy cannot name.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+#% for cidr in private_cidrs %#
+              - #{ cidr }#
+#% endfor %#
+      ports:
+        - protocol: TCP
+          port: 443
+    #% endif %#
+#% endif %#
