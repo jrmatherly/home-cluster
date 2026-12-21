@@ -1,0 +1,11 @@
+#% if hindsight_enabled %#
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hindsight
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+#% endif %#

@@ -1,0 +1,25 @@
+#% if hindsight_enabled %#
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hindsight
+spec:
+  hostnames: ["hindsight.${SECRET_DOMAIN}"]
+  parentRefs:
+    - name: envoy-internal
+      namespace: network
+      sectionName: https
+  rules:
+    # Only these two paths: /metrics, /docs and /openapi.json answer without a key.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /v1
+        - path:
+            type: Exact
+            value: /health
+      backendRefs:
+        - name: hindsight
+          port: 8888
+#% endif %#

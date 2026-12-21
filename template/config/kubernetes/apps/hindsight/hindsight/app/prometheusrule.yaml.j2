@@ -1,0 +1,38 @@
+#% if hindsight_enabled and observability_enabled %#
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: hindsight
+spec:
+  groups:
+    - name: hindsight
+      rules:
+        # Failed saves are kept and counted forever, so this looks at the change. Six hours,
+        # so that a quiet day with an expired login still counts. An expired login lost four
+        # days of saves in December 2026 with no alert.
+        - alert: HindsightOperationsFailing
+          expr: |
+            sum(hindsight_async_operations{status="failed"})
+              - sum(hindsight_async_operations{status="failed"} offset 6h) > 5
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Hindsight is failing to save memories
+            description: >-
+              More than five Hindsight operations failed in six hours. The usual cause is the model
+              route: an expired CLIProxyAPI login or a spend limit. The text is kept and can be
+              replayed; read kubectl -n hindsight logs deploy/hindsight.
+        # job names the server: the database pods in this namespace have an up series too.
+        - alert: HindsightDown
+          expr: absent(up{namespace="hindsight", job="hindsight"} == 1)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Hindsight is down
+            description: >-
+              Prometheus has not reached the Hindsight server for 15 minutes. Coding sessions keep
+              working without memory; read kubectl -n hindsight get pods.
+#% endif %#

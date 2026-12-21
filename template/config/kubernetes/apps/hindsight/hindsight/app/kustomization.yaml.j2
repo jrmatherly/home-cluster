@@ -1,0 +1,19 @@
+#% if hindsight_enabled %#
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+components:
+  - ../../../../components/postgres
+resources:
+  - ./backup-cronjob.yaml
+  - ./backup-externalsecret.yaml
+  - ./cluster.yaml
+  - ./externalsecret.yaml
+  - ./helmrelease.yaml
+  - ./httproute.yaml
+  - ./networkpolicy.yaml
+  - ./ocirepository.yaml
+  #% if observability_enabled %#
+  - ./prometheusrule.yaml
+  #% endif %#
+#% endif %#
