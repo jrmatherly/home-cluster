@@ -133,14 +133,15 @@ both run it; run it by hand after any change to the script or the registry.
   repository's `index.yaml`. `scripts/compare-chart.sh` fails on it because it reads `ocirepository.yaml`:
   fetch both chart tarballs from the index and `helm template` them with the rendered HelmRelease values.
 - **Bump `digest` means the tag did not move but its digest did.** Renovate opens a PR for it (a rebuilt
-  base image, usually). The tier 1 rules in `.renovaterc.json5` merge it on their own on the weekend once
+  base image, usually). The tier 1 rules in `.renovaterc.json5` merge it on their own at any time once
   Flate passes, unless the digest rule's `!` list in `.renovaterc.json5` excludes it (read the
   list there; the shared Postgres image is on it because its digest rolls every CloudNativePG cluster, so
   it waits for a hand merge). They
   merge patch PRs the same way for the apps in the "Tier 1 automerge, patch" allowlist, and the docs digest
   merges at once as a branch. A PR still open on Monday is one Flate failed, one no tier 1 rule covers, or
-  one under three days old. A digest-only PR needs no research beyond reading what the rebuild changed; merge
-  it by hand with `gh pr merge --rebase`.
+  one Renovate has not come back to yet. A release's age never holds a PR back (Jason, 2026-12-20). A
+  digest-only PR needs no research beyond reading what the rebuild changed; merge it by hand with
+  `gh pr merge --rebase`.
 - **A hand merge passes the researched head, never a fresh one.** Renovate rebases a PR whenever a newer
   build appears, so `gh pr merge --rebase --match-head-commit <headRefOid from the verdict>` refuses a PR
   that moved since the research. Refetching the head first defeats the gate: the SearXNG PR picked up an

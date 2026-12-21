@@ -388,7 +388,7 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   engines under `unresponsive_engines` is normal from one home address. Renovate picked the earlier of two
   same-day builds on 2026-10-24; `crane digest ghcr.io/searxng/searxng:latest`
   names the right one, and the PR is closed in favour of a hand commit when they differ.
-- **firecrawl (images)** move in one grouped Monday PR that is never automerged. The API image
+- **firecrawl (images)** move in one grouped PR that is never automerged. The API image
   (`ghcr.io/firecrawl/firecrawl`) is tagged several times a day, so one PR spans about a hundred releases:
   read the diff of `docker-compose.yaml` between the two tags for a new required variable or service, not
   each release. The Playwright and queue Postgres images publish `latest` only, so their digest is a new

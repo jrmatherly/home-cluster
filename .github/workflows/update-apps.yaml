@@ -4,7 +4,7 @@ name: "Update Apps"
 
 on:
   schedule:
-    # Monday 13:00 UTC, after Renovate's weekend window, so a tier 1 merge never lands under the run.
+    # Monday 13:00 UTC. Renovate merges tier 1 at any time, which auto-merge.sh allows for.
     - cron: "0 13 * * 1"
   workflow_dispatch:
     inputs:

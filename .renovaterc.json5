@@ -1,7 +1,8 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["github>home-operations/renovate-presets#12.0.0"],
-  schedule: ["every weekend"],
+  // No schedule and no minimumReleaseAge anywhere: Jason wants updates applied as soon as they
+  // are published (2026-12-20, security). Lock file maintenance runs on Renovate's weekly default.
   // The docs image builds with node:26-alpine's npm 11. npm 12 defaults allow-remote to none and
   // refuses tailwind's oxide-wasm32-wasi tarball (EALLOWREMOTE, Mend log 2026-12-18), so every
   // docs lockfile update failed. Lift this when the image ships npm 12 and a lock update passes.
@@ -28,7 +29,6 @@
   ],
   lockFileMaintenance: {
     enabled: true,
-    schedule: ["before 3am on the first day of the month"],
     commitMessageExtra: "({{manager}})",
     additionalBranchPrefix: "{{manager}}-",
   },
@@ -78,19 +78,11 @@
       description: "GitHub Actions Group",
       matchManagers: ["github-actions"],
       groupName: "github-actions",
-      minimumReleaseAge: "3 days",
     },
     {
       description: "Mise Tools Group",
       matchManagers: ["mise"],
       groupName: "mise tools",
-      minimumReleaseAge: "3 days",
-    },
-    {
-      description: "The Template workflow runs the Claude Code CLI through npx with no lockfile, so a release waits as long as the other CI tools do",
-      matchDatasources: ["npm"],
-      matchPackageNames: ["@anthropic-ai/claude-code"],
-      minimumReleaseAge: "3 days",
     },
     {
       description: "Talos Group",
@@ -168,7 +160,6 @@
       matchDatasources: ["docker"],
       matchPackageNames: ["quay.io/go-skynet/local-ai", "quay.io/go-skynet/local-ai-backends"],
       groupName: "LocalAI",
-      minimumReleaseAge: "3 days",
     },
     {
       description: "Langfuse's web and worker images share a schema, which the web pod migrates on start",
@@ -235,25 +226,22 @@
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/jrmatherly/home-cluster/docs"],
       matchUpdateTypes: ["pinDigest", "digest"],
-      schedule: ["at any time"],
       automerge: true,
       ignoreTests: true,
     },
     {
-      description: "Move the career-ops digests the same way, but on the weekend only, with automergeSchedule too, because an existing branch is otherwise updated and merged outside schedule (updateNotScheduled). Each bump rolls its Deployment under Recreate, which in the web pod kills an in-flight 800 s evaluation or scan; two bumps landed within minutes of the first deploy on Saturday evening 2026-11-07, inside this window, so the gate confines restarts to the weekend rather than preventing them. ignoreTests for the same reason as the docs image, since career-ops's own repository built and tested each image on main",
+      description: "Move the career-ops digests the same way. Each bump rolls its Deployment under Recreate, which in the web pod kills an in-flight 800 s evaluation or scan. ignoreTests for the same reason as the docs image, since career-ops's own repository built and tested each image on main",
       matchDatasources: ["docker"],
       matchPackageNames: [
         "ghcr.io/jrmatherly/career-ops-server",
         "ghcr.io/jrmatherly/career-ops-publish",
       ],
       matchUpdateTypes: ["pinDigest", "digest"],
-      schedule: ["every weekend"],
-      automergeSchedule: ["every weekend"],
       automerge: true,
       ignoreTests: true,
     },
     {
-      description: "Tier 1 automerge, patch: apps whose merged history is version-only (PRs 33 to 92). PR mode and Renovate-side merge, because Flate runs on pull_request only and GitHub auto-merge would not wait for it. Weekend-only, so a merge never lands under the Monday update run. The talos tree is excluded because the kubelet pin is a docker pin Flate never checks",
+      description: "Tier 1 automerge, patch: apps whose merged history is version-only (PRs 33 to 92). PR mode and Renovate-side merge, because Flate runs on pull_request only and GitHub auto-merge would not wait for it. The talos tree is excluded because the kubelet pin is a docker pin Flate never checks",
       matchFileNames: ["kubernetes/**", "template/config/kubernetes/**"],
       matchDatasources: ["docker"],
       matchUpdateTypes: ["patch"],
@@ -267,14 +255,12 @@
         "ghcr.io/home-operations/charts/echo",
         "ghcr.io/home-operations/external-dns-unifi-webhook",
       ],
-      minimumReleaseAge: "3 days",
       automerge: true,
       automergeType: "pr",
-      automergeSchedule: ["every weekend"],
       platformAutomerge: false,
     },
     {
-      description: "Tier 1 automerge, digest: a rebuild of the same tag, behind Flate on the weekend like the patch rule. The LocalAI images move inside their grouped PR, rustfs rc is pre-1.0 and its Job log once carried a secret, pegaprox and the Servarr builds and Recyclarr are never automerged (references/apps.md), the shared Postgres image rolls every CloudNativePG cluster at once, and the docs and career-ops images keep their own branch rules above, which this later rule would override",
+      description: "Tier 1 automerge, digest: a rebuild of the same tag, behind Flate like the patch rule. The LocalAI images move inside their grouped PR, rustfs rc is pre-1.0 and its Job log once carried a secret, pegaprox and the Servarr builds and Recyclarr are never automerged (references/apps.md), the shared Postgres image rolls every CloudNativePG cluster at once, and the docs and career-ops images keep their own branch rules above, which this later rule would override",
       matchFileNames: ["kubernetes/**", "template/config/kubernetes/**"],
       matchDatasources: ["docker"],
       matchUpdateTypes: ["digest"],
@@ -300,14 +286,12 @@
         "!ghcr.io/jrmatherly/open-cowork-workspace",
         "!ghcr.io/anomalyco/opencode",
       ],
-      minimumReleaseAge: "3 days",
       automerge: true,
       automergeType: "pr",
-      automergeSchedule: ["every weekend"],
       platformAutomerge: false,
     },
     {
-      description: "Firecrawl tags its API image several times a day (2.11.162 to 2.11.816 between its docs pin and 2026-11-23) and publishes the Playwright and queue Postgres images as latest only, so a new digest there is a new build, not a rebuild of one tag: one grouped PR a week, never automerged, and the three names are excluded from the Tier 1 digest rule above. The Postgres image runs its schema only at initdb, on the pod's emptyDir",
+      description: "Firecrawl tags its API image several times a day (2.11.162 to 2.11.816 between its docs pin and 2026-11-23) and publishes the Playwright and queue Postgres images as latest only, so a new digest there is a new build, not a rebuild of one tag: one grouped PR, never automerged, and the three names are excluded from the Tier 1 digest rule above. The Postgres image runs its schema only at initdb, on the pod's emptyDir",
       matchDatasources: ["docker"],
       matchPackageNames: [
         "ghcr.io/firecrawl/firecrawl",
@@ -315,8 +299,6 @@
         "ghcr.io/firecrawl/nuq-postgres",
       ],
       groupName: "Firecrawl",
-      schedule: ["before 6am on monday"],
-      minimumReleaseAge: "3 days",
       automerge: false,
     },
     {
@@ -385,7 +367,6 @@
       matchUpdateTypes: ["digest"],
       automerge: true,
       automergeType: "pr",
-      automergeSchedule: ["every weekend"],
       platformAutomerge: false,
     },
     {

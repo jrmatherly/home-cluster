@@ -182,7 +182,7 @@ kubectl exec -n llms deploy/cpa-manager -- sh -c 'wget -qO- --header "Authorizat
 
 ## Updates
 
-Renovate offers both images, pinned by digest, and neither is in the weekend digest automerge, because the proxy's volume holds provider logins. A seed change in an update reaches a running proxy only by the re-seed under Operations, because the running config is the one on the volume. The manager's docs say its HTTP usage queue needs CLIProxyAPI v6.10.8 or later.
+Renovate offers both images, pinned by digest, and neither is in the digest automerge, because the proxy's volume holds provider logins. A seed change in an update reaches a running proxy only by the re-seed under Operations, because the running config is the one on the volume. The manager's docs say its HTTP usage queue needs CLIProxyAPI v6.10.8 or later.
 
 ## If something breaks
 
