@@ -39,6 +39,8 @@ spec:
                 - |
                   # A database that lost its data dumps empty. Fail here, before the prune, so the good dumps stay.
                   [ "$(psql -Atc 'select count(*) from jobs')" -gt 0 ]
+                  # The jobs re-sync on their own, so they do not show that the user data is still there.
+                  [ "$(psql -Atc 'select count(*) from users')" -gt 0 ]
                   pg_dump -Fc -Z zstd:6 -f /work/assay.dump
                   # A dump that cannot list its contents, or lacks the job rows, is not a backup.
                   pg_restore -l /work/assay.dump > /tmp/toc
