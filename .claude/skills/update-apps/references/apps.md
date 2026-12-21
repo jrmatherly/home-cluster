@@ -403,8 +403,8 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   a database a newer one has opened. Before the merge, run the dump by hand
   (`kubectl -n hindsight create job --from=cronjob/hindsight-db-dump hindsight-db-dump-manual`) and read the release
   notes for a changed default embedding model, which would need every memory re-embedded. A failed upgrade does not
-  roll back; the fix is forward or a restore of that dump. The nightly job deletes it after 3 days, so copy it out of
-  `volumes/hindsight/` if the release needs a longer trial.
+  roll back; the fix is forward or a restore of that dump. The nightly job deletes it after 60 hours, so copy it out
+  of `volumes/hindsight/` if the release needs a longer trial.
 - **reactive-resume (image)** v6.0.5 and later refuse to start in production when `AUTH_SECRET` is under 32
   characters or either secret still starts with `change-me-to-a-secure-` (`packages/env/src/server.ts`), so
   `auth_secret` is a `LongSecret` in the validator since 2026-10-24. Upstream asks for a database backup
