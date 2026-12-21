@@ -1,0 +1,156 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: hindsight
+  labels:
+    home-cluster.io/remediation: manual
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: hindsight
+  interval: 1h
+  # Pulling the 6 GB image and migrating the database can each take minutes.
+  timeout: 15m
+  install:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+  # Migrations only go forward, so a rollback would start an older image on a newer
+  # database. A failed upgrade stays on the new image; the fix is forward or a restore.
+  upgrade:
+    cleanupOnFail: true
+    crds: CreateReplace
+    remediation:
+      remediateLastFailure: false
+      retries: 0
+  values:
+    controllers:
+      hindsight:
+        # Two versions must not work on one database.
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          wait-for-database:
+            image:
+              repository: docker.io/library/busybox
+              tag: "1.38"
+            command: ["sh", "-c", "until nc -z -w 2 hindsight-db-rw 5432; do sleep 2; done"]
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+        containers:
+          app:
+            image:
+              repository: ghcr.io/vectorize-io/hindsight-api
+              tag: 1.3.3@sha256:531b56f3d7085e26c7616f5a8fe17694a3e154f09b55dfba59ee2991ae2a2774
+            env:
+              HINDSIGHT_API_DATABASE_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: hindsight-db-app
+                    key: uri
+              # The default of 100 equals Postgres's whole max_connections.
+              HINDSIGHT_API_DB_POOL_MAX_SIZE: "20"
+              HINDSIGHT_API_TENANT_EXTENSION: hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension
+              HINDSIGHT_API_TENANT_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: hindsight-secret
+                    key: TENANT_API_KEY
+              # The same provider on both routes. With no base URL it calls api.anthropic.com.
+              HINDSIGHT_API_LLM_PROVIDER: anthropic
+              # No /v1: the Anthropic SDK adds it.
+              HINDSIGHT_API_LLM_BASE_URL: http://cliproxyapi.llms.svc.cluster.local:8317
+              HINDSIGHT_API_LLM_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: hindsight-secret
+                    key: LLM_API_KEY
+              HINDSIGHT_API_LLM_MODEL: "claude-sonnet-5-5"
+              HINDSIGHT_API_RETAIN_LLM_MODEL: claude-haiku-5-5
+              HINDSIGHT_API_CONSOLIDATION_LLM_MODEL: claude-haiku-5-5
+              # Leaves room on the shared logins for Claude Code.
+              HINDSIGHT_API_LLM_MAX_CONCURRENT: "4"
+              # The 95th percentile was 39 s against a 30 s default.
+              HINDSIGHT_API_REFLECT_LLM_TIMEOUT: "120"
+              # A stable name, so a new pod takes back its predecessor's jobs.
+              HINDSIGHT_API_WORKER_ID: hindsight
+              # Counts calls without storing prompts and replies.
+              HINDSIGHT_API_LLM_TRACE_DETAIL: metadata
+              # Keeps the unused 3.7 GB document embedder from ever loading.
+              HINDSIGHT_API_KB_EMBEDDINGS_PROVIDER: text
+              # The hooks and their local MCP server use the REST API.
+              HINDSIGHT_API_MCP_ENABLED: "false"
+              HINDSIGHT_API_METRICS_BACKLOG_ENABLED: "true"
+              # The models are in the image, and the pod has no internet.
+              HF_HUB_OFFLINE: "1"
+            probes:
+              # Fifteen minutes, for migrations: the real data took about 80 s (2026-12-20).
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: &live
+                    path: /health/live
+                    port: &port 8888
+                  periodSeconds: 5
+                  timeoutSeconds: 3
+                  failureThreshold: 180
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *live
+                  periodSeconds: 10
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 500m
+                memory: 1536Mi
+              limits:
+                memory: 4Gi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      # Its settings share the HINDSIGHT_ prefix the kubelet would give the Service's variables.
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 75
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    serviceMonitor:
+      app:
+        service:
+          identifier: app
+        endpoints:
+          - port: http
+            path: /metrics
+            interval: 60s
+    persistence:
+      tmp:
+        type: emptyDir
+        sizeLimit: 256Mi
+        globalMounts:
+          - path: /tmp

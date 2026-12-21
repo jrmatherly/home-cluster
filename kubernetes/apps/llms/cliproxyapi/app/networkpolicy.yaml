@@ -49,6 +49,12 @@ spec:
             matchLabels:
               app.kubernetes.io/name: firecrawl
               app.kubernetes.io/controller: api
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: hindsight
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hindsight
       ports:
         - protocol: TCP
           port: 8317
