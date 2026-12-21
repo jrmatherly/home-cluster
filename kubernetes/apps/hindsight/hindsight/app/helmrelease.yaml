@@ -85,6 +85,9 @@ spec:
               # The hooks and their local MCP server use the REST API.
               HINDSIGHT_API_MCP_ENABLED: "false"
               HINDSIGHT_API_METRICS_BACKLOG_ENABLED: "true"
+              # Sorting candidates by length cuts the padding: same scores in under half the time.
+              HINDSIGHT_API_RERANKER_LOCAL_BUCKET_BATCHING: "true"
+              HINDSIGHT_API_RERANKER_LOCAL_BATCH_SIZE: "8"
               # The models are in the image, and the pod has no internet.
               HF_HUB_OFFLINE: "1"
             probes:
@@ -129,6 +132,18 @@ spec:
       # Its settings share the HINDSIGHT_ prefix the kubelet would give the Service's variables.
       enableServiceLinks: false
       terminationGracePeriodSeconds: 75
+      # The reranker runs on the CPU, and the GPU node has the slowest one. A preference, so
+      # the server still starts there when nothing else is up.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: extensions.talos.dev/nvidia-container-toolkit-lts
+                    operator: DoesNotExist
+                  - key: extensions.talos.dev/nvidia-container-toolkit-production
+                    operator: DoesNotExist
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
