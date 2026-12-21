@@ -7,13 +7,13 @@ sidebar:
 
 This guide takes Hindsight from the templates in Git to a working memory server. Coding agents' hooks save each session to it and recall what bears on a new one. The deployment is in Git: the `[hindsight]` section of `cluster.toml` and `kubernetes/apps/hindsight/`. "Measured" below was run in Docker against `ghcr.io/vectorize-io/hindsight-api:1.3.3` on 2026-12-20, under the pod's restrictions.
 
-## Status on 2026-12-20
+## Status on 2026-12-21
 
 | Step | State |
 | --- | --- |
-| Templates, schema and Renovate rule | In Git, and the section is off by default |
-| First rollout | Not done |
-| Model calls through CLIProxyAPI | Not tested yet. The first rollout is the test |
+| First rollout | Done. The pod and both database instances are healthy |
+| Model calls through CLIProxyAPI | Work: saving, merging and answering were tested |
+| First full backup | Done: about 530 MB, in under a minute |
 
 ## What it is
 
@@ -79,22 +79,50 @@ Database migrations only go forward. Never start an older image on a database th
 
 To restore a dump:
 
-1. Suspend the `hindsight` HelmRelease and scale its Deployment to 0.
-2. On the primary, as `postgres`, drop and recreate the `app` database with owner `app`, then create the extensions `vector`, `pg_trgm` and `btree_gin`.
-3. Restore the dump through the primary pod. Parallel index builds run out of shared memory, so they are switched off:
+1. Stop the server, and the nightly job, which could otherwise upload a half-restored database and delete a good dump:
 
     ```sh
-    kubectl exec -i -n hindsight <primary pod> -c postgres -- env PGOPTIONS='-c max_parallel_maintenance_workers=0' \
-      pg_restore -U postgres --role=app -d app --no-owner --no-privileges --no-comments --exit-on-error < hindsight.dump
+    flux suspend helmrelease hindsight -n hindsight
+    kubectl patch cronjob hindsight-db-dump -n hindsight -p '{"spec":{"suspend":true}}'
+    kubectl scale deployment/hindsight -n hindsight --replicas=0
     ```
 
-4. Run `ANALYZE` on the `app` database, resume the HelmRelease and scale the Deployment back to 1.
+2. Recreate the database on the primary. This erases what it holds:
 
-The restore itself was measured on a copy of real data. Recreating the database this way on CloudNativePG was not.
+    ```sh
+    kubectl exec -n hindsight <primary pod> -c postgres -- psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+      -c 'DROP DATABASE app WITH (FORCE)' -c 'CREATE DATABASE app OWNER app' -c '\c app' \
+      -c 'CREATE EXTENSION vector' -c 'CREATE EXTENSION pg_trgm' -c 'CREATE EXTENSION btree_gin'
+    ```
+
+3. Restore the dump. Parallel index builds run out of shared memory, so they are switched off:
+
+    ```sh
+    kubectl exec -i -n hindsight <primary pod> -c postgres -- \
+      pg_restore -U postgres --role=app -d "dbname=app options='-c max_parallel_maintenance_workers=0 -c maintenance_work_mem=512MB'" \
+      --no-owner --no-privileges --no-comments --exit-on-error < hindsight.dump
+    ```
+
+4. Refresh the statistics and start everything again:
+
+    ```sh
+    kubectl exec -n hindsight <primary pod> -c postgres -- psql -U postgres -d app -c ANALYZE
+    flux resume helmrelease hindsight -n hindsight
+    kubectl patch cronjob hindsight-db-dump -n hindsight -p '{"spec":{"suspend":false}}'
+    kubectl scale deployment/hindsight -n hindsight --replicas=1
+    ```
+
+5. When the server is Ready, check that every memory bank has its search indexes. It should report `0 to-create`:
+
+    ```sh
+    kubectl exec -n hindsight deploy/hindsight -- hindsight-admin repair-bank --all --dry-run
+    ```
+
+This was run on the cluster with the real data on 2026-12-21, except the two commands that pause and resume the nightly job. The restore took about two minutes.
 
 ## Updates
 
-Renovate opens a pull request for a new image and never merges it. Run the dump job, read the release notes, then merge by hand. That dump is the only way back, and the nightly job deletes it after three days, so copy it out of `volumes/hindsight/` to keep it longer.
+Renovate opens a pull request for a new image and never merges it. Run the dump job, read the release notes, then merge by hand. That dump is the only way back, and the nightly job deletes it after 60 hours, so copy it out of `volumes/hindsight/` to keep it longer.
 
 ## Turn it off
 

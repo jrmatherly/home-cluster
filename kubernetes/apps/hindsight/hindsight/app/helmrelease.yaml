@@ -88,6 +88,8 @@ spec:
               # Sorting candidates by length cuts the padding: same scores in under half the time.
               HINDSIGHT_API_RERANKER_LOCAL_BUCKET_BATCHING: "true"
               HINDSIGHT_API_RERANKER_LOCAL_BATCH_SIZE: "8"
+              # One rerank already uses every core, so more than two at once only slow each other.
+              HINDSIGHT_API_RERANKER_LOCAL_MAX_CONCURRENT: "2"
               # The models are in the image, and the pod has no internet.
               HF_HUB_OFFLINE: "1"
             probes:
