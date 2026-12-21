@@ -10,11 +10,12 @@ spec:
       rules:
         # Failed saves are kept and counted forever, so this looks at the change. Six hours,
         # so that a quiet day with an expired login still counts. An expired login lost four
-        # days of saves in December 2026 with no alert.
+        # days of saves in December 2026 with no alert. The server exports no failed series
+        # until something fails, and a missing side would silence the subtraction, hence the zeros.
         - alert: HindsightOperationsFailing
           expr: |
-            sum(hindsight_async_operations{status="failed"})
-              - sum(hindsight_async_operations{status="failed"} offset 6h) > 5
+            (sum(hindsight_async_operations{status="failed"}) or vector(0))
+              - (sum(hindsight_async_operations{status="failed"} offset 6h) or vector(0)) > 5
           for: 10m
           labels:
             severity: warning
