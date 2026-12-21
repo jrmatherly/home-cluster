@@ -8,14 +8,14 @@ spec:
   groups:
     - name: hindsight
       rules:
-        # Failed saves are kept and counted forever, so this looks at the change. Six hours,
-        # so that a quiet day with an expired login still counts. An expired login lost four
-        # days of saves in December 2026 with no alert. The server exports no failed series
-        # until something fails, and a missing side would silence the subtraction, hence the zeros.
+        # Failed saves are kept and counted forever, so this looks at the rise above the lowest
+        # count in six hours, so that a quiet day with an expired login still counts. An expired
+        # login lost four days of saves in December 2026 with no alert. The lowest count, not the
+        # one six hours ago: a restore, a scrape gap and a replay of old failures all move that one.
         - alert: HindsightOperationsFailing
           expr: |
-            (sum(hindsight_async_operations{status="failed"}) or vector(0))
-              - (sum(hindsight_async_operations{status="failed"} offset 6h) or vector(0)) > 5
+            sum(hindsight_async_operations{status="failed"})
+              - min_over_time(sum(hindsight_async_operations{status="failed"})[6h:1m]) > 5
           for: 10m
           labels:
             severity: warning

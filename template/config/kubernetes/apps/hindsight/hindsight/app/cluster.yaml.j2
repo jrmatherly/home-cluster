@@ -9,7 +9,7 @@ spec:
   # lets a node go down without taking the app with it.
   instances: 2
   # CloudNativePG refuses a memory request below shared_buffers. The vector indexes
-  # and 128,000 memories are 3.2 GB on disk (2026-12-20).
+  # and 131,000 memories are 2.3 GB on disk (2026-12-21).
   resources:
     requests:
       cpu: 100m

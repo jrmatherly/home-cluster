@@ -2,7 +2,7 @@
 ---
 # hindsight-db keeps no WAL archive: it wrote about 3 GB of WAL a day (175 GB in 57 days,
 # 2026-12-20), and a week of that would pass R2's free 10 GB. A nightly logical dump is about
-# 750 MB, so three nights are kept and a restore loses at most a day of memories.
+# 530 MB (2026-12-21), so three nights are kept and a restore loses at most a day of memories.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -90,8 +90,9 @@ spec:
                   # Built here so the keys are never on a command line or in the pod spec.
                   export RC_HOST_s3="https://$ACCESS_KEY:$SECRET_KEY@$ENDPOINT_HOST"
                   rc object copy /work/hindsight.dump "s3/$BUCKET/volumes/hindsight/hindsight-db-$(date -u +%Y%m%dT%H%M%SZ).dump"
+                  # 60h keeps three nights; 3d would sit on the boundary of the oldest one.
                   # Reached only after a good upload. Files, not pipes, so a failed step fails the run.
-                  rc object find "s3/$BUCKET/volumes/hindsight/" --older 3d --json > /tmp/found
+                  rc object find "s3/$BUCKET/volumes/hindsight/" --older 60h --json > /tmp/found
                   jq -r --arg prefix "s3/$BUCKET/" '.matches[] | $prefix + .key' /tmp/found > /tmp/expired
                   cat /tmp/expired
                   xargs -r -n1 rc object remove --force < /tmp/expired
