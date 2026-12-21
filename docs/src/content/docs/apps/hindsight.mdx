@@ -25,7 +25,7 @@ The memories hold the text of coding sessions. The hooks redact known key format
 
 - One pod runs the API and its worker. It has no volume, so it can move to another node.
 - A two-instance CloudNativePG cluster, `hindsight-db`, holds everything.
-- The embedding model is in the image. The pod reaches its database and one model endpoint, and no other address.
+- The embedding model is in the image. The pod reaches its database and, on the proxy route, only the proxy. On the API route it can reach any public HTTPS address, because a NetworkPolicy cannot name `api.anthropic.com`.
 
 ## Choose the model route
 
@@ -95,6 +95,14 @@ The restore itself was measured on a copy of real data. Recreating the database 
 ## Updates
 
 Renovate opens a pull request for a new image and never merges it. Run the dump job, read the release notes, then merge by hand. That dump is the only way back, and the nightly job deletes it after three days, so copy it out of `volumes/hindsight/` to keep it longer.
+
+## Turn it off
+
+Turning it off deletes the database. Keep a copy first:
+
+1. Run the dump job and copy the dump out of `volumes/hindsight/`.
+2. Set `enabled = false`, run `just configure`, and delete the rendered folder with `git rm -r kubernetes/apps/hindsight`, because rendering never removes files. Commit and push. Flux then removes the server, the database and its volumes.
+3. Remove the client key in a CLIProxyAPI console. Delete the old dumps in the bucket by hand, because nothing prunes them any more.
 
 ## Known limits
 

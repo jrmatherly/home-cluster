@@ -728,6 +728,12 @@ def test_hindsight_settings_need_enabled(field, value):
         _load_raw(raw)
 
 
+def test_hindsight_model_rejects_quotes():
+    raw = config_from("public.toml", **{"hindsight.model": 'a"b'})
+    with pytest.raises(ConfigError, match=r"hindsight\.model"):
+        _load_raw(raw)
+
+
 def test_firecrawl_model_needs_enabled():
     raw = config_from("private.toml", **{"firecrawl.model": "claude-haiku-5-5"})
     with pytest.raises(ConfigError, match=r"firecrawl\.model requires enabled"):

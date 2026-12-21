@@ -31,6 +31,9 @@ bucket = "fake"
 [volume_backup]
 enabled = true
 
+[observability]
+enabled = true
+
 [hindsight]
 enabled = true
 model_route = "api"
