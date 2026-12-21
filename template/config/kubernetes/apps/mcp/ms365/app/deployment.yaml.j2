@@ -24,7 +24,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: ghcr.io/softeria/ms-365-mcp-server:0.207.1@sha256:d74e964be9c926f84f4f6a3551d18179d20a1e6a37311d04743e284eb240d003
+          image: ghcr.io/softeria/ms-365-mcp-server:0.207.2@sha256:7e5c605ed529ed89ac90cd0468081a5bdc4bb561be2432dab1e362a619e05665
           # The presets match the Graph scopes open-cowork requests. Never --discovery:
           # its execute-tool is destructiveHint, so automations would get nothing.
           args: ["--http", "3000", "--org-mode", "--preset", "mail,calendar,files"]
