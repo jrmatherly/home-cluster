@@ -54,8 +54,8 @@ secrets bundle is a document in the same vault, fetched only while a topf comman
 file in the repo is encrypted.
 
 The data flows in one direction. Edit the `.j2` source, never the rendered copy. Flux reconciles
-`kubernetes/` from Git, so a Kubernetes change reaches the cluster by re-rendering, committing and
-pushing. A Talos change goes to the nodes with `just talos apply`. Renovate updates chart and
+`kubernetes/` from Git, so a Kubernetes change reaches the cluster by re-rendering and merging the
+pull request that holds the render. A Talos change goes to the nodes with `just talos apply`. Renovate updates chart and
 image versions in the `.yaml.j2` files on its own.
 
 Optional apps render only when their section of `cluster.toml` is set. The whole `ai` namespace
