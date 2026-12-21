@@ -46,7 +46,7 @@ spec:
     api:
       image:
         repository: ghcr.io/jrmatherly/itsaplan-api
-        tag: 1.18.1@sha256:2bb28223bc9ff4c9c7b2040687c823197b125c50a1b9023caccd81343bbcdab7
+        tag: 1.18.2@sha256:73cdb11e2514edddd6dea130300dba19f2f8b57b5e2fd0c7f79bb67a7eba91c2
       env:
         API_URL: https://plan.${SECRET_DOMAIN}/api
         APP_URL: https://plan.${SECRET_DOMAIN}
@@ -74,7 +74,7 @@ spec:
     web:
       image:
         repository: ghcr.io/jrmatherly/itsaplan-web
-        tag: 1.18.1@sha256:c597de8ad2eb86a9aaa8a28665216af4db458d268dd83acacf4ba60123614087
+        tag: 1.18.2@sha256:3de2c24da4f0c621647ac2039e4bd3103306132eb60cdfd05e9267d636ee024a
       resources:
         requests:
           cpu: 50m
@@ -84,7 +84,7 @@ spec:
     worker:
       image:
         repository: ghcr.io/jrmatherly/itsaplan-worker
-        tag: 1.18.1@sha256:c8d64ec71cbc4b9b3b8def04309a34d48a39514ebfba839578a5760fa6501925
+        tag: 1.18.2@sha256:273c4f28b3c636e27aef611401958446f209083223a2fd65ff1030211e331f34
       env:
         DO_NOT_TRACK: "1"
       resources:
