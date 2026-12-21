@@ -44,7 +44,8 @@ turns the matching namespace on.
 1. Edit the `.j2` source under `template/config/`, never the rendered copy.
 2. `just configure` renders everything, runs kubeconform on `kubernetes/` and checks that topf can
    render `talos/`.
-3. Commit and push. Flux reconciles `kubernetes/` from `main`, so the push is the deploy.
+3. Commit on a branch, push it and open a pull request. Flux reconciles `kubernetes/` from `main`,
+   so the merge is the deploy.
 
 Node operations go through `just talos` (`status`, `drain`, `stop-node`, `reboot-node`, `resume`,
 `health`, `upgrade-node`, `upgrade-k8s`, `etcd-snapshot`), and `just kube` lists the Postgres

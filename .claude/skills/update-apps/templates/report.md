@@ -22,12 +22,13 @@ the user decide, and drop a section that has nothing to say. Lead with the decis
 
 ## What approval does
 
-Each approved app is edited, rendered, committed and pushed to `main` in turn, and a push deploys. Name the
+Each approved app gets its own pull request in turn, merged once its checks pass, and a merge deploys. Name the
 order, say which app is the riskiest and why, and name any open Renovate pull request the update replaces.
 
 ## Rollback
 
-Flux rolls back a failed Helm upgrade by itself. `git revert <commit>` and a push make Git match.
+Flux rolls back a failed Helm upgrade by itself. A pull request with `git revert <commit>` makes Git match, and
+approval covers merging it.
 ```
 
 ## Auto run
