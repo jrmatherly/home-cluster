@@ -44,6 +44,8 @@ echo "kubectl $*" >>"$LOG"
 for arg in "$@"; do
     [[ -f "$FIX/kubectl-fail" ]] && grep -qxF -- "$arg" "$FIX/kubectl-fail" && exit 1
 done
+# The commit Flux has applied: the merge itself unless a case names another.
+[[ "$*" == *" get kustomization/flux-system "* ]] && echo "refs/heads/main@sha1:$(cat "$FIX/applied")"
 exit 0
 EOF
 cat >"$bin/flux" <<'EOF'
@@ -107,6 +109,8 @@ case_start() {
     LOG=$FIX/log
     mkdir -p "$FIX"
     : >"$LOG"
+    echo "$merged" >"$FIX/applied"
+    touch "$FIX/on-main-$merged"
     printf '  ✓  HelmRelease     kener/kener\n' >"$FIX/flate.txt"
     export CLUSTER_DOMAIN=example.test
 }
@@ -128,7 +132,7 @@ touch "$FIX/on-main-$oid_a"
 echo "[$(verdict 69 kener 4.1.8 4.1.9 "$oid_a" safe)]" >"$FIX/verdicts.json"
 status=$(run "$FIX/verdicts.json")
 assert "safe listed app merges the researched head" "logged 'gh pr merge 69 --rebase --delete-branch --match-head-commit $oid_a'"
-assert "safe listed app waits for the merge commit on the cluster" "logged 'kustomization/flux-system --for=jsonpath={.status.lastAppliedRevision}=refs/heads/main@sha1:$merged'"
+assert "safe listed app waits for the merge commit on the cluster" "logged 'git merge-base --is-ancestor $merged $merged'"
 assert "safe listed app waits for the HelmRelease" "logged 'wait helmrelease/kener --for=condition=Ready'"
 assert "safe listed app runs its own checks" "logged 'curl -fsS https://status.example.test/healthcheck'"
 assert "safe listed app writes nothing to Flux objects" "! logged 'flux reconcile' && ! logged 'kubectl annotate' && ! logged 'kubectl patch'"
@@ -145,6 +149,27 @@ status=$(run "$FIX/verdicts.json")
 assert "a failed HelmRelease wait reverts the merge" "logged 'revert --no-edit $merged'"
 assert "a failed HelmRelease wait is reported as reverted" "grep -q 'a check failed, merge .* reverted' '$FIX/out'"
 assert "a failed HelmRelease wait exits non-zero" "[[ $status != 0 ]]"
+assert "a revert starts from the newest main, so a Renovate merge meanwhile cannot refuse its push" \
+    "grep -B1 'revert --no-edit' '$LOG' | grep -qx 'git pull --ff-only'"
+
+# Renovate merges at any time, so Flux can apply a later commit without ever showing the merge itself.
+newer=dddddddddddddddddddddddddddddddddddddddd
+case_start newer-commit-applied
+pr_fixture 69 kener 4.1.8 4.1.9 "$oid_a" OPEN
+touch "$FIX/on-main-$oid_a" "$FIX/on-main-$newer"
+echo "$newer" >"$FIX/applied"
+echo "[$(verdict 69 kener 4.1.8 4.1.9 "$oid_a" safe)]" >"$FIX/verdicts.json"
+status=$(run "$FIX/verdicts.json")
+assert "a newer applied commit that holds the merge counts as applied" "grep -q '^#69 kener 4.1.8 -> 4.1.9: merged, checks passed' '$FIX/out'"
+assert "a newer applied commit is checked against the merge" "logged 'git merge-base --is-ancestor $merged $newer'"
+
+case_start merge-never-applied
+pr_fixture 69 kener 4.1.8 4.1.9 "$oid_a" OPEN
+touch "$FIX/on-main-$oid_a"
+echo "$oid_b" >"$FIX/applied"
+echo "[$(verdict 69 kener 4.1.8 4.1.9 "$oid_a" safe)]" >"$FIX/verdicts.json"
+status=$(run "$FIX/verdicts.json")
+assert "a merge Flux never applies stops the run with no revert" "[[ $status != 0 ]] && ! logged 'revert --no-edit' && ! logged 'wait helmrelease/kener'"
 
 for flux_kind in hr ks; do
     case_start "cluster-not-ready-before-merge-$flux_kind"

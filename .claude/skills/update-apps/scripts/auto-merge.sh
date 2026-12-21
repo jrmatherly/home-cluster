@@ -166,6 +166,19 @@ app_checks() {
     done < <(jq -r '.checks[]' <<<"$1")
 }
 
+# wait_applied <commit>: until Flux has applied the commit or a later one that holds it, because
+# Renovate merges at any time and Flux can go straight to its merge. Fails after ten minutes.
+wait_applied() {
+    local rev
+    for ((poll = 0; poll < 40; poll++)); do
+        rev=$(kubectl -n flux-system get kustomization/flux-system -o 'jsonpath={.status.lastAppliedRevision}')
+        git fetch -q origin main
+        git merge-base --is-ancestor "$1" "${rev##*:}" && return
+        sleep 15
+    done
+    return 1
+}
+
 # merge_app <verdict json> <app json>: the whole path for one safe, listed PR. Sets outcome, and
 # stopped when a check failed. Any other failing command stops the run through the ERR trap.
 merge_app() {
@@ -227,13 +240,14 @@ merge_app() {
     merge_commit=$(jq -r '.mergeCommit.oid' "$tmp/pr-$pr.json")
     # The push reaches Flux through the flux-webhook Receiver, or its one-minute poll; the runner
     # has no write on Flux objects, so nothing nudges it.
-    kubectl -n flux-system wait kustomization/flux-system \
-        "--for=jsonpath={.status.lastAppliedRevision}=refs/heads/main@sha1:$merge_commit" --timeout=10m
+    wait_applied "$merge_commit"
     if app_checks "$app" >&2; then
         outcome="merged, checks passed"
         return
     fi
     stopped="a check failed, merge $merge_commit reverted"
+    # Renovate may have merged during the checks, and a push from behind main is refused.
+    git pull --ff-only
     git -c user.name=update-apps -c user.email=update-apps@users.noreply.github.com revert --no-edit "$merge_commit"
     git push origin HEAD:main
     comment "$pr" "merged as $merge_commit, a post-deploy check failed, reverted. Run the checks in references/auto-checks.yaml by hand before merging again." >/dev/null
