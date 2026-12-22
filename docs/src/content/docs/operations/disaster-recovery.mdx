@@ -114,7 +114,7 @@ A `local-path` volume lives on one node. CloudNativePG instances re-sync from a 
 | `network-optimizer/network-optimizer` | Settings, audit history and keys. Restorable from a nightly copy |
 | `rustfs/rustfs-data` | AI KB's files, restorable from a nightly copy, and Langfuse's events, which are not |
 | `langfuse/data-clickhouse-0` | Traces |
-| `observability/influxdb` | Metrics pushed from outside the cluster |
+| `observability/influxdb` | Network Optimizer's time series |
 | `actual-budget/actual-budget` | The budget files. Clients keep their own copy. |
 | `media/*` configs | App settings. The configure hooks rebuild most of them, and Bazarr, Maintainerr, Seerr and Tautulli are restorable from a nightly copy. |
 | `llms/*`, `career-ops/*` | Provider logins, console data and CVs. Restorable from a nightly copy |

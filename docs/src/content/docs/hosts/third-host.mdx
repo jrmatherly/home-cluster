@@ -263,6 +263,8 @@ Check. From the workstation, `talosctl get disks -n <worker-4 address> --insecur
     git push -u origin feat/worker-4 && gh pr create --fill
     ```
 
+    Merge the pull request once its checks pass.
+
 3. Add `neighbor <worker-4 address> peer-group k8s` to the UDM's BGP file, raise `maximum-paths 7` to `8` in the same file (it caps the ECMP next hops at the node count), and re-upload it per [the gateway page](/hosts/gateway/).
 
 Check. `kubectl get nodes` shows `k8s-worker-4` Ready; `cilium bgp peers` shows its session Established; on the UDM the neighbor shows a prefix count.

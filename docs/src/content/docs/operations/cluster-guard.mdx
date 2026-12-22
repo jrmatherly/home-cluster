@@ -60,7 +60,7 @@ The `Read(/cluster.toml)` deny in `.claude/settings.json` also feeds the Bash sa
 "filesystem": { "allowRead": ["./cluster.toml", "./kubeconfig", "./talos/talosconfig"] }
 ```
 
-On a new machine, add `./cluster.toml` there again. Proof it works: `just template check-layout` passes from a sandboxed Bash (measured 2026-10-10). One unrelated sandbox limit seen on the way: `taplo` panics in the sandbox on macOS system-configuration access, so `taplo check` on `cluster.toml` works only from the operator's own terminal.
+On a new machine, add these paths there again, and `~/.cache/uv` under `allowWrite`, or uv cannot open its cache in the sandbox. Proof it works: `just template check-layout` passes from a sandboxed Bash (measured 2026-10-10). One unrelated sandbox limit seen on the way: `taplo` panics in the sandbox on macOS system-configuration access, so `taplo check` on `cluster.toml` works only from the operator's own terminal.
 
 ## When it refuses something it should not
 

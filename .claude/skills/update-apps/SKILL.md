@@ -12,9 +12,10 @@ it was safe.
 
 ## Scope
 
-- **In scope:** every chart and image pin under `template/config/kubernetes/`, its rendered copy under
-  `kubernetes/`, and explicit chart versions in `template/config/bootstrap/helmfile/*.yaml.j2`.
-- **Out of scope:** the Talos and Kubernetes versions in `template/config/talos/topf.yaml.j2`. Those are node
+- **In scope:** every chart and image pin under `template/config/kubernetes/`, explicit chart versions in
+  `template/config/bootstrap/helmfile/*.yaml.j2`, and their rendered copies under `kubernetes/` and `bootstrap/`.
+- **Out of scope:** the Talos and Kubernetes versions in `template/config/talos/topf.yaml.j2`, and
+  `etcd-snapshot`'s `talosctl` image, which moves with Talos. Those are node
   upgrades (`just talos upgrade-node`, `just talos upgrade-k8s`), not app updates. Say so and stop.
 - **Not this skill, reviewed by hand from their Renovate PRs:** mise tools (`.mise/`), GitHub Actions, the
   docs site's npm dependencies (`docs/package.json`, including `@cloudflare/nimbus-docs`, which has its own
@@ -87,9 +88,10 @@ order, and the next app starts only when the current one is healthy.
    them: `Flate - Success` also passes when Flate was skipped. Then switch back to `main` and pull. Run
    `just kube reconcile`, then wait for the release and run the checks, both as `references/apps.md` describes.
    Flux upgrades asynchronously, so a check made before the wait sees the old version still healthy.
-8. **Roll back on failure.** First look for the label `home-cluster.io/remediation: manual` in the app's
-   `helmrelease.yaml.j2`. With it, Flux does not roll back and a revert can start an older image on a database the
-   newer one has migrated: do not revert, follow the app's bullet in `references/apps.md`, and stop for the owner.
+8. **Roll back on failure.** First read the app's bullet in `references/apps.md`, and look for the label
+   `home-cluster.io/remediation: manual` in its `helmrelease.yaml.j2`. With the label, Flux does not roll back, and
+   a revert can start an older image on a database the newer one has migrated. So with the label, or where the
+   bullet names its own way back (ClickHouse), do not revert: report what the bullet says and stop for the owner.
    Every other failed Helm upgrade Flux retries twice and then rolls back itself. Make
    Git match: `git revert` the merged commit on a branch, and merge that pull request the same way. Report the
    failure with the controller's message from `flux get hr -n <namespace> <app>`, and do not start the next app.

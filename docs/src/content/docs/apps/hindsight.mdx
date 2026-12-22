@@ -111,7 +111,7 @@ None of this has been tested from outside the home network yet, the gateway's re
 
     The first must be refused, with `401`, `403` or a `302` to a Cloudflare login page. `200` there means the lock is open: set `public = false` at once. The others print `401`, `200` and `404`. Then start a coding session. A page must be injected and the session saved: the banner alone proves nothing, because it also appears when Access refuses the hooks.
 
-Cloudflare cuts off a request that runs longer than 125 seconds. The zone's own firewall rules apply too, country blocks included. Cloudflare also handles the memory text unencrypted at its edge. If the computer is lost, revoke the service token first, then change `TENANT_API_KEY`. To close the host again, set `public = false`, render and push. Use at home is unaffected.
+Cloudflare cuts off a request that runs longer than 125 seconds. The zone's own firewall rules apply too, country blocks included. Cloudflare also handles the memory text unencrypted at its edge. If the computer is lost, revoke the service token first, then change `TENANT_API_KEY`. To close the host again, set `public = false`, run `just configure`, and merge the pull request. Use at home is unaffected.
 
 ## Backup and restore
 

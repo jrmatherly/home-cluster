@@ -1,7 +1,7 @@
 # Per-app notes
 
-Where each pin comes from. An `(images)` row with no chart row is a plain workload or an app on
-`ghcr.io/bjw-s-labs/helm/app-template`, whose notes are in the other app-template rows. Add a row when an app is added, and add a note when an update teaches
+Where each pin comes from. An `(image)` or `(images)` row with no chart row is a plain workload, an app on
+`ghcr.io/bjw-s-labs/helm/app-template`, or an image set through the chart its row names. Add a row when an app is added, and add a note when an update teaches
 something. Step 5 of the skill keeps this file current.
 
 Contents: Upstream sources, Apps that move together, Order when several are pending, App-specific
@@ -430,6 +430,8 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   5 migrated (`no such column: MinSize`, measured), so Sonarr carries `home-cluster.io/remediation: manual`
   and Flux never rolls it back; before a Sonarr bump that migrates, run its `Backup` command
   (`POST /api/v3/command`) and `kubectl cp` the zip from `/config/Backups/manual` to `private/backups/sonarr/`.
+  A failed upgrade stays on the new image: fix forward, or go back to the old tag only together with a restore of
+  that zip (not rehearsed). No nightly job copies Sonarr's `/config`, so without the zip there is no way back.
   Radarr 6 and Prowlarr 2 started clean on databases their new majors migrated (measured). Sonarr 5 keeps
   quality sizes per profile, which Recyclarr 8.8.0 or later writes. The stable-tagged alternatives cost more:
   `hotio/sonarr` writes to `/etc` and fails on a read-only root, and `linuxserver/sonarr` starts under the
