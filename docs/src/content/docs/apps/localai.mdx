@@ -66,7 +66,7 @@ The two LocalAI images move with Renovate as one group; the model image is bumpe
 They are in the `localai-models` ConfigMap, mounted by subPath under `/models` (source, `configmap.yaml.j2`). A subPath mount never updates in place, so Reloader restarts the pod when the ConfigMap or the Secret changes (source, the `reloader.stakater.com/auto` annotation).
 
 - Slots: `context_size: 65536` with the options `parallel:4` and `kv_unified:false`, so four slots of 16384 tokens each. The KV cache costs 32 KiB per token on this model, because only 8 of its 32 layers hold one, so 2 GiB next to the 2.55 GiB weights (source, the ConfigMap comment). `nvidia-smi` showed 5059 MiB of 8192 used (measured). A request longer than a slot gets HTTP 400.
-- `max_tokens: 4096` is the answer length when a request sets none. AI Workspace sends none, because the model listing carries no context size. The first value, 200, cut every chat reply mid-sentence (measured 2026-10-12, commit `412d145`). 4096 leaves 12288 tokens of a slot for the prompt.
+- `max_tokens: 4096` is the answer length when a request sets none. AI Workspace sent none before v2026.10.12.2, so the first value, 200, cut every chat reply mid-sentence (measured 2026-10-12, commit `412d145`). Since that version it reads the model's context size from LocalAI's config route (source). 4096 leaves 12288 tokens of a slot for the prompt.
 - Thinking: `reasoning_effort: none` turns Qwen3.5's thinking off at the server. A request can turn it on. With thinking on, most completion tokens go to `reasoning_content` (measured in Docker).
 - `cache_ram: 1024`. `LOCALAI_DISABLE_HARDWARE_DEFAULTS` keeps LocalAI's auto-tuner from overriding these values (source, `helmrelease.yaml.j2`).
 
