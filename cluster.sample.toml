@@ -330,10 +330,12 @@ schematic_id = ""
 # enabled = false
 
 # =============================================================================
-#    Volume backups. Nightly copies of the app volumes that hold the only copy
-#    of their state go to one bucket at the endpoint of [postgres.backup], which
-#    must be set, and are kept 7 days. So do the database dumps of Assay (the
-#    newest only) and Hindsight (3 nights). A copy can hold
+#    Volume backups. Nightly copies of some app volumes go to one bucket at the
+#    endpoint of [postgres.backup], which must be set, and are kept 7 days:
+#    PegaProx, Network Optimizer, AI KB's RustFS files, career-ops and its
+#    publish service, CLIProxyAPI, Oh-My-CPA, Bazarr, Maintainerr, Seerr and
+#    Tautulli. No other volume is copied. The bucket also takes the database
+#    dumps of Assay (the newest only) and Hindsight (3 nights). A copy can hold
 #    usable credentials, so this bucket and key pair are separate from the
 #    database and etcd pairs. The vault item `volume-backup` holds BUCKET,
 #    ACCESS_KEY and SECRET_KEY; the keys are letters, digits, - and _ only,
@@ -348,8 +350,8 @@ schematic_id = ""
 
 # =============================================================================
 #    Observability stack: Prometheus, Alertmanager and Grafana
-#    (kube-prometheus-stack), plus InfluxDB 2 for metrics pushed from outside
-#    the cluster. The vault item `observability` holds GRAFANA_PASSWORD (the
+#    (kube-prometheus-stack), plus InfluxDB 2 for Network Optimizer's
+#    time series. The vault item `observability` holds GRAFANA_PASSWORD (the
 #    Grafana "admin" user), INFLUXDB_PASSWORD (the InfluxDB "admin" user, at
 #    least 8 characters) and INFLUXDB_TOKEN (the admin API token Grafana reads
 #    InfluxDB with). InfluxDB reads its password and token only on first start,
@@ -969,7 +971,8 @@ schematic_id = ""
 
 # Turns on SearXNG, a metasearch engine in the ai-kb namespace that AI KB uses
 # for web search. It is internal only and answers JSON only, with no route and
-# the rate limiter off, and only the AI KB app pod can reach it. It queries
+# the rate limiter off, and only the AI KB app pod, and Firecrawl's API pod
+# when it is deployed, can reach it. It queries
 # SearXNG's default general engines (DuckDuckGo, Wikipedia and others, without Brave);
 # from one home address some answer with a CAPTCHA at times, and the answer
 # lists them as unresponsive. The vault field SEARXNG_SECRET is its secret key,
@@ -1013,7 +1016,7 @@ schematic_id = ""
 # keys_revision = 0
 
 # =============================================================================
-#    Langfuse, LLM tracing for AI KB, served at https://langfuse.<domain.name>
+#    Langfuse, LLM tracing for AI KB and Assay, served at https://langfuse.<domain.name>
 #    on the internal gateway. It signs users in with Pocket ID itself.
 #    Needs [postgres.backup], [redis], [pocket_id] and [rustfs].
 #    Set enabled and oidc_client_id to enable.
@@ -1222,14 +1225,14 @@ schematic_id = ""
 # public = false
 
 # =============================================================================
-#    Firecrawl, a web scraping API (scrape, crawl, map, search and extract),
+#    Firecrawl, a web scraping API (scrape, crawl, map and search),
 #    self-hosted at https://firecrawl.<domain.name> on the internal gateway
 #    and at firecrawl-api.firecrawl.svc.cluster.local:3002 inside the cluster.
 #    The self-hosted API has no login of its own, so the gateway asks for a
 #    key, sent as `Authorization: Bearer <key>`; inside the cluster a
 #    NetworkPolicy admits only the network namespace, where the gateways run,
 #    and It's a Plan, which calls the Service with no key. Needs
-#    [cliproxyapi], which runs the model for extract, and [redis]. Search uses
+#    [cliproxyapi], which runs the model for JSON-format scrapes, and [redis]. Search uses
 #    the AI KB SearXNG when ai_kb.searxng is on, and DuckDuckGo otherwise.
 #    Screenshots and page actions need Firecrawl's closed Fire-engine and do
 #    not work.
@@ -1246,7 +1249,7 @@ schematic_id = ""
 
 # enabled = false
 
-# The model CLIProxyAPI runs for extract and JSON-format scrapes: any name
+# The model CLIProxyAPI runs for JSON-format scrapes: any name
 # https://llms.<domain.name>/v1/models lists. Needs enabled.
 # OPTIONAL. Default: "claude-sonnet-5-5"
 

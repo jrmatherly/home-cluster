@@ -30,7 +30,7 @@ as the UniFi key. Tokens scope to a bucket, not a prefix, and R2 has no write-on
 
 Put `BUCKET`, `ACCESS_KEY` and `SECRET_KEY` in the vault item `volume-backup`
 ([External Secrets and 1Password](/apps/external-secrets/)). The keys may use letters, digits, `-`
-and `_`. Set `enabled = true` in the `[volume_backup]` block. Then `just configure`, and
+and `_`. Set `enabled = true` in the `[volume_backup]` block. Then run `just configure`,
 commit the rendered files, and merge the pull request.
 
 ## First run

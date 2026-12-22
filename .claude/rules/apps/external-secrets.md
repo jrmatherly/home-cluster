@@ -44,9 +44,9 @@ Every deployment secret lives in one 1Password vault, and External Secrets Opera
 ## Changing a secret
 
 - Change the field in the vault item. Nothing is rendered or pushed. The Secret follows within the hourly refresh, and Reloader restarts a pod when the bytes of a Secret it reads change.
-- Two changes need more, because a Job has to run again. After a media key or the Plex token changes, raise `media.keys_revision`: the media HelmReleases are upgraded and their configure hooks push the new keys into the apps. After a RustFS consumer's pair changes, raise `rustfs.keys_revision`: the provisioning Job is recreated. Both then need `just configure` and a push.
+- Two changes need more, because a Job has to run again. After a media key or the Plex token changes, raise `media.keys_revision`: the media HelmReleases are upgraded and their configure hooks push the new keys into the apps. After a RustFS consumer's pair changes, raise `rustfs.keys_revision`: the provisioning Job is recreated. Both then need `just configure` and a merged pull request.
 - Some values are read once by the app and need a step inside it: the app rule files say which (`cliproxyapi`, `langfuse`, `ai-kb`'s Neo4j, `pocket-id`).
-- After a push, a Kustomization with `dependsOn` reports `dependency ... is not ready` until its dependency reconciles the new revision. It clears by itself within about two minutes.
+- After a merge, a Kustomization with `dependsOn` reports `dependency ... is not ready` until its dependency reconciles the new revision. It clears by itself within about two minutes.
 
 ## What Claude does not run
 

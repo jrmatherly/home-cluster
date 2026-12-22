@@ -36,8 +36,9 @@ Renovate merges, once Flate and Image Platforms pass on the pull request:
   ExternalDNS webhook. Each earned its place with a merged history that changed nothing but the
   version.
 - Digest updates in `docs/Dockerfile`, where the Docs Image workflow is the check.
-- The docs and career-ops image digests, straight to `main` with no pull request, because each
-  image was already built on its own `main`.
+
+The docs and career-ops image digests go straight to `main` with no pull request and no check,
+because each image was already built on its own `main`.
 
 A `0.x` version never automerges, and the `talos/` tree is excluded. A pull request still open on
 Monday is one of three things. Flate failed on it, no rule covers it, or it opened so recently

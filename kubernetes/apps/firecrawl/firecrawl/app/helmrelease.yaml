@@ -71,7 +71,7 @@ spec:
               POSTGRES_USER: postgres
               # The image's pg_cron targets this database.
               POSTGRES_DB: postgres
-              # Extract and JSON-format scrapes call the Responses API here.
+              # JSON-format scrapes call the Responses API here.
               OPENAI_BASE_URL: http://cliproxyapi.llms.svc.cluster.local:8317/v1
               MODEL_NAME: "claude-sonnet-5-5"
               # Search falls back to DuckDuckGo when this returns nothing.
