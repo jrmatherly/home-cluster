@@ -2,6 +2,7 @@
 paths:
     - "template/config/kubernetes/apps/storage/**"
     - "kubernetes/apps/storage/**"
+    - "template/config/talos/all/72-volumes.yaml.j2"
 ---
 
 # Storage

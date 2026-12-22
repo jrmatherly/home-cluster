@@ -35,7 +35,7 @@ The vault item `ai-kb` holds the secrets ([External Secrets and 1Password](/apps
 
 Then run `just configure`.
 
-Commit the rendered `kubernetes/apps/ai-kb/` and push. `just kube reconcile` makes Flux pull now.
+Commit the rendered `kubernetes/apps/ai-kb/` and merge the pull request. `just kube reconcile` makes Flux pull now.
 
 ### Files on RustFS
 
@@ -122,7 +122,7 @@ A new client in Pocket ID, named `AI KB`:
 - Callback URL: `https://ai-kb.${SECRET_DOMAIN}/api/v1/auth/oidc/callback` (exactly this; the login page builds it from the browser origin)
 - Confidential client, scopes `openid profile email`; the app reads the email from `email` and the username from `name`, falling back to `preferred_username`
 
-Copy the client ID into `oidc_client_id` in `[ai_kb]` and the secret into the vault item `ai-kb` as `OIDC_CLIENT_SECRET`, then `just configure`, commit, push and `just kube reconcile`. The HelmRelease adds the `OIDC_AUTH_*` env vars (the chart has no OIDC values), the secret comes from `ai-kb-secret`, and Reloader restarts the pod when that Secret changes. `SSRF_WHITELIST_EXTRA` names `auth.${SECRET_DOMAIN}`, because pods resolve it to the internal gateway's private address, which the app's SSRF-safe HTTP client refuses for discovery otherwise. A bad value is a crash loop, not a silent fallback: the app refuses to start when `OIDC_AUTH_ENABLE` is set without the client, secret and discovery URL.
+Copy the client ID into `oidc_client_id` in `[ai_kb]` and the secret into the vault item `ai-kb` as `OIDC_CLIENT_SECRET`, then `just configure`, commit, merge the pull request and run `just kube reconcile`. The HelmRelease adds the `OIDC_AUTH_*` env vars (the chart has no OIDC values), the secret comes from `ai-kb-secret`, and Reloader restarts the pod when that Secret changes. `SSRF_WHITELIST_EXTRA` names `auth.${SECRET_DOMAIN}`, because pods resolve it to the internal gateway's private address, which the app's SSRF-safe HTTP client refuses for discovery otherwise. A bad value is a crash loop, not a silent fallback: the app refuses to start when `OIDC_AUTH_ENABLE` is set without the client, secret and discovery URL.
 
 Done when `GET /api/v1/auth/oidc/config` reports `enabled: true` with the display name `Pocket ID` and `GET /api/v1/auth/oidc/start` answers a 302 to Pocket ID. The first Pocket ID sign-in with an address that already has an account links to it; any other address gets a new account, which is why Pocket ID's "allow users to edit their own account details" stays off.
 

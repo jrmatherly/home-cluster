@@ -39,7 +39,7 @@ Every deployment secret lives in one 1Password vault, and External Secrets Opera
 - An ExternalSecret with no data is invalid, so one built from an optional list sits in a guard: `ai-workspace-env` and its `envFrom` entry render only when `ai_workspace.env_keys` names a variable.
 - The two shared components each hold one ExternalSecret: `postgres-backup` in `components/postgres` and `redis-auth` in `components/redis`, one per namespace that includes the component.
 - `cluster-secrets`, which provides `${SECRET_DOMAIN}`, comes from one `ClusterExternalSecret` in `external-secrets/onepassword-connect` (`creationPolicy: Orphan`, so deleting it never deletes a copy). It writes a copy into every namespace except `cilium-secrets`, `external-secrets`, `kube-node-lease` and `kube-public`. `bootstrap/onepassword.yaml` seeds the `flux-system` copy for a cold start.
-- `media-shared` has `wait: true`, so it reports Ready only once both of its ExternalSecrets are, and the media apps' Kustomizations wait on it while the vault is unreachable.
+- `media-shared` has `wait: true`, so it reports Ready only once all of its ExternalSecrets are, and the media apps' Kustomizations wait on it while the vault is unreachable.
 
 ## Changing a secret
 

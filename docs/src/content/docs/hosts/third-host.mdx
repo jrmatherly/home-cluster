@@ -235,7 +235,7 @@ Check. Play any file at a forced lower quality and confirm `(hw)` next to Video 
 
     ```sh
     wget -O /var/lib/vz/template/iso/talos-<version>-metal-amd64.iso <factory ISO URL>
-    mkvm 135 k8s-worker-4 6 20480 100 35
+    mkvm 135 k8s-worker-4 6 16384 100 35
     qm start 135
     ```
 
@@ -259,7 +259,8 @@ Check. From the workstation, `talosctl get disks -n <worker-4 address> --insecur
     ```sh
     just template check-layout && just configure
     just talos diff && just talos apply-node k8s-worker-4
-    git add -A && git commit -m "feat(talos): add k8s-worker-4 on the media host" && git push
+    git switch -c feat/worker-4 && git add -A && git commit -m "feat(talos): add k8s-worker-4 on the media host"
+    git push -u origin feat/worker-4 && gh pr create --fill
     ```
 
 3. Add `neighbor <worker-4 address> peer-group k8s` to the UDM's BGP file, raise `maximum-paths 7` to `8` in the same file (it caps the ECMP next hops at the node count), and re-upload it per [the gateway page](/hosts/gateway/).
@@ -350,4 +351,4 @@ Check: `snapraid status` reports no errors and six disks; `df -h /srv/media/ext`
 - Plex shows no `(hw)`: `pct exec 200 -- ls -l /dev/dri` must show `renderD128` with the render group; check the gid in `200.conf` against `getent group render` inside the container.
 - NFS mount refused from a pod: `exportfs -v` on the host and `showmount -e <media host address>` from the workstation; the export must list the node network.
 - The VM never reaches maintenance mode: UniFi reservation missing, or the MAC in `mkvm` differs from `cluster.toml`.
-- Rollback of the node: `kubectl drain k8s-worker-4`, `talosctl -n <worker-4 address> reset --graceful`, `kubectl delete node k8s-worker-4`, remove the block and the BGP neighbor line, `just configure`, push.
+- Rollback of the node: `kubectl drain k8s-worker-4`, `talosctl -n <worker-4 address> reset --graceful`, `kubectl delete node k8s-worker-4`, remove the block and the BGP neighbor line, `just configure`, and merge the pull request.

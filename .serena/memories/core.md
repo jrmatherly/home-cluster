@@ -1,6 +1,6 @@
 # home-cluster — core
 
-Fork of onedr0p/cluster-template (origin jrmatherly/home-cluster). Talos + Kubernetes + Flux home cluster rendered from a single `cluster.toml` via makejinja. The cluster is bootstrapped and live: Flux reconciles `kubernetes/` from Git, so a change is `.j2` edit → `just configure` → commit → push.
+Fork of onedr0p/cluster-template (origin jrmatherly/home-cluster). Talos + Kubernetes + Flux home cluster rendered from a single `cluster.toml` via makejinja. The cluster is bootstrapped and live: Flux reconciles `kubernetes/` from Git, so a change is `.j2` edit → `just configure` → commit on a branch → pull request → merge on the owner's go.
 
 ## Source map
 
@@ -10,10 +10,10 @@ Fork of onedr0p/cluster-template (origin jrmatherly/home-cluster). Talos + Kuber
     - `bootstrap/helmfile/*.yaml.j2`. Every Secret comes from an ExternalSecret reading 1Password (`.claude/rules/apps/external-secrets.md`); no secret is in the tree (Git history still holds old sops ciphertext).
     - `*/mod.just` — become `just bootstrap|kube|talos` modules after render (optional `mod?` in root justfile).
 - `template/overrides/` — second makejinja input; `*.partial.yaml.j2` excluded from output.
-- `template/scripts/validate.py` — pydantic schema for `cluster.toml` (defaults, cross-field checks); `plugin.py` — makejinja `Plugin` (data = validated config + secrets/key helpers); `check_layout.py` — section order vs the sample; `test_validate.py` — pytest.
-- `template/mod.just` — `just template …` recipes (configure/doctor/init/schema/check-layout/reset/tidy/test-helmfile).
+- `template/scripts/validate.py` — pydantic schema for `cluster.toml` (defaults, cross-field checks); `plugin.py` — makejinja `Plugin` (data = validated config); `check_layout.py` — section order vs the sample; `test_validate.py` — pytest.
+- `template/mod.just` — `just template …` recipes (`just --list --list-submodules` names them).
 - `cluster.sample.toml` (documented config, layout of record) → `just init` copies to the gitignored config; `cluster.schema.json` generated from validate.py.
-- `.github/template-tests/{valid,invalid,e2e}` — fixtures; `.github/workflows/` — template-checks (pytest, oxfmt, zizmor, a render of every valid fixture), plus flate, model-images, docs-image, label sync.
+- `.github/template-tests/{valid,invalid,e2e}` — fixtures; `.github/workflows/` — template-checks (pytest, oxfmt, zizmor, a render of every valid fixture), plus flate, image-platforms, update-apps, model-images, docs-image, label-sync.
 - `images/<model>/Dockerfile` — model image recipes (GGUF in a scratch image) that `ai/localai` mounts as image volumes.
 - `docs/` — public Nimbus (Astro) docs site; pages are scrubbed copies of the gitignored `private/` guides.
 - Apps and their `cluster.toml` sections: the "Detected Patterns" section of `CLAUDE.md` is the one list; do not copy it here.

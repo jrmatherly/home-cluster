@@ -12,7 +12,7 @@ built 2026-10-25. The research and apply steps live in the `update-apps` skill
 
 ## The three layers
 
-1. Renovate merges the low-risk pull requests itself, at any time, behind the Flate check
+1. Renovate merges the low-risk pull requests itself, at any time, behind the Flate and Image Platforms checks
    (`.renovaterc.json5`, the three rules whose description starts with "Tier 1 automerge").
 2. The Monday workflow (`.github/workflows/update-apps.yaml`) researches every pull request still
    open, merges the ones it finds safe, waits for Flux to apply each one, runs the app's scripted
@@ -22,7 +22,7 @@ built 2026-10-25. The research and apply steps live in the `update-apps` skill
 
 ## What merges on its own and what waits
 
-Renovate merges, as soon as Flate passes on the pull request:
+Renovate merges, once Flate and Image Platforms pass on the pull request:
 
 - Digest updates under `kubernetes/**`. A digest update is a rebuild of the same tag. The rule
   leaves out LocalAI, the `rustfs/rc` image, PegaProx, CLIProxyAPI, the Servarr
@@ -36,6 +36,8 @@ Renovate merges, as soon as Flate passes on the pull request:
   ExternalDNS webhook. Each earned its place with a merged history that changed nothing but the
   version.
 - Digest updates in `docs/Dockerfile`, where the Docs Image workflow is the check.
+- The docs and career-ops image digests, straight to `main` with no pull request, because each
+  image was already built on its own `main`.
 
 A `0.x` version never automerges, and the `talos/` tree is excluded. A pull request still open on
 Monday is one of three things. Flate failed on it, no rule covers it, or it opened so recently

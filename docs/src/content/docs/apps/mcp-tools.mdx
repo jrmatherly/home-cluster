@@ -28,7 +28,7 @@ The ToolHive operator (chart pinned in the template, 0.80.0 on 2026-12-16) runs 
 
 ## Vault item
 
-The vault item `toolhive` (see [External Secrets and 1Password](/apps/external-secrets/)) holds one field, label exact:
+The vault item `toolhive` (see [External Secrets and 1Password](/apps/external-secrets/)) holds this field, label exact, and `EXCHANGE_CLIENT_SECRET` with `upstream_providers` or `remote_sessions`:
 
 | Field | Value |
 | --- | --- |
@@ -61,7 +61,7 @@ GitHub, Google, Microsoft and Slack need an OAuth app registered with the servic
 
 | Field | Value |
 | --- | --- |
-| `EXCHANGE_CLIENT_SECRET` (item `toolhive`) | Any provider listed. For example `openssl rand -hex 32` |
+| `EXCHANGE_CLIENT_SECRET` (item `toolhive`) | Any provider listed, or `remote_sessions = true`. For example `openssl rand -hex 32` |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | `github` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `google` |
 | `MICROSOFT_TENANT_ID`, `MICROSOFT_CLIENT_ID` (both UUIDs), `MICROSOFT_CLIENT_SECRET` | `microsoft` |
@@ -75,7 +75,7 @@ An automation gets a person's service token only when its owner allowed that ser
 
 ## Checks
 
-After the push and `just kube reconcile`:
+After the merge and `just kube reconcile`:
 
 1. `flux get ks -n toolhive-system` and `flux get ks -n mcp` are Ready.
 2. The Open CoWork ServiceAccount has the rights it needs and no more:
@@ -93,10 +93,8 @@ After the push and `just kube reconcile`:
     curl -si "https://cowork.${SECRET_DOMAIN}/mcp/agent/connections/tools" -X POST -H 'Authorization: Bearer nope'
     ```
 
-5. Once Open CoWork can mint MCP tokens: a fresh token gets `200` on `initialize` through `/mcp/agent` and through `/mcp/agent/connections/tools`.
-6. Once Open CoWork serves the composite helper: `kubectl get virtualmcpserver tools -n mcp -o yaml` shows `0-openwork-helper` healthy, and `tools/list` through `/mcp/agent` holds `search_capabilities`, `execute_capability`, `get_skill` and `list_skills`, unprefixed.
-
-Until the Open CoWork image with these features runs, the helper backend is unhealthy and its composite tools are missing. That is expected.
+5. A fresh MCP token from Open CoWork gets `200` on `initialize` through `/mcp/agent` and through `/mcp/agent/connections/tools`.
+6. `kubectl get virtualmcpserver tools -n mcp -o yaml` shows `0-openwork-helper` healthy, and `tools/list` through `/mcp/agent` holds `search_capabilities`, `execute_capability`, `get_skill` and `list_skills`, unprefixed.
 
 ## Known limits
 

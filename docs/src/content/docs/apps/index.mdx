@@ -7,7 +7,7 @@ sidebar:
 
 Every app is deployed from the repository by Flux. Some also need steps taken by hand: an account created in a UI, an OIDC client registered in Pocket ID, a setting that lives in the app's own database. These pages hold those steps, one page per app that has them.
 
-Where a page says to commit and push, push a branch and open a pull request. Flux deploys the change once that pull request is merged to `main`.
+Every change goes through a branch and a pull request. Flux deploys it once that pull request is merged to `main`.
 
 - Secrets: [External Secrets and 1Password](/apps/external-secrets/), the vault every app's secrets come from. Each page below names its vault item and fields.
 - Sign-in and identity: [Pocket ID](/apps/pocket-id/), the passkey provider every other sign-in rests on.
@@ -26,4 +26,4 @@ Where a page says to commit and push, push a branch and open a pull request. Flu
 - Agent memory: [Hindsight](/apps/hindsight/), the long-term memory coding agents save to and recall from.
 - The public site: [matherlynet](/apps/matherlynet/).
 
-Apps with no page need nothing by hand once Flux has deployed them.
+Apps with no page need nothing by hand once Flux has deployed them, except career-ops, whose steps are in the `[career_ops]` block of `cluster.sample.toml`.

@@ -26,8 +26,8 @@ addresses, because this repository is public.
   and RustFS as an in-cluster S3 store for app files.
 - **Identity:** Pocket ID issues passkey logins, and apps without a login sit behind an Envoy
   Gateway security policy that signs users in with it.
-- **Observability:** kube-prometheus-stack with Grafana and Alertmanager, InfluxDB for the
-  Proxmox and network time series, VictoriaLogs for logs, Hubble.
+- **Observability:** kube-prometheus-stack with Grafana and Alertmanager, InfluxDB for
+  Network Optimizer's time series, VictoriaLogs for logs, Hubble.
 - **Apps:** a media stack (Sonarr, Radarr, Prowlarr, SABnzbd, Recyclarr, Bazarr, Tautulli, Seerr,
   Maintainerr), Actual Budget, Kener, Network Optimizer, PegaProx, Radar, Reactive Resume, AI
   Workspace (with a browserless pod), AI KB (with SearXNG for web search), Langfuse for AI KB's

@@ -13,7 +13,7 @@ Each claim names its source. "Repo" is a file in this repository. "Decision" is 
 
 ## Why Radar logs users in itself
 
-The operator chose Radar's own OIDC mode (`auth.mode: oidc`) on 2026-10-04, twice, the second time after seeing a gateway-login alternative with scoped ServiceAccount permissions, to allow write actions in the UI (decision 2026-10-04). Restart, scale and Flux actions then run under the user's own permissions (commit `b4b2b8f`). The operator accepted what that costs: the ServiceAccount gains cluster-wide Secret read and impersonation, and the login-free port-forward fallback and MCP access are lost (decision 2026-10-04).
+The operator chose Radar's own OIDC mode (`auth.mode: oidc`) on 2026-10-04, twice, the second time after seeing a gateway-login alternative with scoped ServiceAccount permissions, to allow write actions in the UI (decision 2026-10-04). Restart, scale and Flux actions then run under the user's own permissions (commit `b4b2b8f`). The operator accepted what that costs: the ServiceAccount gains cluster-wide Secret read and impersonation, and the login-free port-forward fallback is lost (decision 2026-10-04). MCP access is back since 2026-12-14, read-only, behind a Pocket ID sign-in.
 
 Treat the pod as cluster-admin. In OIDC mode the chart lets Radar's ServiceAccount read every Secret and impersonate any user (repo, the `auth` comment in `app/helmrelease.yaml.j2`). Anyone who can run code in the pod or take its token can act as anyone.
 
@@ -40,7 +40,7 @@ One field in the config and one in the vault:
 1. Fill `oidc_client_id` in `cluster.toml` and the field in the vault.
 2. Run `just configure`.
 
-3. Commit the rendered `kubernetes/apps/radar/` and push. `just kube reconcile` makes Flux pull now.
+3. Commit the rendered `kubernetes/apps/radar/` and merge the pull request. `just kube reconcile` makes Flux pull now.
 
 The issuer is `https://auth.${SECRET_DOMAIN}` (repo, `app/helmrelease.yaml.j2`). The pod reaches it through the CoreDNS `hosts` entry, which answers that name with the internal gateway ([Pocket ID](/apps/pocket-id/)).
 

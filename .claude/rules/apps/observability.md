@@ -2,6 +2,7 @@
 paths:
     - "template/config/kubernetes/apps/observability/**"
     - "kubernetes/apps/observability/**"
+    - "template/config/talos/all/80-logging.yaml.tpl.j2"
 ---
 
 # Observability (`[observability]`)

@@ -47,7 +47,7 @@ openssl rand -hex 24   # PROXY_API_KEY
 
 On the proxy route, also add `PROXY_API_KEY` as a client key in a CLIProxyAPI console. The key in Git only reaches a proxy that starts with an empty volume.
 
-Then set `enabled = true`, run `just template secrets-check` and `just configure`, commit and push.
+Then set `enabled = true`, run `just template secrets-check` and `just configure`, commit, and merge the pull request.
 
 ## Watch the first rollout
 
@@ -89,7 +89,7 @@ None of this has been tested from outside the home network yet, the gateway's re
 2. In Cloudflare Zero Trust, under Access controls, Service credentials, create a service token. It lasts one year by default. Store its ID and secret in 1Password at once, because Cloudflare shows the secret only then, and note the expiry date. Turn on the "Expiring Access Service Token" notification if your plan offers it: an expired token fails only away from home, and without an error in the session.
 3. Create a self-hosted Access application for `hindsight.${SECRET_DOMAIN}` with one policy: action Service Auth, including that token. Add no Allow policy, so there is no login page. Then read it back: the host must match exactly, and Service Auth must be the only policy.
 4. Check that "Strict service token authentication" is on, under Access controls, Access settings. A request with a refused token then gets a `401` or `403` instead of a redirect.
-5. In `[hindsight]`, set `access_team` to the Zero Trust team name, `access_aud` to the application's Audience (AUD) tag, and `public = true`. The validator refuses `public` without the other two. Run `just configure`, commit and push.
+5. In `[hindsight]`, set `access_team` to the Zero Trust team name, `access_aud` to the application's Audience (AUD) tag, and `public = true`. The validator refuses `public` without the other two. Run `just configure`, commit, and merge the pull request.
 6. At home, prove the gateway's own check by going around Cloudflare. `<external gateway>` is `gateways.external`:
 
     ```sh
@@ -171,7 +171,7 @@ Renovate opens a pull request for a new image and never merges it. Run the dump 
 Turning it off deletes the database. Keep a copy first:
 
 1. Run the dump job and copy the dump out of `volumes/hindsight/`.
-2. Set `enabled = false` and remove `public`, `access_team` and `access_aud`, which the validator refuses without it. Run `just configure`, and delete the rendered folder with `git rm -r kubernetes/apps/hindsight`, because rendering never removes files. Commit and push. Flux then removes the server, the database and its volumes.
+2. Set `enabled = false` and remove `public`, `access_team` and `access_aud`, which the validator refuses without it. Run `just configure`, and delete the rendered folder with `git rm -r kubernetes/apps/hindsight`, because rendering never removes files. Commit, and merge the pull request. Flux then removes the server, the database and its volumes.
 3. Remove the client key in a CLIProxyAPI console. Delete the old dumps in the bucket by hand, because nothing prunes them any more. If it was public, delete its Access application and service token in Cloudflare.
 
 ## Known limits

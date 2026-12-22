@@ -55,7 +55,7 @@ Measured 2026-12-08 on a non-GPU worker VM: three pairs of Jobs, alternating whi
 Run in this order; each step is safe to stop after.
 
 1. Stop every workload that sets `runtimeClassName: gvisor`, until `kubectl get pods -A -o json | jq '[.items[] | select(.spec.runtimeClassName=="gvisor")] | length'` is 0.
-2. Set `gvisor = false` on each node in `cluster.toml`, run `just configure`, commit and push. That removes the RuntimeClass and `hostNamespaceOnly`, and the Cilium agents roll. Then run `just talos apply-node <node>` on each worker. Talos removes the labels it set, which it tracks in the node's `talos.dev/owned-labels` annotation, with no reboot.
+2. Set `gvisor = false` on each node in `cluster.toml`, run `just configure` and merge the render through a pull request. That removes the RuntimeClass and `hostNamespaceOnly`, and the Cilium agents roll. Then run `just talos apply-node <node>` on each worker. Talos removes the labels it set, which it tracks in the node's `talos.dev/owned-labels` annotation, with no reboot.
 3. Restore each worker's previous `schematic_id` and run `just talos upgrade-node <node>`, one node at a time.
 4. A worker that does not boot after its upgrade: `talosctl -n <worker-N address> rollback`, then restore its `schematic_id` so the next upgrade does not retry it.
 

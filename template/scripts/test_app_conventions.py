@@ -287,7 +287,7 @@ def test_assay_env_stays_unset(name: str):
     # YAML comments may name a key to say why it stays unset; makejinja tags start #{ #% #|.
     text = re.sub(r"(?m)^\s*#(?![{%|]).*$", "", path.read_text())
     found = sorted({m.group(0) for m in ASSAY_UNSET_ENV.finditer(text)})
-    assert not found, f"{rel(path)}: remove {found}; assay.md lists why each stays unset"
+    assert not found, f"{rel(path)}: remove {found}; the comment above ASSAY_UNSET_ENV says why"
 
 
 def test_workspaces_cel_has_no_dollar():

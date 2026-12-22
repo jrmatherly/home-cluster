@@ -113,7 +113,7 @@ Renovate opens a pull request for each new image tag. Never automerge them. Two 
 
 ## If you lose access
 
-- Lost admin password: sign in with Pocket ID if it is configured. Otherwise the docs' recovery is to remove the admin row from the database so the wizard reappears, which needs the key and a SQLCipher client; the simpler path is to delete the two PVCs in the `pegaprox` namespace, let the pod recreate them, and redo this guide.
+- Lost admin password: sign in with Pocket ID if it is configured. Otherwise the docs' recovery is to remove the admin row from the database so the wizard reappears, which needs the key and a SQLCipher client; the simpler path is to delete the `pegaprox` PVC and the pod, run `flux reconcile helmrelease pegaprox -n pegaprox --force`, which recreates the claim, and redo this guide.
 - Lost `DB_KEY`: the same. The database cannot be read without it.
 - Pod will not start after a host change: nothing on the hosts can stop the pod. Check `kubectl -n pegaprox describe pod` for the volumes on `k8s-worker-3`.
 

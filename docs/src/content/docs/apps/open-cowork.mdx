@@ -59,7 +59,7 @@ All in the admin UI at `https://auth.${SECRET_DOMAIN}`. The general recipe is on
 
 ## Vault item
 
-The vault item `open-cowork` (see [External Secrets and 1Password](/apps/external-secrets/)) holds four fields, labels exact:
+The vault item `open-cowork` (see [External Secrets and 1Password](/apps/external-secrets/)) holds four fields, plus `WS_OIDC_CLIENT_SECRET` with `workspaces = true`, labels exact:
 
 | Field | Value |
 | --- | --- |
@@ -83,7 +83,7 @@ just configure
 
 ## Checks
 
-After the push and `just kube reconcile`:
+After the merge and `just kube reconcile`:
 
 1. `flux get ks -n open-cowork` is Ready, `kubectl -n open-cowork get externalsecret open-cowork` shows `SecretSynced True`, and the pod is Ready.
 2. `kubectl cnpg status open-cowork-db -n open-cowork` is healthy with a first archived WAL, and `kubectl -n open-cowork get backup` shows the first backup `completed`.
@@ -104,7 +104,7 @@ After the push and `just kube reconcile`:
 8. A Pocket ID user in no group is refused by Pocket ID. Delete that user afterwards.
 9. `kubectl -n open-cowork top pod` stays under the 384Mi limit, idle and after the sign-in checks.
 
-If the first install times out, for example on a wrong vault field, fix the cause, then run `flux reconcile hr open-cowork -n open-cowork --force`: the HelmRelease does not retry a failed install by itself.
+If the first install times out, for example on a wrong vault field, fix the cause, then run `flux reconcile hr open-cowork -n open-cowork --force`. Flux also retries a failed install by itself; the command only saves the wait.
 
 ## Sources
 

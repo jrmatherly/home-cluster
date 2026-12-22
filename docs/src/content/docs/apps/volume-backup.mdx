@@ -31,14 +31,15 @@ as the UniFi key. Tokens scope to a bucket, not a prefix, and R2 has no write-on
 Put `BUCKET`, `ACCESS_KEY` and `SECRET_KEY` in the vault item `volume-backup`
 ([External Secrets and 1Password](/apps/external-secrets/)). The keys may use letters, digits, `-`
 and `_`. Set `enabled = true` in the `[volume_backup]` block. Then `just configure`, and
-commit and push the rendered files.
+commit the rendered files, and merge the pull request.
 
 ## First run
 
 Once per CronJob. It is `volume-backup` in `pegaprox`, `network-optimizer`, `rustfs` and
 `career-ops`, and `<app>-volume-backup` for the rest: `publish` in `career-ops`, `cliproxyapi`
 and `oh-my-cpa` in `llms`, and `bazarr`, `maintainerr`, `seerr` and `tautulli` in
-`media`.
+`media`. The two database dumps are `assay-db-dump` in `assay` and `hindsight-db-dump` in
+`hindsight`.
 
 ```sh
 kubectl -n <namespace> create job --from=cronjob/<cronjob> volume-backup-first
@@ -62,12 +63,12 @@ These steps are not rehearsed in the cluster.
 
 If the disk or node is gone, the claim is bound to a volume that no longer exists, so make a new one first: delete the PVC and PV, then run `flux reconcile helmrelease <app> -n <namespace> --force`, which recreates the claim. The app starts empty with new keys, and the steps below overwrite them.
 
-1. `flux suspend helmrelease <app>`, so a chart upgrade cannot start mid-restore, then scale the Deployment to zero.
+1. `flux suspend helmrelease <app> -n <namespace>`, so a chart upgrade cannot start mid-restore, then scale the Deployment to zero.
 2. Start a one-off pod in the app's own image, under the app's uid, with the claim mounted at its usual path, a `sleep` command and the `restricted` security fields. `kubectl cp` needs the `tar` in that image.
 3. Copy the tar to `/tmp` in the pod, not onto the volume, where the next backup would pick it up.
 4. In the volume, delete `*.db-wal` and `*.db-shm`, or SQLite may apply an old WAL to the new file.
 5. Extract to scratch, then copy the members and not the root, because the volume root is owned by root and extracting `./` over it exits 2. Then delete the pod.
-6. `flux resume helmrelease <app>`, then scale the Deployment back to one, because nothing restores the replica count without drift detection.
+6. `flux resume helmrelease <app> -n <namespace>`, then scale the Deployment back to one, because nothing restores the replica count without drift detection.
 7. Check a stored secret, not just health.
 
 For AI KB's files, extract the tar and run `rc mirror <dir> rustfs/ai-kb-files`. Object metadata is not
