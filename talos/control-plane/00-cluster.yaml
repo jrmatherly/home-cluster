@@ -19,6 +19,8 @@ certExtraSANs:
 extraArgs:
   # https://kubernetes.io/docs/tasks/extend-kubernetes/configure-aggregation-layer/
   enable-aggregator-routing: "true"
+  # Without it, clients never leave the API server they reconnected to after a restart
+  goaway-chance: "0.001"
 ---
 apiVersion: v1alpha1
 kind: KubeControllerManagerConfig
