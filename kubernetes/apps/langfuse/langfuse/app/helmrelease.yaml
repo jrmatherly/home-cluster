@@ -3,12 +3,26 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: langfuse
+  labels:
+    home-cluster.io/remediation: manual
 spec:
   chartRef:
     kind: OCIRepository
     name: langfuse
   interval: 1h
   timeout: 15m
+  install:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+  # The web pod migrates Postgres and ClickHouse on start, and an older image should refuse a
+  # ClickHouse migration it does not ship. A failed upgrade stays on the new image, so nothing it
+  # created is cleaned up; the fix is forward or a restore of both databases.
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      remediateLastFailure: false
+      retries: 0
   values:
     langfuse:
       salt:
@@ -64,7 +78,7 @@ spec:
       web:
         image:
           repository: ghcr.io/langfuse/langfuse
-          tag: 4.101.0@sha256:4992628a2ba61e49224819c66a7de2aac7a0c7255ee51e1023ee492480ca0a47
+          tag: 4.103.0@sha256:6c0d8888d9af9477e1bb949de02ccc1ff434f7e494625ce28fb1bf7f99bb59d2
         pod:
           additionalEnv:
             - name: LANGFUSE_DEFAULT_ORG_ID
@@ -99,7 +113,7 @@ spec:
       worker:
         image:
           repository: ghcr.io/langfuse/langfuse-worker
-          tag: 4.101.0@sha256:870d9eda1a14f7667a13c2078a966a5968e932ac156f23651737d488a7729a85
+          tag: 4.103.0@sha256:ad37a71beb6fe7b867cc409a1e490102c4eba99feaa4f4685c5e4d033510d9ef
         # The probe checks Postgres through langfuse-db-rw, which flips during a CNPG instance
         # restart; three kills on 2026-10-30 were that, not the worker.
         livenessProbe:

@@ -15,7 +15,7 @@
 # cert-manager, external-secrets, onepassword-connect, flux-operator, flux-instance), whose drift check reads Helm release Secrets;
 # cloudnative-pg, which restarts every database; pocket-id, radar, pegaprox, network-optimizer,
 # searxng, k8s-gateway, localai, the media apps and docs, whose check is a sign-in, an exec, a dig
-# or a UI step; cliproxyapi, bumped by hand; arc-controller and home-cluster-runners, because the
+# or a UI step; langfuse, whose migrations a revert cannot undo; cliproxyapi, bumped by hand; arc-controller and home-cluster-runners, because the
 # merge would restart the runner the script runs on; the redis component, which is not one app
 # directory; and etcd-snapshot, which moves with a Talos upgrade.
 apps:
@@ -207,14 +207,6 @@ apps:
     checks:
       - kubectl -n kener rollout status deploy/kener --timeout=10m
       - curl -fsS https://status.$CLUSTER_DOMAIN/healthcheck | grep -qi ok
-  langfuse:
-    namespace: langfuse
-    kind: HelmRelease
-    name: langfuse
-    wait: 120
-    checks:
-      - kubectl -n langfuse rollout status deploy/langfuse-web --timeout=15m
-      - kubectl -n langfuse rollout status deploy/langfuse-worker --timeout=10m
   clickhouse:
     namespace: langfuse
     dir: langfuse
