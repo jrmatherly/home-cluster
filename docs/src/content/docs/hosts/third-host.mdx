@@ -99,6 +99,13 @@ Follow the install, repository and check sections of the Proxmox hosts page with
     update-initramfs -u -k all && reboot
     ```
 
+    Trim the pool twice a week as well (since 2026-12-22). Debian's own job trims only on the first Sunday of a month, and this drive's flushes slowed from 0.8 to about 5 ms in the 16 days after one, until an image pull on `k8s-worker-4` stalled etcd on `k8s-cp-3` (measured).
+
+    ```sh
+    printf '%s\n' 'PATH=/usr/sbin:/usr/bin:/sbin:/bin' \
+      '24 5 * * 3,6 root zpool trim -r 209715200 rpool' > /etc/cron.d/zpool-trim
+    ```
+
 6. Install the workstation's key, as on the other hosts: `ssh-copy-id root@<media host address>`.
 7. The PegaProx account, the Option B block from [the PegaProx page](/apps/pegaprox/), with the same password as on the other two hosts. Then add the host in PegaProx under Settings, Clusters, Add Cluster, named after the host at add time (the metrics label comes from the add-time name), user `<proxmox service account>@pam`.
 
