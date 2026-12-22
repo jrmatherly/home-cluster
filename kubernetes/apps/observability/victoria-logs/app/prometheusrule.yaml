@@ -17,5 +17,5 @@ spec:
             summary: VictoriaLogs grew more than 250 MiB in a day
             description: >-
               Stored logs grew by {{ $value | humanize1024 }}B over 24 hours. Find the source with
-              stats by (kubernetes.namespace_name) count(); for Hubble flow lines, narrow the
+              stats by (kubernetes.pod_namespace) count(); for Hubble flow lines, narrow the
               inventory filter or raise aggregationInterval in the Cilium values.
