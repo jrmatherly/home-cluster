@@ -7,6 +7,7 @@
       "Read(/deploy.key)",
       "Read(/cloudflare-tunnel.json)",
       "Read(/flux-webhook-token.txt)",
+      "Read(/private/old-keys/**)",
       "Read(/kubeconfig)",
       "Read(/talos/talosconfig)",
       "Read(/talos/secrets.yaml)",
