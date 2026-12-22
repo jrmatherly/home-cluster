@@ -82,8 +82,8 @@ images/               recipes for the model images LocalAI mounts
 
 ## Private files
 
-`cluster.toml`, `age.key`, `deploy.key`, `cloudflare-tunnel.json`, `flux-webhook-token.txt`,
-`kubeconfig`, `talos/talosconfig` and the `private/` directory are gitignored and never committed.
+`cluster.toml`, `kubeconfig`, `talos/talosconfig` and the `private/` directory are gitignored and
+never committed.
 Every secret lives in a 1Password vault, the Talos secrets bundle included, so a rebuild needs that
 vault and `cluster.toml`.
 [Disaster recovery](./docs/src/content/docs/operations/disaster-recovery.mdx) lists what needs a
