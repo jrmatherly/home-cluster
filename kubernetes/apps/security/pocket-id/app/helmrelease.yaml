@@ -21,7 +21,6 @@ spec:
   # even with ALLOW_DOWNGRADE). A failed upgrade stays on the new image, image-pull failures
   # included; the fix is forward or a restore.
   upgrade:
-    cleanupOnFail: true
     crds: CreateReplace
     remediation:
       remediateLastFailure: false
