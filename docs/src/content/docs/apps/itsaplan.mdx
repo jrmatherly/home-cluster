@@ -24,14 +24,14 @@ openssl rand -hex 32                                             # RUSTFS_SECRET
 Never change `APP_ENCRYPTION_KEY` once it is set. The app encrypts the provider keys it stores with it, and a new key makes them unreadable.
 </Aside>
 
-Then run `just configure`, commit and push.
+Then run `just configure`, commit, and merge the pull request.
 
 The `rustfs-provision` Job reruns, because its list of consumers changed. It creates the `itsaplan-attachments` bucket and an account scoped to it.
 
 ## Watch the first rollout
 
 ```sh
-kubectl get kustomization -n flux-system itsaplan
+kubectl get kustomization -n itsaplan itsaplan
 kubectl get cluster -n itsaplan itsaplan-db
 kubectl logs -n itsaplan deploy/itsaplan-api -c migrate
 kubectl get pods -n itsaplan
@@ -59,7 +59,7 @@ The provider settings live in the app's database, so nothing in Git changes. The
 
 Both are off until a flag in `[itsaplan]` turns them on.
 
-**Browser push** (`web_push = true`). Generate one VAPID key pair in a checkout of the app with `bun run web-push:keys`, and keep it: a new pair ends every browser subscription. Put three fields in the vault item `itsaplan`: `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY` and `WEB_PUSH_SUBJECT`, a `mailto:` or `https:` contact for the push services. Then `just template secrets-check`, `just configure`, commit and push. Each member turns push on under Account, Preferences.
+**Browser push** (`web_push = true`). Generate one VAPID key pair in a checkout of the app with `bun run web-push:keys`, and keep it: a new pair ends every browser subscription. Put three fields in the vault item `itsaplan`: `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY` and `WEB_PUSH_SUBJECT`, a `mailto:` or `https:` contact for the push services. Then `just template secrets-check`, `just configure`, commit, and merge the pull request. Each member turns push on under Account, Preferences.
 
 **Git webhooks** (`git_webhooks = true`, needs an ingress). A second HTTPRoute puts one path on the external gateway: `POST https://plan.${SECRET_DOMAIN}/webhooks/git/`. Every other path stays on the internal gateway, so the internet still cannot open the app. The route has no login in front of it, because a Git host sends no session; the app checks each delivery against the project's webhook secret. A BackendTrafficPolicy on the route allows 10 requests a second per Envoy pod and bodies up to 5 MiB, because the app sets no limit of its own there. After the push, connect the provider under Team settings, Git, then each project's Settings, Git. The payload URL shown there starts with `https://plan.${SECRET_DOMAIN}/webhooks/git/`.
 

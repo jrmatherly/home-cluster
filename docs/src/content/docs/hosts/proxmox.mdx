@@ -419,7 +419,7 @@ Added 2026-10-07. Root's mail on both hosts (smartd, ZFS events, backup results)
 
 ## What is still open
 
-- How Kubernetes uses the `bulk` pool. The plan is a second virtual disk on the GPU worker VM.
+- What else goes on the `bulk` pool, beside cp-2's disk. The plan is a second virtual disk on the GPU worker VM.
 - A 9.2 USB stick. `zpool upgrade rpool` was run on both hosts on 2026-10-03, so the 9.1 stick can no longer import either pool for a rescue.
 - A disk latency test for etcd on each host's pool. etcd's FAQ asks for a 99th percentile WAL fsync under 10 ms.
 - How workloads share the one GPU. The device plugin exposes it as a single `nvidia.com/gpu`, so one pod holds it at a time. A pod asks for it with `runtimeClassName: nvidia` and a limit of `nvidia.com/gpu: 1`. A test pod reported the GTX 1080 with 8192 MiB on 2026-10-03.

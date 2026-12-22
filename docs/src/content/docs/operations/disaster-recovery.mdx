@@ -46,7 +46,7 @@ No file in the repo is encrypted. Git history still holds the sops ciphertext of
 
 1. Run `just talos diff`, then `just talos apply`, before setting the section. The apply creates the `serviceaccounts.talos.dev` CRD and the `talos` Service the job needs, and changes only the control planes with no reboot (measured 2026-11-01).
 2. Create the bucket and an access key pair scoped to that bucket alone. The keys hold only letters, digits, `-` and `_`, because the job builds them into a URL.
-3. Put `BUCKET`, `ACCESS_KEY` and `SECRET_KEY` in the vault item `etcd-backup`. Run `just template scaffold etcd_backup`, set `enabled = true`, then `just configure`, commit and push.
+3. Put `BUCKET`, `ACCESS_KEY` and `SECRET_KEY` in the vault item `etcd-backup`. Run `just template scaffold etcd_backup`, set `enabled = true`, then `just configure`, commit, and merge the pull request.
 4. Take the first one by hand and read its size in the job's log and in the bucket's listing, which should match:
 
     ```sh
@@ -117,6 +117,8 @@ A `local-path` volume lives on one node. CloudNativePG instances re-sync from a 
 | `observability/influxdb` | Metrics pushed from outside the cluster |
 | `actual-budget/actual-budget` | The budget files. Clients keep their own copy. |
 | `media/*` configs | App settings. The configure hooks rebuild most of them, and Bazarr, Maintainerr, Seerr and Tautulli are restorable from a nightly copy. |
+| `llms/*`, `career-ops/*` | Provider logins, console data and CVs. Restorable from a nightly copy |
+| VictoriaLogs' volume | 30 days of logs |
 | Grafana's volume | State made in the UI. Dashboards are in Git. |
 | `*/data-redis-0`, `ai-kb/ai-kb-neo4j`, `ai-kb/ai-kb-data-files` | Caches and queues. Neo4j and the data files rebuild from a re-ingest (inferred, not tried). |
 

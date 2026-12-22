@@ -330,9 +330,10 @@ schematic_id = ""
 # enabled = false
 
 # =============================================================================
-#    Volume backups. Nightly copies of the volumes of PegaProx and Network
-#    Optimizer and of AI KB's RustFS files go to one bucket at the endpoint of
-#    [postgres.backup], which must be set, and are kept 7 days. A copy can hold
+#    Volume backups. Nightly copies of the app volumes that hold the only copy
+#    of their state go to one bucket at the endpoint of [postgres.backup], which
+#    must be set, and are kept 7 days. So do the database dumps of Assay (the
+#    newest only) and Hindsight (3 nights). A copy can hold
 #    usable credentials, so this bucket and key pair are separate from the
 #    database and etcd pairs. The vault item `volume-backup` holds BUCKET,
 #    ACCESS_KEY and SECRET_KEY; the keys are letters, digits, - and _ only,
@@ -401,7 +402,8 @@ schematic_id = ""
 # Grafana plugins. Infinity (JSON, CSV and XML from any URL) is always
 # installed, and so is the LLM app, which uses LocalAI, when the cluster
 # has an NVIDIA GPU. The GitHub and Sentry data sources below are installed when
-# their fields are set. Setup steps: private/grafana-plugins-setup.md.
+# their fields are set. Setup steps:
+# docs/src/content/docs/apps/grafana-plugins.mdx.
 
 # App ID of the GitHub App Grafana's GitHub data source signs in as, shown on
 # the App's settings page. Needs enabled; set it together with
@@ -726,7 +728,8 @@ schematic_id = ""
 #    The vault item `media` holds SONARR_API_KEY, RADARR_API_KEY,
 #    PROWLARR_API_KEY, SABNZBD_API_KEY and SABNZBD_NZB_KEY, each a new random
 #    key of at least 32 letters and digits, OIDC_CLIENT_SECRET, and PLEX_TOKEN
-#    (an X-Plex-Token) when plex_host is set.
+#    (an X-Plex-Token) when plex_host is set. With recyclarr it also holds
+#    RECYCLARR_API_KEY.
 #
 #    Create the OIDC client in the Pocket ID admin UI first, with one callback
 #    URL per app, https://<app>.<domain.name>/oauth2/callback, for sonarr,
@@ -794,8 +797,9 @@ schematic_id = ""
 # keys_revision = 0
 
 # =============================================================================
-#    LocalAI, the LLM server on the GPU node, serving Qwen3.5-4B to AI
-#    Workspace, Grafana's LLM app and matherlynet's playground. It runs when a
+#    LocalAI, the LLM server on the GPU node, serving Qwen3.5-4B and an
+#    embedding model to AI KB, and the chat model to AI Workspace, Grafana's LLM
+#    app and matherlynet's playground. It runs when a
 #    node loads the nvidia kernel module, and then needs API_KEY in the vault
 #    item `localai`, at least 32 letters and digits: every route but the health
 #    checks refuses a request without it, and each client sends it as a bearer
@@ -966,7 +970,7 @@ schematic_id = ""
 # Turns on SearXNG, a metasearch engine in the ai-kb namespace that AI KB uses
 # for web search. It is internal only and answers JSON only, with no route and
 # the rate limiter off, and only the AI KB app pod can reach it. It queries
-# SearXNG's default general engines (DuckDuckGo, Brave, Wikipedia and others);
+# SearXNG's default general engines (DuckDuckGo, Wikipedia and others, without Brave);
 # from one home address some answer with a CAPTCHA at times, and the answer
 # lists them as unresponsive. The vault field SEARXNG_SECRET is its secret key,
 # letters and digits, at least 32. After the next reconcile, add the provider
@@ -1305,15 +1309,15 @@ schematic_id = ""
 #    Assay, a job-search app, at https://assay.<domain.name> on the internal
 #    gateway, and also on the external gateway with public = true. It signs
 #    users in itself with Pocket ID, its only login. Needs [pocket_id],
-#    [postgres.backup], which backs up its database, [cliproxyapi], which its
-#    AI calls go through, and [langfuse], which receives its traces. Create
+#    [postgres.backup], [volume_backup], which keeps its nightly database
+#    dump, [cliproxyapi], which its AI calls go through, and [langfuse], which receives its traces. Create
 #    the OIDC client in the Pocket ID admin UI first, with the callback URL
 #    https://assay.<domain.name>/api/auth/callback/pocket-id. Keep Pocket ID's
 #    sign-up closed and users unable to edit their own account details: Assay
 #    links a Pocket ID sign-in to the account with the same email.
 #
-#    The vault item `assay` holds BETTER_AUTH_SECRET and CRON_SECRET, each at
-#    least 32 characters, POCKET_ID_CLIENT_SECRET, ANTHROPIC_API_KEY (a
+#    The vault item `assay` holds BETTER_AUTH_SECRET, CRON_SECRET and
+#    BYOK_ENCRYPTION_KEY, each at least 32 characters, POCKET_ID_CLIENT_SECRET, ANTHROPIC_API_KEY (a
 #    [cliproxyapi] client key), LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY,
 #    the mail settings SMTP_HOST, SMTP_PORT, SMTP_SECURE ("true" or "false"),
 #    SMTP_USER, SMTP_PASSWORD and EMAIL_FROM, and SUPABASE_URL
@@ -1477,7 +1481,7 @@ schematic_id = ""
 #    `thv`, after signing in with Pocket ID. It syncs registry.json from the
 #    public repo jrmatherly/mcp-registry and serves it read-only; nobody
 #    publishes through its API. It needs [pocket_id], [postgres.backup] and
-#    an ingress mode other than "none", and keeps its state in a one-instance
+#    an ingress mode other than "none", and keeps its state in a two-instance
 #    CloudNativePG cluster.
 #
 #    Create a public OIDC client for it in the Pocket ID admin UI (no

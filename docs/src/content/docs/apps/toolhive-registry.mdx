@@ -23,7 +23,7 @@ The ToolHive Registry Server is a private catalog of MCP servers. Members browse
 ## Fill `cluster.toml` and deploy
 
 1. Set `[toolhive_registry] enabled = true` and `oidc_client_id` to the client ID. The validator also needs `[pocket_id]`, `[postgres.backup]` and an ingress mode other than `none`.
-2. Run `just configure`, then commit and push.
+2. Run `just configure`, then commit, and merge the pull request.
 
 ## Connect the desktop app
 

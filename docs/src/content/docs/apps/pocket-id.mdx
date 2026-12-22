@@ -72,7 +72,7 @@ Every app's page refers to this recipe. The app's own page names the callback UR
 5. Scopes: `openid profile email`, plus `groups` when the app or a SecurityPolicy reads the group. Grafana, Hubble, the LocalAI WebUI, the media stack's SecurityPolicy, Network Optimizer, PegaProx and Kener do (repo, each app's template or `cluster.sample.toml`); Radar binds the group `oidc:cluster_admins`, and whether its chart requests `groups` by default is not recorded here, so include it.
 6. Optional: under Allowed user groups, pick `cluster_admins` or a narrower group. Do this whenever the first sign-in becomes the app's owner, as in Actual Budget. A gateway SecurityPolicy that already checks the group needs no restriction.
 7. Save, and copy the client ID and the secret. Pocket ID shows the secret once.
-8. Put the client ID in the app's section of `cluster.toml` and the secret in the app's vault item, under the label the app's page names. Run `just configure`, commit and push.
+8. Put the client ID in the app's section of `cluster.toml` and the secret in the app's vault item, under the label the app's page names. Run `just configure`, commit, and merge the pull request.
 
 The callback URLs in use (repo, `cluster.sample.toml` and the templates):
 
@@ -95,9 +95,10 @@ The callback URLs in use (repo, `cluster.sample.toml` and the templates):
 | Open CoWork workspaces | `https://ws-*.${SECRET_DOMAIN}/oauth2/callback` (client `open-cowork-ws`, restricted to `cowork_users`) |
 | career-ops | `https://career.${SECRET_DOMAIN}/oauth2/callback` (restricted to `cluster_admins`) and, in a second client, `https://cv.${SECRET_DOMAIN}/api/auth/callback/pocket-id` |
 | Assay | `https://assay.${SECRET_DOMAIN}/api/auth/callback/pocket-id` |
+| It's a Plan | `https://plan.${SECRET_DOMAIN}/api/api/auth/oauth2/callback/oidc` |
 | ToolHive registry | `http://localhost/callback` (public client with PKCE, restricted to `mcp_registry_users`) |
 
-`ALLOW_INSECURE_CALLBACK_URLS` is `"false"` (repo, `app/helmrelease.yaml.j2`), so use `https` callbacks.
+`ALLOW_INSECURE_CALLBACK_URLS` is `"false"` (repo, `app/helmrelease.yaml.j2`), so use `https` callbacks (loopback `http://localhost` is accepted).
 
 ## Settings to keep off
 
@@ -120,7 +121,7 @@ The callback URLs in use (repo, `cluster.sample.toml` and the templates):
 kubectl -n security get backup
 ```
 
-Pocket ID migrates its database on start, and no rollback undoes that by itself: going from v3 back to v2 means restoring `pocket-id-db` from its backup, and an older v3 needs `ALLOW_DOWNGRADE=true` for one start. So read the release notes for a migration and confirm a recent backup before updating (repo, `.claude/skills/update-apps/references/apps.md`). For the same reason Flux never rolls it back: the HelmRelease sets `retries: 0` and `remediateLastFailure: false` and carries the label `home-cluster.io/remediation: manual`, which keeps the cluster's default remediation off it. A failed upgrade stays on the new image, image-pull failures included, and the fix is forward or a restore (repo, `app/helmrelease.yaml.j2`). A major upgrade downloads Pocket ID's upgrade tool from GitHub on its first start and runs it from the `/app/cache` emptyDir; the NetworkPolicy fences only ingress, so that works.
+Pocket ID migrates its database on start, and no rollback undoes that by itself: going back to an older version means restoring `pocket-id-db` from its backup. So read the release notes for a migration and confirm a recent backup before updating (repo, `.claude/skills/update-apps/references/apps.md`). For the same reason Flux never rolls it back: the HelmRelease sets `retries: 0` and `remediateLastFailure: false` and carries the label `home-cluster.io/remediation: manual`, which keeps the cluster's default remediation off it. A failed upgrade stays on the new image, image-pull failures included, and the fix is forward or a restore (repo, `app/helmrelease.yaml.j2`). A major upgrade downloads Pocket ID's upgrade tool from GitHub on its first start and runs it from the `/app/cache` emptyDir; the NetworkPolicy fences only ingress, so that works.
 
 ## Health check
 

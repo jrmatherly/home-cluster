@@ -28,7 +28,7 @@ The self-hosted API has no login of its own. Firecrawl's authentication needs it
 | --- | --- |
 | Scrape, crawl, map | Works. Measured. |
 | Search | Works. It asks the AI KB SearXNG when `ai_kb.searxng` is on, and DuckDuckGo otherwise or when SearXNG returns nothing. |
-| Extract and JSON-format scrapes | Need a model. They call CLIProxyAPI's Responses API, so page content leaves the cluster. |
+| JSON-format scrapes (structured extraction) | Need a model. They call CLIProxyAPI's Responses API, so page content leaves the cluster. |
 | Screenshots and page actions | Do not work. They need Firecrawl's Fire-engine, which is not published. |
 | Agent, Browser, interact, and the product, menu, audio and video formats | Cloud only. |
 
@@ -53,7 +53,7 @@ openssl rand -hex 24                                            # GATEWAY_API_KE
 
 `model` names the model CLIProxyAPI runs for extract. It defaults to `claude-sonnet-5-5`, and any name the proxy lists at `/v1/models` works.
 
-Then run `just template secrets-check`, `just configure`, commit and push.
+Then run `just template secrets-check`, `just configure`, commit, and merge the pull request.
 
 ## Watch the first rollout
 
@@ -70,8 +70,8 @@ The Kustomization and the HelmRelease are Ready, the four ExternalSecrets are sy
 Check that the gateway asks for the key and that the API answers, then run one scrape. `<token>` is the `GATEWAY_API_KEY` value:
 
 ```sh
-curl -s -o /dev/null -w '%{http_code}\n' https://firecrawl.${SECRET_DOMAIN}/v0/health/readiness
-curl -s -H 'Authorization: Bearer <token>' https://firecrawl.${SECRET_DOMAIN}/v0/health/readiness
+curl -s -o /dev/null -w '%{http_code}\n' https://firecrawl.${SECRET_DOMAIN}/health/readiness
+curl -s -H 'Authorization: Bearer <token>' https://firecrawl.${SECRET_DOMAIN}/health/readiness
 curl -s -m 75 -X POST https://firecrawl.${SECRET_DOMAIN}/v2/scrape \
   -H 'Authorization: Bearer <token>' \
   -H 'Content-Type: application/json' \

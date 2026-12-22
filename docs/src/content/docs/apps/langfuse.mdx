@@ -14,7 +14,8 @@ pods Ready at `langfuse.${SECRET_DOMAIN}`.
 
 ## What it holds
 
-Langfuse is an LLM tracing UI. AI KB sends it one trace per chat, with the full prompt and answer,
+Langfuse is an LLM tracing UI. Assay and AI KB send it traces with full prompts and answers and,
+from AI KB, the text of every ingested document,
 so treat its data like AI KB's own. It needs four stores, all in the `langfuse` namespace or on the
 cluster:
 

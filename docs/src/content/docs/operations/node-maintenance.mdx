@@ -23,7 +23,7 @@ Every control plane is 5 GB, worker-4 is 16 GB.
 What is pinned to a node and cannot move: anything with a `kubernetes.io/hostname` nodeSelector
 (the media stack on worker-4), anything on a `local-path` volume, which is a directory on one node
 (Prometheus and Network Optimizer on worker-1; Grafana, InfluxDB, PegaProx and Actual Budget on
-worker-3; Alertmanager on gpu-1; RustFS on the node in `rustfs.node`; Kener, Langfuse's
+worker-3; Alertmanager on gpu-1; RustFS on the node in `rustfs.node`; Langfuse's
 ClickHouse, AI KB's data-files and Neo4j volumes, the Redis volumes and every Postgres instance
 wherever they landed), and LocalAI, which needs the GPU only gpu-1 has. `just talos status <node>`
 lists all three kinds before you touch anything. Pinned pods sit Pending while the node is down
@@ -73,7 +73,7 @@ drain's confirmation, so you answer one prompt.
 | `just talos resume <node>`                             | yes (uncordon)      | Wait for Ready, then for etcd on a control plane, uncordon, wait for every pod on the node and every pinned pod, print the node list. It does not run `health`, because that waits up to five minutes while any other node is still cordoned; run `health` once at the end. `resume <node> no-wait` skips the wait for the pods. |
 | `just talos reboot-node <node>`                        | yes                 | `drain`, reboot Talos, wait for a new boot ID and Ready, `resume`. For a Talos reboot with no host work.                                                                                                                                                                                          |
 | `just talos uncordon <node>`                           | yes                 | Undo a drain without a reboot. Waits for the pods, unless given `no-wait`.                                                                                                                                                                                                                        |
-| `just talos upgrade-node <node>`                       | yes                 | `drain` with its preflight and switchovers (not topf's own drain, which skips both), upgrade Talos on the node, `resume`. You answer one prompt. It had not run on a real node as of 2026-11-01.                                                                                                  |
+| `just talos upgrade-node <node>`                       | yes                 | `drain` with its preflight and switchovers (not topf's own drain, which skips both), upgrade Talos on the node, `resume`. You answer one prompt. After the last node, run `just talos apply`; until then `just talos diff` shows the old installer image.                                                                                                  |
 | `just talos upgrade-k8s`                               | yes                 | Upgrade Kubernetes on every node. Asks first.                                                                                                                                                                                                                                                     |
 | `just talos nodes`                                     | no                  | topf's view of the nodes.                                                                                                                                                                                                                                                                         |
 
@@ -350,7 +350,7 @@ the history.
 - A no-eviction mode for `just talos drain`. “Reboot the non-GPU host” needs it twice, by hand. If non-GPU host reboots
   become routine, add an `eviction='on'` argument rather than keep typing the `kubectl drain` line.
 - Spreading each Postgres cluster across hosts. CloudNativePG's anti-affinity is per node, and the
-  scheduler has no idea which VM shares a host, so today four clusters sit entirely on the non-GPU
+  scheduler has no idea which VM shares a host, so on 2026-10-10 four clusters sat entirely on the non-GPU
   host. A `topology.kubernetes.io/zone` label per host (set in the Talos node labels from
   `cluster.toml`) plus `topologyKey: topology.kubernetes.io/zone` on the clusters would fix it.
   Larger change; needs the schema work from the first bullet.
@@ -448,7 +448,8 @@ name, cores, memory in MB, disk in GB, and the last MAC octet.
 
 The same five steps with VM 122, `k8s-cp-2`, `<cp-2 address>`, cp-2's MAC octet, old host the
 non-GPU host, new host the GPU host. The `etcd members` checks run against `<cp-1 address>` as
-above. The GPU host has no backup job (`pvesh get /cluster/backup` is empty there), so step 5 has
+above. Before `qm start 122`, run `qm disk move 122 scsi0 bulk --delete 1`, because the mirror stalls
+etcd ([Proxmox hosts](/hosts/proxmox/)). The GPU host has no backup job (`pvesh get /cluster/backup` is empty there), so step 5 has
 nothing to add to; a control plane is rebuilt from this section in 15 minutes anyway.
 
 ### Afterwards

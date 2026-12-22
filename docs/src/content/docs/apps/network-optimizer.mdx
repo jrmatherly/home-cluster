@@ -20,13 +20,13 @@ Everything the app learns is in its SQLite database and keys on a 5Gi `local-pat
 1. `[network_optimizer]` needs `[observability]`, because the app writes its time series to that InfluxDB (source, `template/scripts/validate.py`).
 2. Set `enabled = true`. `APP_PASSWORD` in the vault item `network-optimizer` is the password of the built-in `admin` account ([External Secrets and 1Password](/apps/external-secrets/)). At least 8 characters, at least one digit, and no `"`, `\`, `$` or whitespace (source, `secret_map.py`). The app's identity store refuses a password without a digit.
 3. For Pocket ID, also set `oidc_client_id` (needs `[pocket_id]`) and put the client secret in the same vault item as `OIDC_CLIENT_SECRET`. "Sign in with Pocket ID" below creates the client.
-4. Run `just configure`, commit and push.
+4. Run `just configure`, commit, and merge the pull request.
 
 ## Connect the UniFi console
 
 These are settings in the app, not in `cluster.toml` (sample).
 
-1. On the gateway at `<router address>`, create an API key and type it into the app's Settings with the console address. Which console menu creates it was not checked. The key lives only in the app's database.
+1. On the gateway at `<router address>`, create an API key and type it into the app's Settings with the console address. The menu is Settings, Control Plane, Integrations. The key lives only in the app's database.
 2. Set SNMP to v2c on the console. Measured 2026-10-05: with v3 on, the app stores v3, and 2.9.1's v3 path sets no privacy password while the default asks for AES, so every poll throws "PrivacyPassword is required when using privacy" and no device or interface rows are written. The community string must be 20 characters or fewer (source, `SnmpDetectionResult.MaxSupportedCommunityLength`). The app re-reads the console's SNMP settings on its own, so no pod restart is needed.
 
 ## Connect InfluxDB
@@ -55,7 +55,7 @@ The image's entrypoint runs as root to chown the data directory, which `restrict
 
 ## Performance Tweaks and the image tag
 
-The Performance Tweaks page caps the gateway firmware at `MaxSupportedFirmware` in `src/NetworkOptimizer.Web/Services/PerfTweaksDeploymentService.cs` and shows the firmware red above it (apps.md). The stable release's cap refused the gateway's UniFi OS, so the image ran pre-release tags until 2026-10-10. 2.9.2 carried the same cap as the last preview, so the pin moved to the stable tag that day (apps.md). Renovate moved it to 2.9.3 on 2026-10-12 (source, git history of the template).
+The Performance Tweaks page caps the gateway firmware at `MaxSupportedFirmware` in `src/NetworkOptimizer.Web/Services/PerfTweaksDeploymentService.cs` and shows the firmware red above it (apps.md). The stable release's cap refused the gateway's UniFi OS, so the image ran pre-release tags until 2026-10-10. 2.9.2 carried the same cap as the last preview, so the pin moved to the stable tag that day (apps.md). Renovate has moved it since.
 
 After a UniFi OS update on the gateway, compare its version with the constant in the pinned tag. This reads the console address through the validator and the key from the vault, without printing the key:
 

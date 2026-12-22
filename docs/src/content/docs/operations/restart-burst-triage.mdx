@@ -98,7 +98,7 @@ its `/dev/disk/by-id` symlinks stay, which proves nothing. Both drives here run 
     ls -l /dev/nvme0n1 && zpool online rpool <device id>-part3
     ```
 
-2. Otherwise the controller needs power removed. A warm reboot keeps the slot powered and the drive stays hung. Take the host down with the "Reboot the non-GPU host" runbook on [Node and host maintenance](/operations/node-maintenance/): `stop-node` for worker-1 and worker-2, `kubectl drain ... --disable-eviction` plus `talosctl shutdown` for worker-3 (the switchover recipe refuses once both instances of a database sit on drained nodes), `stop-node` for cp-1, then on the host `poweroff`, pull the PSU plug for 30 seconds, power on.
+2. Otherwise the controller needs power removed. A warm reboot keeps the slot powered and the drive stays hung. Take the host down with the "Reboot the non-GPU host" runbook on [Node and host maintenance](/operations/node-maintenance/): `stop-node` for worker-1, `kubectl drain ... --disable-eviction` plus `talosctl shutdown` for worker-2 and worker-3 (the switchover recipe refuses once both instances of a database sit on drained nodes), `stop-node` for cp-1, then on the host `poweroff`, pull the PSU plug for 30 seconds, power on.
 
 3. On the host after boot. ZFS re-imports the returned member on its own and resilvers the delta (10.5 GB in 8 s on the day), leaving CKSUM counts for the writes that were in flight:
 

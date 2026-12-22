@@ -121,7 +121,7 @@ Order matters. The ExternalSecret reads the browser key's field as soon as `maps
     just configure
     ```
 
-5. Commit and push. Flux updates `assay-secret` within an hour (the ExternalSecret's refresh interval). The HelmRelease change to the env restarts the pod.
+5. Commit, and merge the pull request. Flux updates `assay-secret` within an hour (the ExternalSecret's refresh interval). The HelmRelease change to the env restarts the pod.
 
 ## Checks after rollout
 

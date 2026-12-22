@@ -40,7 +40,7 @@ Until you have signed in once, any Pocket ID account that the client admits coul
 1. In `cluster.toml`, section `[actual_budget]`: `oidc_client_id`, and `public = true` if the phone should work away from home. Put the client secret in the vault item `actual-budget` as `OIDC_CLIENT_SECRET` ([External Secrets and 1Password](/apps/external-secrets/)).
 2. Run `just configure`.
 
-3. Commit the rendered `kubernetes/apps/actual-budget/` as `feat(actual-budget): deploy Actual Budget` and push. Flux picks it up within the hour; `just kube reconcile` makes it pull now.
+3. Commit the rendered `kubernetes/apps/actual-budget/` as `feat(actual-budget): deploy Actual Budget` and merge the pull request. Flux picks it up within the hour; `just kube reconcile` makes it pull now.
 4. Watch it come up:
 
    ```sh

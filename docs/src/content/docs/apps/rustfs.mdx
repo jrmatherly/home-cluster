@@ -44,7 +44,7 @@ The vault item `rustfs` holds the root pair ([External Secrets and 1Password](/a
 
 Then run `just configure`.
 
-Commit the rendered `kubernetes/apps/rustfs/` and push. `just kube reconcile` makes Flux pull now.
+Commit the rendered `kubernetes/apps/rustfs/` and merge the pull request. `just kube reconcile` makes Flux pull now.
 
 ## Watch it come up
 
@@ -70,7 +70,7 @@ An app that stores files in RustFS gets its own bucket and its own key pair, nev
    `RUSTFS_ACCESS_KEY` and `RUSTFS_SECRET_KEY`; generate them with `openssl rand -hex 16` and
    `openssl rand -hex 32`), and turn the app's flag on in `cluster.toml`. `just template
    secrets-check` reports a pair whose access key another pair already uses.
-2. `just configure`, commit and push.
+2. `just configure`, commit, and merge the pull request.
 3. The app's entry in `rustfs_consumers` changes the provisioning script, and so the name of the
    ConfigMap the Job mounts, so Flux replaces the Job and it runs again. It creates the bucket if it is missing, then creates a
    service account with the app's keys and a policy that allows only that bucket, or updates the
@@ -87,7 +87,7 @@ admits only labelled namespaces. The app's template sets it.
 ## Rotate a key
 
 - A consumer's secret key: change it in the app's vault item, raise `keys_revision` in `[rustfs]`,
-  configure, commit and push. The Job is recreated and updates the service account, and Reloader
+  configure, commit, and merge the pull request. The Job is recreated and updates the service account, and Reloader
   restarts the app on its Secret change.
 - The root pair: change it in the vault item `rustfs`. The server restarts with the new pair, and
   consumer keys keep working, because they are service accounts stored in RustFS's own data.

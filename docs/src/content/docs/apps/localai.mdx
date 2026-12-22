@@ -57,7 +57,7 @@ The model is an image built from `images/qwen3.5-4b/Dockerfile`. It downloads th
 2. Merge the change to `main` through a pull request. The Model Images workflow (`.github/workflows/model-images.yaml`) runs when `images/**` changes on `main`. It builds and pushes `ghcr.io/<github account>/models/<model>:<TAG>` and never rebuilds a tag that exists, because the cluster pins it by digest. The run summary prints `Pushed <image>@<digest>`.
 3. A new GHCR package is private. Make it public in the package settings after its first push, because the kubelet pulls it with no pull secret (source, `.claude/rules/apps/model-images.md`).
 4. In `helmrelease.yaml.j2`, put `<image>:<TAG>@<digest>` in the `models-qwen` image volume. In `configmap.yaml.j2`, update `parameters.model` (`<directory>/<file>.gguf`), and the model name if it changes. A new name also means the ConfigMap key and the two `subPath` mounts in `helmrelease.yaml.j2` (`/models/<name>.yaml`), `LOCALAI_LOAD_TO_MEMORY`, and the Grafana mapping in `grafana-llm-app.yaml.j2`.
-5. `just configure`, commit, push. The first start pulls the new image. A cold start took 4m01s (measured: backend pull 57 s, model pull 92 s, load 45 s); the HelmRelease timeout is 15m for that reason.
+5. `just configure`, commit, and merge the pull request. The first start pulls the new image. A cold start took 4m01s (measured: backend pull 57 s, model pull 92 s, load 45 s); the HelmRelease timeout is 15m for that reason.
 
 The two LocalAI images move with Renovate as one group; the model image is bumped by hand.
 
@@ -93,7 +93,7 @@ The SecurityPolicy is a copy of Hubble's. The gateway signs users in with Pocket
 
 1. Create a Pocket ID OIDC client as [the recipe on the Pocket ID page](/apps/pocket-id/#register-another-app-as-an-oidc-client) describes. Callback URL `https://localai.${SECRET_DOMAIN}/oauth2/callback`. Include the `groups` scope and restrict the client to `cluster_admins`.
 2. Put the client ID in `cluster.toml` as `oidc_client_id` under `[localai]`, and the secret in the vault item `localai` as `OIDC_CLIENT_SECRET`.
-3. `just configure`, commit and push. Flux rolls the LocalAI pod, because `LOCALAI_DISABLE_WEBUI` changes.
+3. `just configure`, commit, and merge the pull request. Flux rolls the LocalAI pod, because `LOCALAI_DISABLE_WEBUI` changes.
 4. Open `https://localai.${SECRET_DOMAIN}` and sign in with Pocket ID.
 5. LocalAI's own sign-in page, `/app/login`, asks for a key (`/` redirects to `/app`, the SPA; the server path `/login` answers 404, measured). Paste the API key once. LocalAI checks it and keeps it in a `token` cookie (source, LocalAI v4.11.0, `core/http/routes/auth.go`, `POST /api/auth/token-login`).
 
@@ -101,7 +101,7 @@ The gallery endpoint and runtime settings stay off, so the WebUI cannot install 
 
 ## Known limits
 
-- No `/props`, and `/v1/models` lists only `id` and `object` (measured). A client that reads the context size or tool support from the server finds neither. AI Workspace keeps function calling on without that hint, and its context window is set once per user in the model options (source, `.claude/rules/apps/localai.md`).
+- No `/props`, and `/v1/models` lists only `id` and `object` (measured). A client that reads the context size or tool support from the server finds neither. AI Workspace keeps function calling on without that hint and reads the context size from a route that only the WebUI serves, so keep `oidc_client_id` set (source, `.claude/rules/apps/localai.md`).
 - `tool_choice: required` is not honoured by llama.cpp with this model: on a prompt that needs no tool it writes junk up to `max_tokens`, while `auto` answers cleanly (measured 2026-10-12). Clients send `auto`.
 - The first completion after a container start is slow. The GTX 1080 is Pascal, and its kernels are PTX that the driver compiles on every container start, with no persistent cache. The first completion took 15.2 s for 160 tokens, a warm one 3.4 s, about 47 tokens a second (measured). If the start time ever matters, add a `local-path` volume at `CUDA_CACHE_PATH`.
 - LocalAI holds the whole GPU and only `k8s-gpu-1` has one, so it waits while that node is drained (see [Node maintenance](/operations/node-maintenance/)).

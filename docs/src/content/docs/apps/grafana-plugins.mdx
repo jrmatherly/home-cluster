@@ -19,10 +19,10 @@ Each step names its source. "GitHub docs" is `docs.github.com` on GitHub Apps. "
 | LLM app installed and provisioned        | With this change         | Done   |
 | Create the GitHub App                    | Before the GitHub fields | Done   |
 | Create the Sentry internal integration   | Before the Sentry fields | Done   |
-| Fill the fields, render, commit and push | After the two above      | Done   |
+| Fill the fields, render, commit and merge | After the two above      | Done   |
 | Verify the data sources                  | After Flux reconciles    | Done (2026-10-06, both dashboards query) |
 
-Infinity and the LLM app need no input. They deploy as soon as the change is pushed. The GitHub and Sentry data sources stay off until their fields are set.
+Infinity and the LLM app need no input. They deploy as soon as the change is merged. The GitHub and Sentry data sources stay off until their fields are set.
 
 ## How the plugins are installed
 
@@ -33,7 +33,7 @@ The plugins are in the chart's `grafana.plugins` list, which the chart turns int
 GitHub recommends an App over a personal access token for a long-lived integration (GitHub docs). Its installation tokens are short-lived and rotate on their own, so the private key stored in the Secret never expires.
 
 1. Register the App under the personal account: Settings, Developer settings, GitHub Apps, New GitHub App (GitHub docs). Name it, for example `<github app>`. Set any homepage URL. Turn the webhook off, because Grafana never receives events.
-2. Grant these repository permissions, all read-only (plugin docs): Metadata, Contents, Issues, Pull requests, Packages, Repository security advisories, Projects. Grant nothing else.
+2. Grant these repository permissions, all read-only (plugin docs): Metadata, Contents, Issues, Pull requests, Packages, Repository security advisories, Projects, Actions, Dependabot alerts. Grant nothing else.
 3. Under "Where can this GitHub App be installed?", keep "Only on this account".
 4. Create the App. Its settings page shows the App ID. That value goes in `github_app_id`.
 5. On the same page, under Private keys, click "Generate a private key". GitHub downloads a `.pem` file that starts with `-----BEGIN RSA PRIVATE KEY-----` (GitHub docs). The whole file goes in the vault item `observability` as `GITHUB_APP_PRIVATE_KEY` ([External Secrets and 1Password](/apps/external-secrets/)). Delete the download once it is in the vault.
@@ -99,11 +99,11 @@ The provisioned data source cannot be edited in the UI. A URL that needs a crede
 
 A custom header instead of a bearer token uses `jsonData.httpHeaderName1` and `secureJsonData.httpHeaderValue1` (source, `pkg/models/settings.go`).
 
-## Render, commit and push
+## Render, commit and merge
 
 1. Fill the GitHub and Sentry fields in `cluster.toml`, and the key and the token in the vault. `just template secrets-check` reports a vault field that is missing or malformed.
 2. Run `just configure`. It validates the fields and renders.
-3. Commit and push. Flux reconciles within the hour, or run `just kube reconcile`.
+3. Commit, and merge the pull request. Flux reconciles within the hour, or run `just kube reconcile`.
 
 Grafana restarts, because the plugin list is part of its config checksum and Reloader also watches `grafana-secret`, and installs the new plugins at start.
 
@@ -111,7 +111,7 @@ Grafana restarts, because the plugin list is part of its config checksum and Rel
 
 Two dashboards ship with the data sources and appear in Grafana's General folder once Flux reconciles.
 
-- **GitHub Default** (`uid: github-default`) is the dashboard the GitHub plugin bundles, pointed at the `<github account>` with `home-cluster` selected; the repository dropdown lists every repository the App is installed on. Its Packages panel lists Docker packages. The bundled dashboard has no Actions or security panels, and workflow runs and code scanning alerts need two more App permissions, Actions read and Code scanning alerts read, before such panels can query. On 2026-10-06 at 14:05 UTC the installation gained Actions read, and a fresh installation token lists workflow runs; the plugin caches its token for up to an hour, so its query works by about 15:05 UTC. Code scanning alerts still answer 403 with the App's own token, so that permission (`security_events` in the API) is not on the installation. Dependabot alerts are disabled on `home-cluster`, which the API reports as 403, so a Dependabot panel stays empty until they are enabled on the repository. The scripts in the gitignored `private/grafana-dashboards/` run every panel query (`verify-dashboard.py`), append the Actions and security row (`add-actions-row.py`), and regenerate the Sentry dashboard (`generate-sentry.py`).
+- **GitHub Default** (`uid: github-default`) is the dashboard the GitHub plugin bundles, pointed at the `<github account>` with `home-cluster` selected; the repository dropdown lists every repository the App is installed on. Its Packages panel lists Docker packages. The bundled dashboard has no Actions or security panels, so this repo adds an "Actions and Dependabot" row. Workflow runs and code scanning alerts need two more App permissions, Actions read and Code scanning alerts read, before such panels can query. On 2026-10-06 at 14:05 UTC the installation gained Actions read, and a fresh installation token lists workflow runs; the plugin caches its token for up to an hour, so its query works by about 15:05 UTC. Code scanning alerts still answer 403 with the App's own token, so that permission (`security_events` in the API) is not on the installation. Dependabot alerts are disabled on `home-cluster`, which the API reports as 403, so a Dependabot panel stays empty until they are enabled on the repository. The scripts in the gitignored `private/grafana-dashboards/` run every panel query (`verify-dashboard.py`), append the Actions and security row (`add-actions-row.py`), and regenerate the Sentry dashboard (`generate-sentry.py`).
 - **Sentry Overview** (`uid: sentry-overview`) is hand-written for the `<sentry project>` project: unresolved issue count, event volume, events by level, accepted versus dropped volume, and tables of unresolved issues and recent error events, with project and environment dropdowns.
 
 ## Verify
@@ -126,7 +126,7 @@ Two dashboards ship with the data sources and appear in Grafana's General folder
 The optional `grafana_oidc_client_id` under `[observability]`, with the vault field `GRAFANA_OIDC_CLIENT_SECRET`, adds a Pocket ID sign-in to Grafana next to the password form, so the local `admin` account still works when Pocket ID is down. The validator wants `enabled` and `[pocket_id]` (source, `template/scripts/validate.py`). It has been set since 2026-10-04 (commit `e8f5ecb`).
 
 1. In Pocket ID, open `https://auth.${SECRET_DOMAIN}`, Admin, OIDC Clients, Add. Name it `Grafana`, with the callback URL `https://grafana.${SECRET_DOMAIN}/login/generic_oauth` (source, `cluster.sample.toml`). PKCE can stay on, because Grafana sends a challenge (`use_pkce: true` in the HelmRelease). Make sure the `groups` scope is available to it. Copy the client ID and the secret; Pocket ID shows the secret once.
-2. In `cluster.toml`, under `[observability]`, set `grafana_oidc_client_id`, put the secret in the vault item `observability` as `GRAFANA_OIDC_CLIENT_SECRET`, then render, commit and push as in "Render, commit and push". The secret goes to `grafana-secret` as `OIDC_CLIENT_SECRET` and reaches Grafana as `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`, so it stays out of the `grafana.ini` ConfigMap (source, `helmrelease.yaml.j2` and `externalsecret.yaml.j2`).
+2. In `cluster.toml`, under `[observability]`, set `grafana_oidc_client_id`, put the secret in the vault item `observability` as `GRAFANA_OIDC_CLIENT_SECRET`, then render, commit and merge as in "Render, commit and merge". The secret goes to `grafana-secret` as `OIDC_CLIENT_SECRET` and reaches Grafana as `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`, so it stays out of the `grafana.ini` ConfigMap (source, `helmrelease.yaml.j2` and `externalsecret.yaml.j2`).
 
 What the HelmRelease template renders (source, `kube-prometheus-stack/app/helmrelease.yaml.j2`):
 
@@ -163,7 +163,7 @@ Steps 1 and 2 are a private script here, also for a rebuilt or added host. It co
     ```
 
 3. The Proxmox firewall is disabled on these hosts. If it is ever turned on, allow TCP 9100 at the datacenter or node level from every Talos node address, because any node may host Prometheus. Cilium masquerades pod traffic that leaves the cluster, so the scrape arrives from the node's address, not the pod CIDR, which is why the drop-in allows the node network.
-4. In `cluster.toml`, under `[observability]`, set the hosts' addresses, then render, commit and push as in "Render, commit and push".
+4. In `cluster.toml`, under `[observability]`, set the hosts' addresses, then render, commit and merge as in "Render, commit and merge".
 
     ```toml
     proxmox_hosts = ["<non-GPU host address>", "<GPU host address>", "<media host address>"]
@@ -178,7 +178,7 @@ Discord only hears from a running Alertmanager, so nothing inside the cluster ca
 On since 2026-10-31, with Healthchecks.io (decision 2026-10-31). The route sets `group_interval: 1m`, which gives a ping every 6 minutes against 10 with the chart's 5m, where one missed ping would pass the check's 15-minute limit (measured on Alertmanager v0.34.2, 2026-10-31).
 
 1. Create a check on the service with period 10 minutes and grace 5 minutes, and add its email and Discord channels. Discord here is the service's own integration, so a page does not depend on the cluster.
-2. Put the check's ping URL in the vault item `observability` as `HEARTBEAT_URL`. In `cluster.toml`, under `[observability]`, set the flag, then render, commit and push as in "Render, commit and push". An ExternalSecret writes the URL to `alertmanager-secret`.
+2. Put the check's ping URL in the vault item `observability` as `HEARTBEAT_URL`. In `cluster.toml`, under `[observability]`, set the flag, then render, commit and merge as in "Render, commit and merge". An ExternalSecret writes the URL to `alertmanager-secret`.
 
     ```toml
     heartbeat = true
