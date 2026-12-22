@@ -115,6 +115,19 @@ spec:
                   originServerName: external.${SECRET_DOMAIN}
                 service: https://envoy-external.{{ .Release.Namespace }}.svc.cluster.local:443
 #% endif %#
+#% if hindsight.public %#
+              # Before the wildcard, which checks nothing. Refuses a request without the Access
+              # application's token, so the host closes if that application is ever deleted.
+              - hostname: "hindsight.${SECRET_DOMAIN}"
+                originRequest:
+                  access:
+                    required: true
+                    teamName: "#{ hindsight.access_team }#"
+                    audTag: ["#{ hindsight.access_aud }#"]
+                  http2Origin: true
+                  originServerName: external.${SECRET_DOMAIN}
+                service: https://envoy-external.{{ .Release.Namespace }}.svc.cluster.local:443
+#% endif %#
               - hostname: "*.${SECRET_DOMAIN}"
                 originRequest:
                   http2Origin: true

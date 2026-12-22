@@ -720,7 +720,14 @@ def test_firecrawl_needs_redis():
 
 
 @pytest.mark.parametrize(
-    ("field", "value"), [("model", "claude-haiku-5-5"), ("model_route", "api")]
+    ("field", "value"),
+    [
+        ("model", "claude-haiku-5-5"),
+        ("model_route", "api"),
+        ("public", True),
+        ("access_team", "example"),
+        ("access_aud", "0" * 64),
+    ],
 )
 def test_hindsight_settings_need_enabled(field, value):
     raw = config_from("private.toml", **{f"hindsight.{field}": value})

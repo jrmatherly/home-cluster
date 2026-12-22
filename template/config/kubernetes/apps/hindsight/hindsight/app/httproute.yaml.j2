@@ -10,6 +10,11 @@ spec:
     - name: envoy-internal
       namespace: network
       sectionName: https
+#% if hindsight.public %#
+    - name: envoy-external
+      namespace: network
+      sectionName: https
+#% endif %#
   rules:
     # Only these two paths: /metrics, /docs and /openapi.json answer without a key.
     - matches:

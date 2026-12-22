@@ -1250,7 +1250,8 @@ schematic_id = ""
 
 # =============================================================================
 #    Hindsight, the long-term memory the coding agents' hooks save to and
-#    recall from, at https://hindsight.<domain.name> on the internal gateway.
+#    recall from, at https://hindsight.<domain.name> on the internal gateway,
+#    and also on the external gateway with public = true.
 #    Every /v1 request needs a bearer key. Needs [volume_backup], which
 #    keeps its nightly database dump, and [cliproxyapi] unless model_route is
 #    "api".
@@ -1280,6 +1281,26 @@ schematic_id = ""
 # OPTIONAL. Default: "claude-sonnet-5-5"
 
 # model = "claude-sonnet-5-5"
+
+# Also serves Hindsight on the external gateway, so the internet reaches it.
+# Create the Cloudflare Access application for the host first. Needs enabled,
+# access_team and access_aud below, and ingress.mode "cloudflare-tunnel",
+# because a forwarded port would bypass Access.
+# OPTIONAL. Default: false
+
+# public = false
+
+# The Zero Trust team name, the part before .cloudflareaccess.com. The tunnel
+# checks each Hindsight request against this team and the tag below.
+# REQUIRED when public is true. Example: "example"
+
+# access_team = ""
+
+# The Application Audience (AUD) tag of the host's Access application. It
+# changes when the application is recreated.
+# REQUIRED when public is true. Example: 64 characters, 0-9 and a-f.
+
+# access_aud = ""
 
 # =============================================================================
 #    Assay, a job-search app, at https://assay.<domain.name> on the internal
