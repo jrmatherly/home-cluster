@@ -85,7 +85,7 @@ spec:
               # The hooks and their local MCP server use the REST API.
               HINDSIGHT_API_MCP_ENABLED: "false"
               HINDSIGHT_API_METRICS_BACKLOG_ENABLED: "true"
-              # Live sessions store tool output unredacted: blank each turn once it is saved.
+              # Live sessions store tool output unredacted: drop each turn's content once it is saved.
               HINDSIGHT_API_SESSION_DROP_SAVED_TURNS: "true"
               # Sorting candidates by length cuts the padding: same scores in under half the time.
               HINDSIGHT_API_RERANKER_LOCAL_BUCKET_BATCHING: "true"
