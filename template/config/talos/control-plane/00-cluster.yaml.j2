@@ -29,7 +29,7 @@ extraArgs:
   # https://kubernetes.io/docs/tasks/extend-kubernetes/configure-aggregation-layer/
   enable-aggregator-routing: "true"
   #% if controller_count > 1 %#
-  # Without it, clients never leave the API server they reconnected to after a restart
+  # Without it, clients stay on the API server they reconnected to after a restart
   goaway-chance: "0.001"
   #% endif %#
 ---
