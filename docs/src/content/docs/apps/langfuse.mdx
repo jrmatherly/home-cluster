@@ -177,9 +177,32 @@ kubectl -n langfuse patch deployment langfuse-worker --type merge -p '{"spec":{"
 
 Renovate offers the chart, the two Langfuse images (keep them on the same version) and the
 ClickHouse image. The web pod runs the migrations, and on v4 they are not all additive, so a
-rollback needs more than an image swap. ClickHouse must stay on a version Langfuse supports
+rollback needs more than an image swap: an older web image should refuse to start on a ClickHouse
+migration it does not ship, as 4.101 lacks the 0063 that 4.102.0 added (read in Langfuse's source,
+not run). So the HelmRelease carries the label `home-cluster.io/remediation: manual`, Flux never
+rolls a failed upgrade back, and the weekly update job never merges Langfuse. If an update fails, fix
+forward or restore both databases. ClickHouse must stay on a version Langfuse supports
 (25.12 or later, 26.4 recommended). The `postRenderers` patches find the `langfuse-web` and
 `langfuse-worker` Deployments by name, so check those names on a chart bump.
+
+Before merging an update to either Langfuse image, back up both databases. A ClickHouse image
+update needs only the second backup. It goes to the events bucket and asks for the pair
+`RUSTFS_ACCESS_KEY` and `RUSTFS_SECRET_KEY` from the vault item `langfuse`:
+
+```sh
+kubectl cnpg backup langfuse-db -n langfuse --method plugin --plugin-name barman-cloud.cloudnative-pg.io
+```
+
+```sh
+printf 'Access key: '; read -rs key; echo; printf 'Secret key: '; read -rs secret; echo
+printf "BACKUP DATABASE default TO S3('http://rustfs-svc.rustfs.svc.cluster.local:9000/langfuse-events/clickhouse-backup/%s', '%s', '%s') SETTINGS compression_method='zstd'" \
+  "$(date +%F-%H%M)" "$key" "$secret" |
+  kubectl -n langfuse exec -i clickhouse-0 -- sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD"'
+unset key secret
+```
+
+`kubectl -n langfuse get backups.postgresql.cnpg.io` must show the first as `completed`, and the
+second must print `BACKUP_CREATED`.
 
 ## If something breaks
 

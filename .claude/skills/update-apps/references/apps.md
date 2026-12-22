@@ -132,7 +132,12 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   Update them in separate commits so a failure points at one of them. Tier 1: patch, for the `cloudflared`
   image.
 - **langfuse web and worker** share a version and a schema, which the web pod migrates on start. Update both
-  images in one commit; the chart is independent and pins neither. The ai-kb HelmRelease names the chart's web
+  images in one commit; the chart is independent and pins neither. Its HelmRelease carries
+  `home-cluster.io/remediation: manual`, because an older image should refuse a ClickHouse migration it does
+  not ship (4.102.0 added 0063, which 4.101 lacks; read in source, not run). Tier 1: never, for these two
+  images, because `auto-merge.sh` takes no backup and reverts on a failed check. Before the merge, back up
+  Postgres (`kubectl cnpg backup langfuse-db -n langfuse --method plugin --plugin-name
+  barman-cloud.cloudnative-pg.io`) and ClickHouse (below), and never roll back with `flux`. The ai-kb HelmRelease names the chart's web
   Service (`langfuse-web`) in `LANGFUSE_HOST`, and the HelmRelease's `postRenderers` patches find the
   `langfuse-web` and `langfuse-worker` Deployments by name (the web startup probe, and
   `enableServiceLinks: false` on both, without which the kubelet's `REDIS_PORT=tcp://...` stops Langfuse
