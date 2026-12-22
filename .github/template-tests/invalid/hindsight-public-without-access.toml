@@ -1,6 +1,6 @@
 # Negative fixture: Hindsight made public without its Cloudflare Access application.
-# Expected to be rejected because the tunnel could not check that a request passed Access.
-# expect: hindsight: hindsight.public requires access_team and access_aud: the tunnel checks every request against that Access application
+# Expected to be rejected because the gateway could not check that a request passed Access.
+# expect: hindsight: hindsight.public requires access_team and access_aud: the gateway checks every request against that Access application
 [network]
 node_cidr = "10.10.10.0/24"
 

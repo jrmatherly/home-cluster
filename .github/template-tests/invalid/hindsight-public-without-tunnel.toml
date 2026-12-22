@@ -1,6 +1,6 @@
 # Negative fixture: Hindsight made public without the Cloudflare tunnel.
-# Expected to be rejected because a forwarded port reaches the gateway without passing Cloudflare Access.
-# expect: hindsight.public requires ingress.mode 'cloudflare-tunnel': Cloudflare Access locks the host, and a forwarded port would bypass it
+# Expected to be rejected because the host is meant to be served only behind Cloudflare Access.
+# expect: hindsight.public requires ingress.mode 'cloudflare-tunnel': the host is served only behind Cloudflare Access
 [network]
 node_cidr = "10.10.10.0/24"
 

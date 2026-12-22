@@ -1284,14 +1284,13 @@ schematic_id = ""
 
 # Also serves Hindsight on the external gateway, so the internet reaches it.
 # Create the Cloudflare Access application for the host first. Needs enabled,
-# access_team and access_aud below, and ingress.mode "cloudflare-tunnel",
-# because a forwarded port would bypass Access.
+# access_team and access_aud below, and ingress.mode "cloudflare-tunnel".
 # OPTIONAL. Default: false
 
 # public = false
 
-# The Zero Trust team name, the part before .cloudflareaccess.com. The tunnel
-# checks each Hindsight request against this team and the tag below.
+# The Zero Trust team name, the part before .cloudflareaccess.com. The
+# external gateway checks each request against this team and the tag below.
 # REQUIRED when public is true. Example: "example"
 
 # access_team = ""

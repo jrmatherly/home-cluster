@@ -735,6 +735,27 @@ def test_hindsight_settings_need_enabled(field, value):
         _load_raw(raw)
 
 
+@pytest.mark.parametrize("field", ["access_team", "access_aud"])
+def test_hindsight_public_needs_each_access_field(field):
+    raw = config_from("public.toml", **{f"hindsight.{field}": None})
+    with pytest.raises(ConfigError, match="requires access_team and access_aud"):
+        _load_raw(raw)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("access_team", 'a"b'),
+        ("access_team", "example.cloudflareaccess.com"),
+        ("access_aud", "0" * 63),
+    ],
+)
+def test_hindsight_access_fields_reject_bad_values(field, value):
+    raw = config_from("public.toml", **{f"hindsight.{field}": value})
+    with pytest.raises(ConfigError, match=rf"hindsight\.{field}"):
+        _load_raw(raw)
+
+
 def test_hindsight_model_rejects_quotes():
     raw = config_from("public.toml", **{"hindsight.model": 'a"b'})
     with pytest.raises(ConfigError, match=r"hindsight\.model"):

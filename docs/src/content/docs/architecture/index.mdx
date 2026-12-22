@@ -13,8 +13,8 @@ Talos, Kubernetes, Flux and bootstrap config. Sources: the repo's `CLAUDE.md` an
 ![The request path from a browser through Cloudflare, the Envoy gateway and Pocket ID to an app, the GitOps path from the operator's Mac through GitHub and Flux, and the backups to R2](/diagrams/architecture.svg)
 
 One request path and one change path, drawn from the templates at a pinned commit. Traffic
-enters only through the Cloudflare tunnel and the gateway's Pocket ID sign-in, and change enters
-only through Git and Flux. The other app namespaces follow the same pattern as the one shown.
+from the internet enters only through the Cloudflare tunnel, and the app shown sits behind the
+gateway's Pocket ID sign-in. Change enters only through Git and Flux. The other app namespaces follow the same pattern as the one shown.
 
 ## Hosts and nodes
 
