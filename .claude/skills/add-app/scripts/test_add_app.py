@@ -79,6 +79,22 @@ def test_secret_adds_externalsecret_and_map_row(repo: Path):
     assert "template/scripts/secret_map.py" in r.stdout
 
 
+def test_externalsecret_stub_passes_the_convention_test(repo: Path):
+    r = run(repo, "apply", MINIMAL + 'secret = "probe"\n')
+    assert r.returncode == 0, r.stderr
+    stub = (repo / APPS / "default/probe/app/externalsecret.yaml.j2").read_text()
+    # template/scripts/test_app_conventions.py wants the keys under spec.target.template.
+    assert '    template:\n      data:\n        REPLACE_ME: "{{ .REPLACE_ME }}"\n' in stub
+
+
+def test_long_name_with_a_secret_refused(repo: Path):
+    spec = f'namespace = "default"\nname = "{"a" * 28}"\nchart = "app-template"\n'
+    assert run(repo, "plan", spec).returncode == 0
+    r = run(repo, "plan", spec + 'secret = "probe"\n')
+    assert r.returncode == 2
+    assert "27 characters" in r.stderr
+
+
 def test_route_adds_httproute_and_networkpolicy(repo: Path):
     r = run(repo, "apply", MINIMAL + 'route = "internal"\n')
     assert r.returncode == 0, r.stderr

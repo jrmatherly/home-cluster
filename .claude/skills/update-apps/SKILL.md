@@ -12,15 +12,15 @@ it was safe.
 
 ## Scope
 
-- **In scope:** chart tags in `template/config/kubernetes/apps/**/app/ocirepository.yaml.j2`, image tags in
-  `helmrelease.yaml.j2` values, and explicit chart versions in `template/config/bootstrap/helmfile/*.yaml.j2`.
+- **In scope:** every chart and image pin under `template/config/kubernetes/`, its rendered copy under
+  `kubernetes/`, and explicit chart versions in `template/config/bootstrap/helmfile/*.yaml.j2`.
 - **Out of scope:** the Talos and Kubernetes versions in `template/config/talos/topf.yaml.j2`. Those are node
   upgrades (`just talos upgrade-node`, `just talos upgrade-k8s`), not app updates. Say so and stop.
 - **Not this skill, reviewed by hand from their Renovate PRs:** mise tools (`.mise/`), GitHub Actions, the
   docs site's npm dependencies (`docs/package.json`, including `@cloudflare/nimbus-docs`, which has its own
   migrate step in `.claude/rules/apps/docs-site.md`), the `home-operations/renovate-presets` pin in `.renovaterc.json5`, and the
-  docs Dockerfile's base images. Name them in the report when they are open, so they are not forgotten,
-  and leave them.
+  docs Dockerfile's base image versions (Renovate merges their digests). Name them in the report when they are
+  open, so they are not forgotten, and leave them.
 
 ## Arguments
 
@@ -39,9 +39,11 @@ it was safe.
 Steps 1 to 4 cover every target at once and end in one report. Steps 5 to 8 then run once per approved app, in
 order, and the next app starts only when the current one is healthy.
 
-1. **Inventory.** Run `uv run --script .claude/skills/update-apps/scripts/inventory.py [app ...]`. It prints every
-   pin with its newest stable tag and the size of the bump. A non-zero exit means a lookup failed or found no
-   stable tag; read stderr and resolve it before trusting the table. Run `gh pr list` as well. When Renovate
+1. **Inventory.** Run `uv run --script .claude/skills/update-apps/scripts/inventory.py [app ...]`. It prints the
+   pins (the gotchas name four it misses) with their newest stable tag and the size of the bump. A non-zero exit
+   means a lookup failed or found no stable tag; read stderr and resolve it before trusting the table. It does not
+   know the version holds: check each target against `allowedVersions` in `.renovaterc.json5`, and report a held
+   version as held, with the reason the rule gives. Run `gh pr list` as well. When Renovate
    already has a pull request for a target, name it in the report so the user can close it once the update lands.
    With `--auto`, run `git pull --ff-only` first on a local run (the action's checkout is fresh, and its
    tool allowlist has no `git pull`), then
@@ -85,7 +87,10 @@ order, and the next app starts only when the current one is healthy.
    them: `Flate - Success` also passes when Flate was skipped. Then switch back to `main` and pull. Run
    `just kube reconcile`, then wait for the release and run the checks, both as `references/apps.md` describes.
    Flux upgrades asynchronously, so a check made before the wait sees the old version still healthy.
-8. **Roll back on failure.** Flux retries a failed Helm upgrade twice and then rolls the release back itself. Make
+8. **Roll back on failure.** First look for the label `home-cluster.io/remediation: manual` in the app's
+   `helmrelease.yaml.j2`. With it, Flux does not roll back and a revert can start an older image on a database the
+   newer one has migrated: do not revert, follow the app's bullet in `references/apps.md`, and stop for the owner.
+   Every other failed Helm upgrade Flux retries twice and then rolls back itself. Make
    Git match: `git revert` the merged commit on a branch, and merge that pull request the same way. Report the
    failure with the controller's message from `flux get hr -n <namespace> <app>`, and do not start the next app.
 
@@ -137,13 +142,16 @@ both run it; run it by hand after any change to the script or the registry.
 - **A `helmrepo` row is a classic HelmRepository chart** (`csi-driver-nfs`, `rustfs`), read from the
   repository's `index.yaml`. `scripts/compare-chart.sh` fails on it because it reads `ocirepository.yaml`:
   fetch both chart tarballs from the index and `helm template` them with the rendered HelmRelease values.
+- **The inventory misses four pins:** open-cowork's workspace and opencode images (env values),
+  `thv-registry-api` (`registryServerUrl`) and agent-sandbox's Git tag (`gitrepository.yaml.j2`). Read them in the
+  templates. `compare-chart.sh` cannot compare agent-sandbox either.
 - **Bump `digest` means the tag did not move but its digest did.** Renovate opens a PR for it (a rebuilt
   base image, usually). The tier 1 rules in `.renovaterc.json5` merge it on their own at any time once
   Flate passes, unless the digest rule's `!` list in `.renovaterc.json5` excludes it (read the
   list there; the shared Postgres image is on it because its digest rolls every CloudNativePG cluster, so
   it waits for a hand merge). They
-  merge patch PRs the same way for the apps in the "Tier 1 automerge, patch" allowlist, and the docs digest
-  merges at once as a branch. A PR still open on Monday is one Flate failed, one no tier 1 rule covers, or
+  merge patch PRs the same way for the apps in the "Tier 1 automerge, patch" allowlist, and the docs and
+  career-ops digests merge at once as a branch. A PR still open on Monday is one Flate failed, one no tier 1 rule covers, or
   one Renovate has not come back to yet. A release's age never holds a PR back (Jason, 2026-12-20). A
   digest-only PR needs no research beyond reading what the rebuild changed; merge it by hand with
   `gh pr merge --rebase`.

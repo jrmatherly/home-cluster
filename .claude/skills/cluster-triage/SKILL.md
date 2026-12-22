@@ -1,6 +1,6 @@
 ---
 name: cluster-triage
-description: Read-only diagnosis of a broken app or Flux object in this cluster. Use when something is not Ready, a HelmRelease fails, a pod crash-loops, a route returns errors, or the user asks "why is X down" or "what's wrong with the cluster". It walks Flux source, Kustomization, HelmRelease, workload, pod and Cilium drops, reads the app's rule file, and ends with a proposed change to a .j2 template. It changes nothing in the cluster. Not for version bumps (update-apps) or node upgrades (talos-upgrade).
+description: Read-only diagnosis of a broken app or Flux object in this cluster. Use when something is not Ready, a HelmRelease fails, a pod crash-loops, a route returns errors, or the user asks "why is X down" or "what's wrong with the cluster". It walks Flux source, Kustomization, HelmRelease, workload, pod and Cilium drops, reads the app's rule file, and ends with a proposed change to a .j2 template. It changes nothing in the cluster. It runs in a subagent that does not see the conversation, so pass the app or the symptom as the argument. Not for version bumps (update-apps) or node upgrades (talos-upgrade).
 argument-hint: "[<namespace>/<app> | <symptom>]"
 context: fork
 background: false
@@ -17,14 +17,14 @@ Find the first layer that is wrong, name the root cause, and propose the Git cha
 - `kubectl` and `flux` run outside the sandbox through `sandbox.excludedCommands` in `.claude/settings.local.json`, so they reach the cluster. Never curl a LAN address.
 - Prometheus and VictoriaLogs are read through the API server proxy: `kubectl get --raw "/api/v1/namespaces/observability/services/<service>:<port>/proxy/<path>"`, for example a PromQL `api/v1/query?query=...` or a LogsQL `select/logsql/query?query=...`.
 - Secret data is never read: the cluster-guard refuses it ("reading Secret data is refused"). Read a Secret's key names with `kubectl describe secret`, and its ExternalSecret's status instead.
-- Start with `just talos health` when the symptom is cluster-wide (many apps, restart bursts); `docs/src/content/docs/operations/restart-burst-triage.mdx` covers bursts.
+- Start with `just talos health` when there is no argument or the symptom is cluster-wide (many apps, restart bursts); `docs/src/content/docs/operations/restart-burst-triage.mdx` covers bursts.
 
 ## The walk
 
 Stop at the first layer that is not healthy, explain it, and only then look further down if the cause is below it.
 
 1. **Flux source.** `flux get sources all -A` for the app's OCIRepository or HelmRepository: a failed fetch or a missing tag. Use the `k8s-flux-troubleshooting` skill.
-2. **Kustomization.** `flux get ks -A`, then `kubectl -n <ns> describe kustomization <app>`: a `dependsOn` not ready, a substitution failure, a manifest the API refuses. Flux Kustomizations of an app live in `flux-system` or the app namespace as `ks.yaml` sets.
+2. **Kustomization.** `flux get ks -A`, then `kubectl -n <ns> describe kustomization <app>`: a `dependsOn` not ready, a substitution failure, a manifest the API refuses. An app's Flux Kustomization lives in the app's namespace.
 3. **HelmRelease.** `flux get hr -A`, `kubectl -n <ns> describe helmrelease <app>`, `flux events --for HelmRelease/<app> -n <ns>`: an upgrade failure, an immutable field, a remediation loop, a values error. Use `k8s-helm-troubleshooting`.
 4. **Workload.** `kubectl -n <ns> get deploy,sts,ds,job,cronjob`, `describe` the one that is not ready: replicas, rollout, PVC binding (`k8s-storage-troubleshooting`), scheduling.
 5. **Pod.** `kubectl -n <ns> get pods`, `describe pod`, `logs --previous`: crash loop, probe failure, image pull, OOM, a missing Secret key (`k8s-external-secrets-troubleshooting`, then the ExternalSecret's status and `template/scripts/secret_map.py` for the field it expects).
