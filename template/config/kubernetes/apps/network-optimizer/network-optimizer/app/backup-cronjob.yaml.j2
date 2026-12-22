@@ -31,7 +31,7 @@ spec:
             # WAL database read-only once the app has stopped and removed its -shm file;
             # local-path keeps this pod on the app's node, so WAL locking holds.
             - name: snapshot
-              image: ghcr.io/ozark-connect/network-optimizer:2.12.6@sha256:c87efda2e7017a992b3bd056410c5b048f56d63e6db543a15f0193bae309855c
+              image: ghcr.io/ozark-connect/network-optimizer:2.12.7@sha256:d9817b843ae802edee972fc102b3cdd10ca272c741eba9cba4211d05c61ca4a8
               command: ["sh", "-eu", "-c"]
               args:
                 - |
