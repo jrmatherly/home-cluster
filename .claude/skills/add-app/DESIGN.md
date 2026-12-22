@@ -58,18 +58,7 @@ Printed as the owner's or agent's hand steps, never written by the script:
 
 ## Convention checker
 
-The owner asked for it alongside the generator. `template/scripts/test_app_conventions.py` runs in `uv run --locked pytest template/scripts -q`, so CI and the Stop hook run it. Each rule was measured against every app on 2026-12-13 before it was kept:
-
-| Rule                                                                                                                          | Exceptions                   | Measured                                                                 |
-| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------ |
-| Every app folder has `ks.yaml.j2` and `app/kustomization.yaml.j2`                                                             | none                         | every app folder                                                         |
-| Every `resources:` and `components:` entry of every `kustomization.yaml.j2` exists as a `.j2` file or a folder                | none                         | gated lines included                                                     |
-| Every app folder is listed in its namespace kustomization                                                                     | none                         | gated lines included                                                     |
-| Every `ks.yaml.j2` has `interval: 1h` and `prune: true`, a `path:` under its own folder, and `targetNamespace:` its namespace | none                         | every `ks.yaml.j2`                                                       |
-| An app with `app/httproute.yaml.j2` has `app/networkpolicy.yaml.j2`, or its namespace has `shared/app/networkpolicy.yaml.j2`  | `flux-system/flux-instance`  | 9 apps lacked their own; `media/shared`'s policy covers the 8 media apps |
-| Every `namespace.yaml.j2` sets `pod-security.kubernetes.io/enforce`                                                           | `flux-system`, `kube-system` | as `flux-apps.md` (pod security) records                                 |
-
-Dropped: `postBuild.substituteFrom` on `cluster-secrets` has three exceptions (`external-secrets`, `onepassword-connect`, `etcd-snapshot`) whose reasons were not checked. A test fails when the route exception stops being needed. Mutating a scratch copy (a deleted NetworkPolicy, a listed file removed, an unlisted app) failed the matching rule each time.
+The owner asked for it alongside the generator. `template/scripts/test_app_conventions.py` runs in `uv run --locked pytest template/scripts -q`, so CI and the Stop hook run it. The rules, their exceptions and the reasons are in that file.
 
 ## Tests (Step 2 of the plan)
 

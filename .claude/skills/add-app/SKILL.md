@@ -23,12 +23,12 @@ postgres = false # true adds the cnpg-system dependsOn and prints the CNPG steps
 state = "sole-copy" # optional: "cache", or "sole-copy" for forceRename + retain
 ```
 
-A `gate` must already be a computed field, so a gated app's schema change comes first (`.claude/rules/validator.md`). The script refuses (exit 2, reason on stderr) a bad name, an app folder that exists, and an unknown gate, before it writes anything.
+A `gate` must already be a computed field, so a gated app's schema change comes first (`.claude/rules/validator.md`). The script refuses (exit 2, reason on stderr) a bad name, an app folder that exists, a name over 27 characters with a `secret`, and an unknown gate, before it writes anything.
 
 ## Steps
 
 1. Run `uv run --locked .claude/skills/add-app/scripts/add_app.py plan <spec.toml>` and show the owner the files and hand steps it prints. `plan` writes nothing.
 2. After the owner's yes, run the same command with `apply`. It writes the `.j2` files and the namespace kustomization edit only, and never opens `cluster.toml`.
 3. Hand the owner the printed `just template scaffold <section>` command. It names the section only when the gate is `<section>_enabled` for a top-level section of `cluster.sample.toml`; otherwise the section name is the owner's. The owner runs it; `cluster.toml` is theirs.
-4. Fill the stub values the checklist names (the `REPLACE-ME` image, the port), then run `just configure` bare, with no pipe, and `uv run --locked pytest template/scripts -q`. `test_app_conventions.py` checks the new app's layout.
+4. Fill the stub values the checklist names (the `REPLACE-ME` image, the port, and the ExternalSecret's `REPLACE_ME` key), then run `just configure` bare, with no pipe, and `uv run --locked pytest template/scripts -q`. `test_app_conventions.py` checks the new app's layout.
 5. Write `.claude/rules/apps/<app>.md` with `paths:` frontmatter on the app's namespace, shaped like the existing rule files, and work through the rest of the printed checklist.

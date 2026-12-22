@@ -214,6 +214,9 @@ spec:
   target:
     name: {spec.name}-secret
     creationPolicy: Owner
+    template:
+      data:
+        REPLACE_ME: "{{{{ .REPLACE_ME }}}}"
   dataFrom:
     - extract:
         key: {spec.secret}
@@ -306,6 +309,8 @@ def changes(spec: AppSpec, root: Path) -> tuple[dict[Path, str], dict[Path, str]
     """Return (files to create, files to edit), each path relative to the repo root."""
     if spec.gate and spec.gate not in computed_fields(root):
         raise Refused(f"gate {spec.gate!r} is not a computed field in template/scripts/validate.py")
+    if spec.secret and len(spec.name) > 27:
+        raise Refused(f"name {spec.name!r} is over 27 characters, too long for an ExternalSecret")
     ns_dir = APPS / spec.namespace
     app_dir = ns_dir / spec.name
     if (root / app_dir).exists():
@@ -377,7 +382,7 @@ def hand_steps(spec: AppSpec, root: Path) -> list[str]:
     if spec.secret:
         steps.append(
             f"Secret: a row per field of the vault item {spec.secret!r} in template/scripts/secret_map.py, "
-            "the keys listed in the ExternalSecret's target.template (.claude/rules/apps/external-secrets.md), "
+            "the REPLACE_ME key in the ExternalSecret's target.template replaced by those keys (.claude/rules/apps/external-secrets.md), "
             f"and, if a valuesFrom reads {spec.name}-secret, a placeholder for it in .github/flate/supply.yaml."
         )
     steps.append(

@@ -28,7 +28,8 @@ order, say which app is the riskiest and why, and name any open Renovate pull re
 ## Rollback
 
 Flux rolls back a failed Helm upgrade by itself. A pull request with `git revert <commit>` makes Git match, and
-approval covers merging it.
+approval covers merging it. An app labelled `home-cluster.io/remediation: manual` is not rolled back or reverted:
+say what its way back is.
 ```
 
 ## Auto run
