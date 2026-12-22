@@ -597,10 +597,10 @@ class Hindsight(Model):
     model_route: Literal["proxy", "api"] = "proxy"
     # The model for reflect and page refreshes; extraction always runs on Haiku.
     model: str = Field(default="claude-sonnet-5-5", pattern=r"^[A-Za-z0-9._-]+$")
-    # Also attaches the route to the external gateway, so the internet reaches it.
+    # Also serves it on the external gateway, so the internet reaches it.
     public: bool = False
     # The Cloudflare Zero Trust team and the audience tag of the host's Access application.
-    # The tunnel refuses a request that does not carry that application's signed token.
+    # The external gateway refuses a request without that application's signed token.
     access_team: str = Field(default="", pattern=r"^[a-z0-9-]*$")
     access_aud: str = Field(default="", pattern=r"^([a-f0-9]{64})?$")
 
@@ -611,8 +611,8 @@ class Hindsight(Model):
                 raise ValueError(f"hindsight.{name} requires enabled")
         if self.public and not (self.access_team and self.access_aud):
             raise ValueError(
-                "hindsight.public requires access_team and access_aud: the tunnel checks every "
-                "request against that Access application"
+                "hindsight.public requires access_team and access_aud: the gateway checks "
+                "every request against that Access application"
             )
         return self
 
@@ -1345,8 +1345,8 @@ class Config(Model):
             )
         if self.hindsight.public and self.ingress.mode != "cloudflare-tunnel":
             raise ValueError(
-                "hindsight.public requires ingress.mode 'cloudflare-tunnel': Cloudflare Access "
-                "locks the host, and a forwarded port would bypass it"
+                "hindsight.public requires ingress.mode 'cloudflare-tunnel': the host is served "
+                "only behind Cloudflare Access"
             )
         if self.assay_enabled and not self.postgres_backup_enabled:
             raise ValueError("assay requires postgres.backup: its database is backed up there")

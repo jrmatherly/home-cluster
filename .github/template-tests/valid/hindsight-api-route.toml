@@ -38,6 +38,8 @@ enabled = true
 enabled = true
 model_route = "api"
 model = "claude-haiku-5-5"
+access_team = "example"
+access_aud = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
 [[nodes]]
 name = "k8s-0"

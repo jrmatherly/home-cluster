@@ -10,11 +10,6 @@ spec:
     - name: envoy-internal
       namespace: network
       sectionName: https
-#% if hindsight.public %#
-    - name: envoy-external
-      namespace: network
-      sectionName: https
-#% endif %#
   rules:
     # Only these two paths: /metrics, /docs and /openapi.json answer without a key.
     - matches:
@@ -27,4 +22,52 @@ spec:
       backendRefs:
         - name: hindsight
           port: 8888
+#% if hindsight.public %#
+---
+# A route of its own, so that the policy below does not ask for the token at home.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hindsight-public
+spec:
+  hostnames: ["hindsight.${SECRET_DOMAIN}"]
+  parentRefs:
+    - name: envoy-external
+      namespace: network
+      sectionName: https
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /v1
+        - path:
+            type: Exact
+            value: /health
+      backendRefs:
+        - name: hindsight
+          port: 8888
+---
+# Refuses a request without the token Cloudflare Access signs, so the host stays closed if its
+# Access application is deleted or mistyped. Not the tunnel's own check: cloudflared compares
+# host names case-sensitively, so HINDSIGHT.<domain> would fall to the unchecked wildcard.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: hindsight-public
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: hindsight-public
+  jwt:
+    providers:
+      - name: cloudflare-access
+        issuer: "https://#{ hindsight.access_team }#.cloudflareaccess.com"
+        audiences: ["#{ hindsight.access_aud }#"]
+        remoteJWKS:
+          uri: "https://#{ hindsight.access_team }#.cloudflareaccess.com/cdn-cgi/access/certs"
+        extractFrom:
+          headers:
+            - name: Cf-Access-Jwt-Assertion
+#% endif %#
 #% endif %#

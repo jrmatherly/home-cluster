@@ -5,7 +5,6 @@ API key (.claude/rules/apps/hindsight.md).
 """
 
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -75,27 +74,41 @@ def test_only_the_proxy_route_reaches_the_proxy(route):
     assert "kubernetes.io/metadata.name: hindsight\n" in policy
 
 
-def test_only_public_attaches_the_external_gateway(route):
+def test_only_public_is_served_outside_and_only_with_an_access_token(route):
     name, apps = route
-    text = (apps / "hindsight/hindsight/app/httproute.yaml").read_text()
-    assert ("name: envoy-external" in text) == (name == "proxy")
+    docs = yaml.safe_load_all((apps / "hindsight/hindsight/app/httproute.yaml").read_text())
+    objects = {(doc["kind"], doc["metadata"]["name"]): doc["spec"] for doc in docs}
+    gateways = {
+        route_name: [parent["name"] for parent in spec["parentRefs"]]
+        for (kind, route_name), spec in objects.items()
+        if kind == "HTTPRoute"
+    }
+    # The api fixture sets the Access fields but not public, so they alone must open nothing.
+    public = {"hindsight-public": ["envoy-external"]} if name == "proxy" else {}
+    assert gateways == {"hindsight": ["envoy-internal"]} | public
     # /metrics, /docs and /openapi.json answer without a key, so no other path may be routed.
-    assert re.findall(r"value: (\S+)", text) == ["/v1", "/health"]
-
-
-def test_the_tunnel_checks_access_before_it_serves_a_public_hindsight(route):
-    name, apps = route
-    release = yaml.safe_load((apps / "network/cloudflare-tunnel/app/helmrelease.yaml").read_text())
-    config = release["spec"]["values"]["configMaps"]["config"]["data"]["config.yaml"]
-    rules = yaml.safe_load(config)["ingress"]
-    hosts = [rule.get("hostname") for rule in rules]
-    if name == "api":
-        assert "hindsight.${SECRET_DOMAIN}" not in hosts
-        return
-    # The first matching rule wins, and the wildcard checks nothing.
-    rule = rules[hosts.index("hindsight.${SECRET_DOMAIN}")]
-    wildcard = rules[hosts.index("*.${SECRET_DOMAIN}")]
-    assert rules.index(rule) < rules.index(wildcard)
-    access = rule["originRequest"].pop("access")
-    assert access == {"required": True, "teamName": "example", "audTag": ["0123456789abcdef" * 4]}
-    assert rule | {"hostname": wildcard["hostname"]} == wildcard
+    # A rule without matches, or a match without a path, would route every path.
+    for route_name in gateways:
+        assert [rule.get("matches") for rule in objects["HTTPRoute", route_name]["rules"]] == [
+            [
+                {"path": {"type": "PathPrefix", "value": "/v1"}},
+                {"path": {"type": "Exact", "value": "/health"}},
+            ]
+        ]
+    policies = {key[1]: spec for key, spec in objects.items() if key[0] == "SecurityPolicy"}
+    assert set(policies) == set(public)
+    if public:
+        policy = policies["hindsight-public"]
+        assert [ref["name"] for ref in policy["targetRefs"]] == ["hindsight-public"]
+        team = "https://example.cloudflareaccess.com"
+        assert policy["jwt"] == {
+            "providers": [
+                {
+                    "name": "cloudflare-access",
+                    "issuer": team,
+                    "audiences": ["0123456789abcdef" * 4],
+                    "remoteJWKS": {"uri": f"{team}/cdn-cgi/access/certs"},
+                    "extractFrom": {"headers": [{"name": "Cf-Access-Jwt-Assertion"}]},
+                }
+            ]
+        }
