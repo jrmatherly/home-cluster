@@ -31,7 +31,7 @@ spec:
     app:
       image:
         repository: ghcr.io/jrmatherly/ai-kb-app
-        tag: v2026.11.13@sha256:16f6e4f348eaf640615b7c1e591833eeb27ed7da28307cbef2b6402748986337
+        tag: v2026.11.13@sha256:15c4f3a952b2aaf000a2271cb8d4696fd74909b03210ef1bbb738b65d4e14a51
       # The data-files volume is local-path, which one node mounts at a time.
       strategy:
         type: Recreate
@@ -147,15 +147,15 @@ spec:
     frontend:
       image:
         repository: ghcr.io/jrmatherly/ai-kb-ui
-        tag: v2026.11.13@sha256:3c6f1c125b9582add1682f09284ae5e3e0ee68167c44bcc5f65b3ca5bb128ccb
+        tag: v2026.11.13@sha256:e1a7e40eedcbe658a1a1fa92b491b5ff33330afdb9e87a99c99dd202c50c410a
     website:
       image:
         repository: ghcr.io/jrmatherly/ai-kb-website
-        tag: v2026.11.13@sha256:54c1a8e844802b898515067b416fff73b758a287f4a24a0cfc012e8a3cecf618
+        tag: v2026.11.13@sha256:4d9d7032050555575518c09d02f8a243e6f829d2f49ccfda4581a4afd1bda5e2
     docreader:
       image:
         repository: ghcr.io/jrmatherly/ai-kb-docreader
-        tag: v2026.11.13@sha256:919706227da7965e69696945868cc0d0f74b9c98e5f7358b3e574075edbe70d4
+        tag: v2026.11.13@sha256:4f18f04ccc7db52653d8dcca5f62bfccae8165c7f8d869295489e99e455fc035
     postgresql:
       enabled: false
     externalDatabase:
