@@ -17,7 +17,7 @@ This guide takes Hindsight from the templates in Git to a working memory server.
 
 ## What it is
 
-It is served at `https://hindsight.${SECRET_DOMAIN}` on the internal gateway only. Every request to `/v1` needs `Authorization: Bearer <token>`, where the token is the `TENANT_API_KEY` field of the vault item `hindsight`. The gateway routes `/v1` and `/health` and nothing else, because the metrics and API description pages answer without a key.
+It is served at `https://hindsight.${SECRET_DOMAIN}` on the internal gateway, and also on the external gateway with `public = true` ([Reach it away from home](#reach-it-away-from-home)). Every request to `/v1` needs `Authorization: Bearer <token>`, where the token is the `TENANT_API_KEY` field of the vault item `hindsight`. The gateway routes `/v1` and `/health` and nothing else, because the metrics and API description pages answer without a key.
 
 <Aside type="caution">
 The memories hold the text of coding sessions. The hooks redact known key formats, not passwords or opaque tokens, so treat the database and its dumps as sensitive.
@@ -70,6 +70,30 @@ curl -s -o /dev/null -w '%{http_code}\n' https://hindsight.${SECRET_DOMAIN}/metr
 ```
 
 They print `200`, `401`, `200` and `404`. Then save one memory and ask one question, which proves the model route.
+
+## Reach it away from home
+
+`public = true` also serves the host through the Cloudflare tunnel, behind a Cloudflare Access application. The tunnel checks every request for that application's signed token, so the host closes if the application is ever deleted.
+
+<Aside type="caution">
+This path has not been tested from outside the home network yet. Cloudflare's Bot Fight Mode may challenge the hooks, which are not browsers, and the Free plan cannot exempt one host. Step 1 tests that before anything is published.
+</Aside>
+
+1. On a phone hotspot, call a host that is already public, such as Pocket ID when it is:
+
+    ```sh
+    node -e 'fetch("https://auth.${SECRET_DOMAIN}/.well-known/openid-configuration").then(r=>console.log(r.status,r.headers.get("cf-mitigated"),r.headers.get("cf-ray")))'
+    ```
+
+    `200` with a `cf-ray` value is a pass. `403` or `challenge` means Bot Fight Mode blocks the hooks. No `cf-ray` means the request did not go through Cloudflare.
+2. In Cloudflare Zero Trust, create a service token. It lasts one year by default. Store its ID and secret in 1Password, and turn on the "Expiring Access Service Token" notification: an expired token fails only away from home, and without an error in the session.
+3. Create a self-hosted Access application for `hindsight.${SECRET_DOMAIN}` with one policy: action Service Auth, including that token. Add no Allow policy, so there is no login page. Then read it back: the host must match exactly, and Service Auth must be the only policy.
+4. Check that strict service token authentication is on, under Access settings. A refused token then gets a `401` or `403` instead of a redirect.
+5. In `[hindsight]`, set `access_team` to the Zero Trust team name, `access_aud` to the application's Audience (AUD) tag, and `public = true`. The validator refuses `public` without the other two. Run `just configure`, commit and push.
+6. Give the hooks the token as two fixed headers, `CF-Access-Client-Id` and `CF-Access-Client-Secret`. Use hook package 0.10.1 or later: older versions also send them to another host on a redirect.
+7. Test from the hotspot again. At home the name resolves to the internal gateway, so a test there proves nothing. Without the service token, Cloudflare answers `401` or `403`. With the token but no bearer key, Hindsight answers `401`. With both, `/v1/default/banks` answers `200`.
+
+Cloudflare cuts off a request that runs longer than 125 seconds. The zone's own firewall rules apply too, country blocks included. Cloudflare also handles the memory text unencrypted at its edge. If the computer is lost, revoke the service token first, then change `TENANT_API_KEY`. To close the host again, set `public = false`, render and push. Use at home is unaffected.
 
 ## Backup and restore
 
@@ -135,7 +159,7 @@ Turning it off deletes the database. Keep a copy first:
 ## Known limits
 
 - One shared key and no accounts.
-- Away from home the server is reachable only through a VPN. Without it, coding sessions go on without memory, and unsent saves are retried for three days.
+- Without `public = true`, the server is reachable away from home only through a VPN. When it cannot be reached, coding sessions go on without memory, and unsent saves are retried for three days.
 - With `[observability]`, two alerts cover it: one when saves keep failing, one when the server is down. There is no dashboard and no web page.
 
 ## Sources

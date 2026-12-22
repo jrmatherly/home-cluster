@@ -415,6 +415,23 @@
           "pattern": "^[A-Za-z0-9._-]+$",
           "title": "Model",
           "type": "string"
+        },
+        "public": {
+          "default": false,
+          "title": "Public",
+          "type": "boolean"
+        },
+        "access_team": {
+          "default": "",
+          "pattern": "^[a-z0-9-]*$",
+          "title": "Access Team",
+          "type": "string"
+        },
+        "access_aud": {
+          "default": "",
+          "pattern": "^([a-f0-9]{64})?$",
+          "title": "Access Aud",
+          "type": "string"
         }
       },
       "title": "Hindsight",
@@ -1472,7 +1489,10 @@
       "default": {
         "enabled": false,
         "model_route": "proxy",
-        "model": "claude-sonnet-5-5"
+        "model": "claude-sonnet-5-5",
+        "public": false,
+        "access_team": "",
+        "access_aud": ""
       }
     },
     "assay": {

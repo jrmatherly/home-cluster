@@ -5,12 +5,14 @@ API key (.claude/rules/apps/hindsight.md).
 """
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 from typing import NamedTuple
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / ".github/template-tests/valid"
@@ -32,6 +34,7 @@ API = {
     "networkpolicy": "cidr: 0.0.0.0/0",
 }
 ROUTES = {
+    # public.toml also sets hindsight.public.
     "proxy": Route("public.toml", PROXY, API),
     "api": Route("hindsight-api-route.toml", API, PROXY | {"helmrelease": "LLM_BASE_URL"}),
 }
@@ -70,3 +73,29 @@ def test_only_the_proxy_route_reaches_the_proxy(route):
     assert "key: hindsight\n" in (proxy / "externalsecret.yaml").read_text()
     policy = (proxy / "networkpolicy.yaml").read_text()
     assert "kubernetes.io/metadata.name: hindsight\n" in policy
+
+
+def test_only_public_attaches_the_external_gateway(route):
+    name, apps = route
+    text = (apps / "hindsight/hindsight/app/httproute.yaml").read_text()
+    assert ("name: envoy-external" in text) == (name == "proxy")
+    # /metrics, /docs and /openapi.json answer without a key, so no other path may be routed.
+    assert re.findall(r"value: (\S+)", text) == ["/v1", "/health"]
+
+
+def test_the_tunnel_checks_access_before_it_serves_a_public_hindsight(route):
+    name, apps = route
+    release = yaml.safe_load((apps / "network/cloudflare-tunnel/app/helmrelease.yaml").read_text())
+    config = release["spec"]["values"]["configMaps"]["config"]["data"]["config.yaml"]
+    rules = yaml.safe_load(config)["ingress"]
+    hosts = [rule.get("hostname") for rule in rules]
+    if name == "api":
+        assert "hindsight.${SECRET_DOMAIN}" not in hosts
+        return
+    # The first matching rule wins, and the wildcard checks nothing.
+    rule = rules[hosts.index("hindsight.${SECRET_DOMAIN}")]
+    wildcard = rules[hosts.index("*.${SECRET_DOMAIN}")]
+    assert rules.index(rule) < rules.index(wildcard)
+    access = rule["originRequest"].pop("access")
+    assert access == {"required": True, "teamName": "example", "audTag": ["0123456789abcdef" * 4]}
+    assert rule | {"hostname": wildcard["hostname"]} == wildcard

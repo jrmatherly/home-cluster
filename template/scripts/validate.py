@@ -597,12 +597,23 @@ class Hindsight(Model):
     model_route: Literal["proxy", "api"] = "proxy"
     # The model for reflect and page refreshes; extraction always runs on Haiku.
     model: str = Field(default="claude-sonnet-5-5", pattern=r"^[A-Za-z0-9._-]+$")
+    # Also attaches the route to the external gateway, so the internet reaches it.
+    public: bool = False
+    # The Cloudflare Zero Trust team and the audience tag of the host's Access application.
+    # The tunnel refuses a request that does not carry that application's signed token.
+    access_team: str = Field(default="", pattern=r"^[a-z0-9-]*$")
+    access_aud: str = Field(default="", pattern=r"^([a-f0-9]{64})?$")
 
     @model_validator(mode="after")
     def check(self) -> Self:
-        for name in ("model_route", "model"):
+        for name in ("model_route", "model", "public", "access_team", "access_aud"):
             if getattr(self, name) != type(self).model_fields[name].default and not self.enabled:
                 raise ValueError(f"hindsight.{name} requires enabled")
+        if self.public and not (self.access_team and self.access_aud):
+            raise ValueError(
+                "hindsight.public requires access_team and access_aud: the tunnel checks every "
+                "request against that Access application"
+            )
         return self
 
 
@@ -1331,6 +1342,11 @@ class Config(Model):
         if self.hindsight_enabled and not self.volume_backup_enabled:
             raise ValueError(
                 "hindsight requires volume_backup: its database is backed up by a nightly dump there"
+            )
+        if self.hindsight.public and self.ingress.mode != "cloudflare-tunnel":
+            raise ValueError(
+                "hindsight.public requires ingress.mode 'cloudflare-tunnel': Cloudflare Access "
+                "locks the host, and a forwarded port would bypass it"
             )
         if self.assay_enabled and not self.postgres_backup_enabled:
             raise ValueError("assay requires postgres.backup: its database is backed up there")
