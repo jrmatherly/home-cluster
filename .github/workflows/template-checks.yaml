@@ -34,6 +34,7 @@ jobs:
   tests:
     name: tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -65,6 +66,7 @@ jobs:
   fixtures:
     name: fixtures
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     outputs:
@@ -85,6 +87,7 @@ jobs:
     needs: fixtures
     name: render (${{ matrix.fixture }})
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     strategy:
@@ -117,9 +120,20 @@ jobs:
       - name: Schema
         run: taplo check --schema "file://$PWD/cluster.schema.json" ./cluster.toml
 
+      # kubeconform never checks a cached schema for updates, so the key starts afresh each week.
+      - name: Schema cache key
+        id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Schema cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/kubeconform
+          key: kubeconform-${{ matrix.fixture }}-${{ steps.week.outputs.week }}-${{ hashFiles('template/resources/kubeconform.sh') }}
+
       # check-layout, render, kubeconform and a topf render with a throwaway bundle.
       - name: just configure
-        run: just configure
+        run: KUBECONFORM_CACHE="$HOME/.cache/kubeconform" just configure
 
       - name: oxfmt on the render
         run: oxfmt --check ./bootstrap ./kubernetes ./talos
@@ -132,11 +146,12 @@ jobs:
       - render
     name: Template - Success
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Any jobs failed?
-        if: ${{ contains(needs.*.result, 'failure') }}
+      # A job that hits its time limit ends as cancelled, not failed.
+      - name: Any jobs failed or cancelled?
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
         run: exit 1
 
       - name: All jobs passed or skipped?
-        if: ${{ !(contains(needs.*.result, 'failure')) }}
         run: echo "All jobs passed or skipped" && echo "${{ toJSON(needs.*.result) }}"

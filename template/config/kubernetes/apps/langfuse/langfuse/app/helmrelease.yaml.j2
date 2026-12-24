@@ -81,7 +81,7 @@ spec:
       web:
         image:
           repository: ghcr.io/langfuse/langfuse
-          tag: 4.103.0@sha256:6c0d8888d9af9477e1bb949de02ccc1ff434f7e494625ce28fb1bf7f99bb59d2
+          tag: 4.105.0@sha256:e624f3c74093c8c3824adae1e2aca9e671f4a570fd77a514b83702ae8322a2b7
         pod:
           additionalEnv:
             - name: LANGFUSE_DEFAULT_ORG_ID
@@ -116,7 +116,7 @@ spec:
       worker:
         image:
           repository: ghcr.io/langfuse/langfuse-worker
-          tag: 4.103.0@sha256:ad37a71beb6fe7b867cc409a1e490102c4eba99feaa4f4685c5e4d033510d9ef
+          tag: 4.105.0@sha256:7f25047285bf1dc7f3e76bcf58cf96f8875543499595a4440819983f0d09823a
         # The probe checks Postgres through langfuse-db-rw, which flips during a CNPG instance
         # restart; three kills on 2026-10-30 were that, not the worker.
         livenessProbe:
