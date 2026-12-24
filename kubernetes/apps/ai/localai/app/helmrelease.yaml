@@ -25,7 +25,7 @@ spec:
               # The CPU build. The llama-cpp backend image below carries its own CUDA 12.8
               # runtime libraries, loader and libc; only the driver comes from the host.
               repository: quay.io/go-skynet/local-ai
-              tag: v5.3.0@sha256:251caca25f7544de6d276c6d0786aa5330a86cac471645899784218af3ffd862
+              tag: v5.3.1@sha256:f0f8ec6b36a5987277f6c063210f9d52dc08bc8896f124254b8fff00b7885c42
             env:
               # Closes every API route but /healthz, /readyz and discovery to a request without
               # the key; a legacy key grants full admin, which is why the gallery endpoint and
@@ -112,7 +112,7 @@ spec:
       # is the backend name, so it must be llama-cpp.
       backends-llama-cpp:
         type: image
-        image: quay.io/go-skynet/local-ai-backends:v5.3.0-gpu-nvidia-cuda-12-llama-cpp@sha256:412332dd866440dd913ec0232c7fb91e4d4b02b6a2cf0a33957d9e49524028fb
+        image: quay.io/go-skynet/local-ai-backends:v5.3.1-gpu-nvidia-cuda-12-llama-cpp@sha256:ecaf5bda8d634c3ad2ca1282be2a6e1f5fe0f9402649e95af53a5e63ff9956c7
         globalMounts:
           - path: /backends/llama-cpp
             readOnly: true
