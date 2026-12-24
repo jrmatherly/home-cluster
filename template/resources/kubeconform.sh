@@ -10,13 +10,15 @@ KUBERNETES_DIR=$1
 # therefore repeated a doomed GitHub lookup for each custom kind, and one timeout failed the run.
 # So each kind goes only to the source that has it. The built-in kinds stay on GitHub's set,
 # because the other one accepts an unknown top-level field on them. apiextensions.k8s.io is left
-# out: GitHub's set has no CustomResourceDefinition.
-builtin_groups='"v1" "admissionregistration.k8s.io" "apiregistration.k8s.io" "apps" "authentication.k8s.io" "authorization.k8s.io" "autoscaling" "batch" "certificates.k8s.io" "coordination.k8s.io" "discovery.k8s.io" "events.k8s.io" "flowcontrol.apiserver.k8s.io" "networking.k8s.io" "node.k8s.io" "policy" "rbac.authorization.k8s.io" "resource.k8s.io" "scheduling.k8s.io" "storage.k8s.io"'
+# out: GitHub's set has no CustomResourceDefinition. A kind with no schema fails the run, because
+# skipping it would hide a group missing here; one that has none anywhere goes in -skip below.
+builtin_groups='"v1" "admissionregistration.k8s.io" "apiregistration.k8s.io" "apps" "authentication.k8s.io" "authorization.k8s.io" "autoscaling" "batch" "certificates.k8s.io" "coordination.k8s.io" "discovery.k8s.io" "events.k8s.io" "flowcontrol.apiserver.k8s.io" "lifecycle.k8s.io" "networking.k8s.io" "node.k8s.io" "policy" "rbac.authorization.k8s.io" "resource.k8s.io" "scheduling.k8s.io" "storage.k8s.io" "storagemigration.k8s.io"'
 
 # CI sets KUBECONFORM_CACHE to keep the schemas between runs. Elsewhere they last for one run.
 schema_cache="${KUBECONFORM_CACHE:-}"
 if [[ -z "${schema_cache}" ]]; then
-    schema_cache="$(mktemp -d)"
+    # macOS mktemp ignores TMPDIR, the one temporary folder the Bash sandbox allows.
+    schema_cache="$(mktemp -d "${TMPDIR:-/tmp}/kubeconform.XXXXXX")"
     trap 'rm -rf "${schema_cache}"' EXIT
 fi
 mkdir -p "${schema_cache}"
@@ -25,7 +27,6 @@ kustomize_args=("--load-restrictor=LoadRestrictionsNone")
 kustomize_config="kustomization.yaml"
 kubeconform_args=(
     "-strict"
-    "-ignore-missing-schemas"
     "-skip"
     # DNSEndpoint joins Gateway and HTTPRoute: its hostnames hold Flux placeholders
     # such as the external gateway name, which the hostname pattern the schema gained
