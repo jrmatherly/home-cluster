@@ -41,10 +41,13 @@
       "Bash(op * document *)",
       "mcp__terminal__run_in_terminal",
       "Bash(topf apply *)",
+      "Bash(topf * apply*)",
       "Bash(topf upgrade *)",
+      "Bash(topf * upgrade*)",
       "Bash(topf reset *)",
-      "Bash(talosctl apply-config *)",
-      "Bash(talosctl * apply-config *)",
+      "Bash(topf * reset*)",
+      "Bash(talosctl apply*)",
+      "Bash(talosctl * apply*)",
       "Bash(talosctl upgrade *)",
       "Bash(talosctl * upgrade*)",
       "Bash(talosctl upgrade-k8s *)",
@@ -174,7 +177,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --quiet --script \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop.py\"; rc=$?; [ $rc = 0 ] || echo \"{\\\"systemMessage\\\":\\\"Template check hook did not run (exit $rc); try mise trust in this checkout, or run the hook by hand to see the error\\\"}\"",
+            "command": "uv run --quiet --script \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop.py\"; rc=$?; [ $rc = 0 ] || echo \"{\\\"systemMessage\\\":\\\"Template check hook did not run (exit $rc); try mise trust in this checkout, or see the error with: echo {} | uv run --script .claude/hooks/stop.py\\\"}\"",
             "timeout": 180,
             "statusMessage": "Checking templates against the test fixtures"
           }
