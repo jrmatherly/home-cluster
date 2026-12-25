@@ -789,6 +789,19 @@
           "default": null,
           "title": "Schematic Id"
         },
+        "talos_version": {
+          "anyOf": [
+            {
+              "pattern": "^v\\d+\\.\\d+\\.\\d+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Talos Version"
+        },
         "mtu": {
           "default": 1500,
           "maximum": 9000,

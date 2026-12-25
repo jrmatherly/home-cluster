@@ -15,6 +15,10 @@ nodes:
     ip: "#{ item.address }#"
     role: #{ 'control-plane' if item.controller else 'worker' }#
     schematicId: "#{ item.schematic_id }#"
+    #% if item.talos_version %#
+    # Held back from the cluster's talosVersion, and Renovate does not update it.
+    talosVersion: #{ item.talos_version }#
+    #% endif %#
     #% if item.secureboot %#
     secureboot: true
     #% endif %#

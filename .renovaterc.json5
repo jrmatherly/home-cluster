@@ -344,7 +344,7 @@
       allowedVersions: "<0.81.0",
     },
     {
-      description: "Talos 1.14 supports Kubernetes up to 1.37 (MaximumKubernetesVersion 1.37.99 in its talos114 compatibility package, PR #242, 2026-12-17); 1.37 patches still come. Lift this once every node runs Talos 1.15, which supports 1.38",
+      description: "Talos 1.14 supports Kubernetes up to 1.37 (MaximumKubernetesVersion 1.37.99 in its talos114 compatibility package, PR #242, 2026-12-17); 1.37 patches still come. Lift this once every node runs Talos 1.15, which supports 1.38; k8s-gpu-1 is held on 1.14 for its GPU driver (.claude/rules/apps/localai.md)",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/siderolabs/kubelet"],
       allowedVersions: "<1.38",

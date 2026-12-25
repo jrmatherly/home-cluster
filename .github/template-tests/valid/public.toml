@@ -223,6 +223,7 @@ mtu = 1500
 secureboot = true
 encrypt_disk = true
 kernel_modules = ["nvidia", "nvidia_uvm"]
+talos_version = "v1.14.9"
 
 # k8s-1 is the nvidia node, which may not run gVisor.
 [[nodes]]
