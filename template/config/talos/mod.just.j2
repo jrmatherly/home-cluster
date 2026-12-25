@@ -211,13 +211,13 @@ render:
 [doc('Reset all nodes back to maintenance mode (DESTRUCTIVE)')]
 [group('talos')]
 reset:
-    just talos topf reset --confirm=false
+    just talos topf reset --reboot=true --confirm=false
 
 [confirm("This will reset node " + node + " to maintenance mode — continue? [y/N]")]
 [doc('Reset a single node back to maintenance mode (DESTRUCTIVE)')]
 [group('talos')]
 reset-node node:
-    just talos topf reset --nodes-filter "^{{ node }}$" --confirm=false
+    just talos topf reset --nodes-filter "^{{ node }}$" --reboot=true --confirm=false
 
 [arg('wait', pattern='wait|no-wait')]
 [doc('Bring a node back after maintenance: wait for Ready and etcd, uncordon, wait for its pods (no-wait skips that last step)')]

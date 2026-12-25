@@ -6,3 +6,8 @@ content: |
     discard_unpacked_layers = false
   [plugins."io.containerd.cri.v1.runtime"]
     device_ownership_from_security_context = true
+  # Talos 1.15 turns this on: every unpacked image layer then flushes the whole disk that etcd
+  # shares, and slow flushes have stalled etcd here. The cost: a power loss during a pull can
+  # leave a broken image ("exec format error"), which `talosctl image rm` clears.
+  [plugins."io.containerd.service.v1.diff-service"]
+    sync_fs = false
