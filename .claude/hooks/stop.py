@@ -4,9 +4,10 @@
 """Stop hook: block the turn while template changes fail the template checks.
 
 Renders every valid fixture in a scratch copy of the working tree, so it never
-needs the real cluster.toml or secrets, then runs the checks CI runs. Exits 2
-with the failure so Claude fixes it before finishing; exits 0 when nothing
-relevant changed, the last passing state is unchanged, or the checks pass.
+needs the real cluster.toml or secrets, then runs the checks CI runs. Prints a
+block decision with the failure so Claude fixes it before finishing; prints
+nothing when nothing relevant changed, the last passing state is unchanged, or
+the checks pass.
 """
 
 import hashlib
@@ -211,13 +212,11 @@ def main() -> int:
         shutil.rmtree(scratch, ignore_errors=True)
 
     if failures:
-        print(
-            "Template checks failed (fixtures in .github/template-tests/valid). Fix these before finishing:\n",
-            file=sys.stderr,
-        )
-        print("\n\n".join(failures), file=sys.stderr)
+        # JSON, not exit 2: Claude Code lets the turn end when stderr says "No such file".
+        reason = "Template checks failed (fixtures in .github/template-tests/valid). Fix these before finishing:\n\n"
+        print(json.dumps({"decision": "block", "reason": reason + "\n\n".join(failures)}))
         FAIL_STAMP.write_text(current)
-        return 2
+        return 0
     if complete:
         PASS_STAMP.write_text(current)
     return 0
