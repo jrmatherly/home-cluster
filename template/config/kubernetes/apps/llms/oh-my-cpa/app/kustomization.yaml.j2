@@ -12,4 +12,7 @@ resources:
   - ./httproute.yaml
   - ./networkpolicy.yaml
   - ./ocirepository.yaml
+  #% if observability_enabled %#
+  - ./servicemonitor.yaml
+  #% endif %#
 #% endif %#

@@ -31,6 +31,8 @@ spec:
               OMCPA_USAGE_INGEST_MODE: subscribe
               # The updater needs the Docker socket.
               OMCPA_UPDATER_ENABLED: "false"
+              # No sign-in on this port: the NetworkPolicy admits only Prometheus.
+              OMCPA_METRICS_LISTEN_ADDR: ":9464"
             envFrom:
               - secretRef:
                   name: oh-my-cpa-secret
@@ -79,6 +81,8 @@ spec:
         ports:
           http:
             port: *port
+          metrics:
+            port: 9464
     persistence:
       # The SQLite database, the only copy. The app writes nothing outside /data.
       data:
