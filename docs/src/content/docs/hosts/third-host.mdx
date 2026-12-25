@@ -11,7 +11,7 @@ Decided: no new disks, all media wiped and rebuilt by Sonarr and Radarr, RAIDZ2 
 
 ## Status on 2026-12-24
 
-The media host runs Proxmox 9.2 with everything on this page in place: the pool `tank` (6.92 TiB available when built), the Plex LXC, the USB media tier, VM 135 `k8s-worker-4` and, since 2026-10-10, VM 123 `k8s-cp-3`. The steps stay as the way to rebuild the host. If the disks survive, skip Phase 4 step 1 and the USB tier's format step, because both erase the media: import the existing pool with `zpool import -f tank` instead (standard ZFS, not rehearsed here).
+The media host runs Proxmox 9.2 with everything on this page in place: the pool `tank` (6.92 TiB available when built), the Plex LXC, the USB media tier, VM 135 `k8s-worker-4` and, since 2026-10-10, VM 123 `k8s-cp-3`. The steps stay as the way to rebuild the host, except VM 123, which node maintenance rebuilds ("One control plane per host"). If the disks survive, skip three steps, because each one erases data: Phase 4 step 1 (the pool), the wipe and label in Phase 4 step 4 (the backups and the USB media) and the format step of the USB media tier. Import the existing pool with `zpool import -f tank` instead (standard ZFS, not rehearsed here).
 
 One of the five WD Blue disks (`<failed member serial>`) failed its long self-test on 2026-10-07 (read failure, one pending sector, 14 offline-uncorrectable, 64699 power-on hours) and is not in the pool. The other four passed on 2026-10-08 with no reallocated, pending or uncorrectable sectors. The failed disk was left in the case at `/dev/sdc`, unused.
 
@@ -138,7 +138,7 @@ id <proxmox service account> && pveum user list   # the account and its @pam use
 
     Check. A test mail from "Proxmox `<media host name>`" in the inbox, a test message in the Discord channel, and `pvesh get /cluster/notifications/matchers` listing `all-to-mail`, `urgent-to-discord` and `default-matcher` with `disable` set.
 
-4. Wipe the USB disks (`wipefs -a` on each), then label the smallest as backup media. Add it as a Proxmox directory storage named `usb-backup` (Datacenter, Storage, Add, Directory, content `VZDump backup file`) and set a nightly `vzdump` of the Plex LXC and the worker VM to it (Datacenter, Backup, Add). `usb-backup.sh` in the private scripts directory does the storage and the job, as a dry run unless `CONFIRM=yes`. There is no off-site copy. The other six become the USB media tier (section below).
+4. With new or empty USB disks only, wipe them (`wipefs -a` on each) and label the smallest as backup media. The wipe destroys the only `vzdump` backups if the old disks are attached. Add it as a Proxmox directory storage named `usb-backup` (Datacenter, Storage, Add, Directory, content `VZDump backup file`) and set a nightly `vzdump` of the Plex LXC and the worker VM to it (Datacenter, Backup, Add). `STAGE=storage usb-backup.sh`, in the private scripts directory, does the storage and the job, as a dry run unless `CONFIRM=yes`. Without `STAGE` the script runs its `disks` stage, which wipes disks. There is no off-site copy. The other six become the USB media tier (section below).
 
 Check.
 
