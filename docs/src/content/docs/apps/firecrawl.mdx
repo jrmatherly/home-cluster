@@ -21,7 +21,7 @@ This guide takes Firecrawl from the templates in Git to a working scraping API. 
 It is served at `https://firecrawl.${SECRET_DOMAIN}` on the internal gateway, and at `http://firecrawl-api.firecrawl.svc.cluster.local:3002` inside the cluster.
 
 <Aside type="caution">
-The self-hosted API has no login of its own. Firecrawl's authentication needs its cloud database schema, and the functions that look a key up are not published. The gateway asks for a key instead: a request to `https://firecrawl.${SECRET_DOMAIN}` needs `Authorization: Bearer <token>`, where the token is the `GATEWAY_API_KEY` field of the vault item `firecrawl`. A call to the Service inside the cluster passes no gateway and needs no key, so the NetworkPolicy decides who can make one. Each extract call spends the pooled CLIProxyAPI logins.
+The self-hosted API has no login of its own. Firecrawl's authentication needs its cloud database schema, and the functions that look a key up are not published. The gateway asks for a key instead: a request to `https://firecrawl.${SECRET_DOMAIN}` needs `Authorization: Bearer <token>`, where the token is the `GATEWAY_API_KEY` field of the vault item `firecrawl`. A call to the Service inside the cluster passes no gateway and needs no key, so the NetworkPolicy decides who can make one. Each JSON-format scrape spends the pooled CLIProxyAPI logins.
 </Aside>
 
 | Feature | Self-hosted |

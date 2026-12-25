@@ -100,9 +100,8 @@ After the merge and `just kube reconcile`:
 
 - vMCP's `401` answer names the internal token-check URL and dial errors. Low severity, known.
 - ToolHive (0.77.0 through 0.79.1, and kept on 0.80.0 until a smoke run passes without the setting) checks tokens over plain HTTP only with URL validation turned off in vMCP, so the network policy is the fence. The setting goes when a ToolHive release fixes it.
-- ToolHive updates arrive as one Renovate group. Merge one only after Open CoWork's `toolhive-smoke` workflow passes on the new version.
+- ToolHive updates arrive as one Renovate group. Merge one only after Open CoWork's `toolhive-smoke` workflow passes on the new version, run with `vmcp: stock`, the image this cluster uses.
 
 ## Sources
 
 - Repo: `[toolhive]` in `cluster.sample.toml`, `template/config/kubernetes/apps/toolhive-system/`, `template/config/kubernetes/apps/mcp/`, `.claude/rules/apps/toolhive.md`.
-- Open CoWork's P4 plan, `docs/superpowers/plans/completed/2026-12-07-p4-mcp-control-plane.md`, Tasks 5 and 6.

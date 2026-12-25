@@ -13,7 +13,7 @@ and took the whole cluster down for three minutes.
 
 | Host             | Address                  | Guests                                                                                 | What a reboot costs                                                                                                                                            |
 | --- | --- | --- | --- |
-| The non-GPU host | `<non-GPU host address>` | VM 121 `k8s-cp-1`, VM 132 `k8s-worker-1`, VM 133 `k8s-worker-2`, VM 134 `k8s-worker-3` | Everything on the three workers' local volumes waits, and four Postgres clusters were down when measured on 2026-10-10 (both instances on worker-2 and worker-3; run `just kube primaries` for today's placement). Quorum holds. |
+| The non-GPU host | `<non-GPU host address>` | VM 121 `k8s-cp-1`, VM 132 `k8s-worker-1`, VM 133 `k8s-worker-2`, VM 134 `k8s-worker-3` | The three workers' local volumes wait. A Postgres cluster with both instances on worker-2 and worker-3 is down, and so is `ai-kb-db` when its one instance is here (`just kube primaries`). Quorum holds. |
 | The GPU host     | `<GPU host address>`     | VM 122 `k8s-cp-2`, VM 131 `k8s-gpu-1`                                                  | LocalAI (GPU, pinned) and whatever replica sits on gpu-1 wait. Quorum holds.                                                                              |
 | The media host   | `<media host address>`   | VM 123 `k8s-cp-3`, VM 135 `k8s-worker-4`, LXC 200 Plex                                 | The media stack (pinned by nodeSelector) and Plex wait. Quorum holds.                                                                                          |
 
@@ -101,9 +101,9 @@ For a Talos or Kubernetes version upgrade, the `talos-upgrade` Claude skill (`.c
    drain does not, but SABnzbd and the arrs go away.
 4. SABnzbd: pause the queue (its UI) if anything is downloading. Downloads resume after, but a
    post-processing step cut mid-way is retried from scratch.
-5. The clock. Avoid: 02:00 local (vzdump of LXC 200 and VM 135 on the media host), 03:00 local
+5. The clock. Avoid: 02:00 local (vzdump on the media host), 03:00 local
    (UniFi device auto-update, which reboots the closet switch and splits the non-GPU host from the
-   GPU host), 03:30 local (SnapRAID nightly on the media host), 06:00 UTC (Recyclarr). Daytime is
+   GPU host), 03:30 local (SnapRAID nightly on the media host), 06:00 local (Recyclarr, in `media.timezone`). Daytime is
    best. `restart-reset` evicts on the hour, every hour, so start a few minutes past one.
 6. Flux: nothing mid-rollout. `flux get hr -A | grep -v True` shows only the header.
 7. For the non-GPU host: accept the Postgres downtime (see “Reboot the non-GPU host”) or do it when nobody needs the
@@ -116,7 +116,7 @@ For a Talos or Kubernetes version upgrade, the `talos-upgrade` Claude skill (`.c
 The common case: host updates, kernel updates, the USB tier. Quorum holds (cp-1 and cp-2 stay up).
 
 ```sh
-just talos status k8s-worker-4         # 11 pods move, media stack goes Pending
+just talos status k8s-worker-4         # what moves; the media stack goes Pending
 just talos stop-node k8s-worker-4      # one prompt; ends with "Talos API is down"
 just talos stop-node k8s-cp-3          # worker-4 is cordoned and NotReady by now, which the preflight accepts
 ```
@@ -177,13 +177,14 @@ Control plane first on the way back so etcd is at three members before the worke
 Quorum holds (cp-2 and cp-3 stay up), so the API keeps answering throughout. Before 2026-10-10 this
 host also ran cp-2 and every reboot lost quorum; “One control plane per host” below records the move.
 
-Postgres on this host, measured 2026-10-10, before `ai-workspace-db`, `ai-kb-db` and
-`langfuse-db` existed: four clusters (matherlynet, pocket-id, radar, reactive-resume) had both
-instances on worker-2 and worker-3. Run `just kube primaries` for the current placement before
-this reboot. A cluster with both instances on worker-2 and worker-3 is down for the
-reboot whatever you do, and `just talos drain` on those two nodes would only move primaries between
-two nodes that are both about to stop (the second drain then fails with "No replica on another
-node"). Only kener keeps serving, from gpu-1. The data is safe: the instances restart on their
+Postgres on this host, read 2026-12-24: four clusters (matherlynet, pocket-id, radar,
+reactive-resume) have both instances on worker-2 and worker-3, the same four as on 2026-10-10, and
+`ai-kb-db` has its one instance on worker-3. Check the placement again before this reboot, with
+`kubectl get pods -A -l cnpg.io/cluster -o wide`, because `just kube primaries` leaves the replicas
+out. These clusters are down for the reboot whatever you do, and `just talos drain` on those two
+nodes would only move primaries between two nodes that are both about to stop (the second drain then
+fails with "No Ready replica on another node to promote"). The other clusters keep serving from
+gpu-1 or worker-4. The data is safe: the instances restart on their
 volumes when the nodes return and the apps reconnect. So worker-2 and worker-3 are drained without
 eviction, which deletes their pods with a normal grace period and bypasses the primary budgets.
 Deleting a primary while its replica is up makes CloudNativePG fail over to the replica rather
@@ -193,8 +194,8 @@ home cluster, and not a clean switchover:
 
 ```sh
 just talos health
-just kube primaries                    # confirm the placement above still holds
-just talos stop-node k8s-worker-1      # Prometheus, Network Optimizer, RustFS and AI KB's Redis go Pending; no Postgres
+kubectl get pods -A -l cnpg.io/cluster -o wide   # confirm the placement above still holds
+just talos stop-node k8s-worker-1      # Prometheus, VictoriaLogs, Network Optimizer, RustFS, CLIProxyAPI, career-ops and AI KB's Redis go Pending
 kubectl drain k8s-worker-2 --ignore-daemonsets --delete-emptydir-data --disable-eviction --timeout=5m
 talosctl -n <worker-2 address> shutdown
 kubectl drain k8s-worker-3 --ignore-daemonsets --delete-emptydir-data --disable-eviction --timeout=5m
@@ -218,9 +219,9 @@ just talos resume k8s-cp-1             # waits for etcd on this node
 Then resume the three workers at the same time, each in its own terminal, and run `health` when all three have returned:
 
 ```sh
-just talos resume k8s-worker-1         # Prometheus, Network Optimizer, RustFS, AI KB's Redis
+just talos resume k8s-worker-1         # Prometheus, VictoriaLogs, Network Optimizer, RustFS, CLIProxyAPI, career-ops, AI KB's Redis
 just talos resume k8s-worker-2
-just talos resume k8s-worker-3         # Grafana, InfluxDB, PegaProx, Actual Budget, four Postgres instances
+just talos resume k8s-worker-3         # Grafana, InfluxDB, PegaProx, Actual Budget, Postgres instances
 just talos health
 ```
 
@@ -345,8 +346,7 @@ the history.
 - A `reboot-host` recipe. The node-to-host mapping is not in `cluster.toml`, and `ssh` from the
   recipes would want keys and a prompt. The map plus three host commands cover it. If this
   becomes weekly, add `proxmox_host` and `vmid` to the node schema and generate “The map” from it.
-- Moving a control plane with a `just` recipe. “One control plane per host” does it by hand once; after it, every
-  host holds one control plane and the GPU, non-GPU and all-hosts reboots get simpler.
+- Moving a control plane with a `just` recipe. “One control plane per host” is the procedure by hand.
 - A no-eviction mode for `just talos drain`. “Reboot the non-GPU host” needs it twice, by hand. If non-GPU host reboots
   become routine, add an `eviction='on'` argument rather than keep typing the `kubectl drain` line.
 - Spreading each Postgres cluster across hosts. CloudNativePG's anti-affinity is per node, and the
@@ -371,26 +371,6 @@ address, MAC and VM ID; only the host that runs the VM changes, and a control pl
 nothing but replicated etcd, so each move is "leave the cluster, delete the VM, create it
 elsewhere, join again". Each move holds etcd at two of three for about 15 minutes, so do it with
 the cluster idle, one move at a time, and `just talos health` between steps.
-
-Order matters for memory: the GPU host (64 GB) runs gpu-1 at 40 GB and cp-3 at 8 GB, so cp-3
-leaves the GPU host before cp-2 arrives.
-
-### Resize cp-1 and worker-4 in place
-
-```sh
-just talos health
-just talos stop-node k8s-cp-1          # cp-2 and cp-3 carry etcd meanwhile
-```
-
-On the non-GPU host: `qm status 121` says stopped, then `qm set 121 --memory 5120 && qm start 121`.
-Then `just talos resume k8s-cp-1` and `just talos health`.
-
-```sh
-just talos stop-node k8s-worker-4      # media stack goes Pending, Plex is untouched
-```
-
-On the media host: `qm status 135` says stopped, then `qm set 135 --memory 16384 && qm start 135`.
-Then `just talos resume k8s-worker-4` and `just talos health`.
 
 ### Fetch the Talos ISO on the GPU host and the media host
 
@@ -451,15 +431,6 @@ non-GPU host, new host the GPU host. The `etcd members` checks run against `<cp-
 above. Before `qm start 122`, run `qm disk move 122 scsi0 bulk --delete 1`, because the mirror stalls
 etcd ([Proxmox hosts](/hosts/proxmox/)). The GPU host has no backup job (`pvesh get /cluster/backup` is empty there), so step 5 has
 nothing to add to; a control plane is rebuilt from this section in 15 minutes anyway.
-
-### Afterwards
-
-Done 2026-10-10: the map, the four host reboot runbooks and the unplanned-outage runbook above, and the VM tables on the Proxmox hosts
-and third host pages. “Reboot the non-GPU host” keeps its `--disable-eviction` drains, because those are about four
-Postgres clusters having both instances on worker-2 and worker-3, not about quorum.
-
-- The static-pod restart counters on cp-1 (see “Unplanned: a host dropped, lost power, or rebooted on its own”) clear on the next Kubernetes upgrade, not
-  on this move.
 
 ### If something stops
 

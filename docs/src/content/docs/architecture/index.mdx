@@ -87,7 +87,8 @@ DNS-01; with `dns.provider = "none"` an in-cluster self-signed CA issues it inst
 gated by `[unifi]`, is a second ExternalDNS that writes the `envoy-internal` names and the
 gateways' own names to the UniFi console. When `unifi.host` is an IPv4 address, CoreDNS also
 forwards lookups for `${SECRET_DOMAIN}` to the console, so pods resolve names that exist only on
-the internal gateway, and `[pocket_id]` adds a CoreDNS `hosts` entry for `auth.${SECRET_DOMAIN}`.
+the internal gateway, and `[pocket_id]` adds a CoreDNS `hosts` entry for `auth.${SECRET_DOMAIN}`, plus
+`cowork.${SECRET_DOMAIN}` with `[open_cowork]`.
 
 ## Storage
 
@@ -199,7 +200,7 @@ section or field that renders it; "always" means it renders for every config.
 | `hindsight`         | `hindsight`              | `[hindsight]`                                          | internal, external with `hindsight.public`                  | Long-term memory for coding agents behind its own key, own Postgres cluster |
 | `itsaplan`          | `itsaplan`               | `[itsaplan]`                                           | internal, external webhook route with `itsaplan.git_webhooks` | It's a Plan, issue tracker and project board with AI agents as members |
 | `kener`             | `kener`                  | `[kener]`                                              | internal, external for the status page only                 | Status page with uptime monitoring, Redis job queue                    |
-| `langfuse`          | `langfuse`               | `[langfuse]`                                           | internal                                                    | LLM tracing for AI KB, own ClickHouse, events in RustFS                |
+| `langfuse`          | `langfuse`               | `[langfuse]`                                           | internal                                                    | LLM tracing for AI KB and Assay, own ClickHouse, events in RustFS      |
 | `kube-system`       | `cilium`                 | always                                                 | internal (Hubble UI, with `[cilium.hubble]`)                | CNI, load-balancer IPAM, Hubble                                        |
 | `kube-system`       | `coredns`                | always                                                 | none                                                        | Cluster DNS, forwards `${SECRET_DOMAIN}` to the UniFi console          |
 | `kube-system`       | `etcd-snapshot`          | `[etcd_backup]`                                        | none                                                        | Nightly CronJob that uploads a `talosctl etcd snapshot` to object storage |

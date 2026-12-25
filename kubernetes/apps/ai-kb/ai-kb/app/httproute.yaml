@@ -26,7 +26,7 @@ spec:
 ---
 # The internet gets everything but self-serve sign-up, which hands anyone a
 # workspace of their own; new accounts are made from the LAN. Registration by
-# invitation is a different path and stays open.
+# invitation is a different path, which the app refuses once Pocket ID sign-in is set.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:

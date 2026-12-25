@@ -45,7 +45,7 @@ Open `https://plan.${SECRET_DOMAIN}` from the LAN and register. The first accoun
 
 ## Add the Pocket ID sign-in
 
-God mode has no menu link in 1.10.0, so type `https://plan.${SECRET_DOMAIN}/god`. The provider page is `/god/auth-provider`, and the registration and login switches are under `/god/authentication`.
+God mode is at `https://plan.${SECRET_DOMAIN}/god`, and the sidebar links to it for the owner account only. The provider page is `/god/auth-provider`, and the registration and login switches are under `/god/authentication`.
 
 1. On `/god/auth-provider`, copy the redirect URI, `https://plan.${SECRET_DOMAIN}/api/api/auth/oauth2/callback/oidc`.
 2. In the Pocket ID admin UI, add an OIDC client with that callback URL. Copy its client ID and secret.

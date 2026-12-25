@@ -5,11 +5,11 @@ sidebar:
   order: 5
 ---
 
-## Status on 2026-11-01
+## Status on 2026-12-24
 
 | Recovery | State |
 | --- | --- |
-| Postgres restore from the backup bucket | Rehearsed on `pocket-id-db`. See the rehearsal log. |
+| Postgres restore from the backup bucket | Rehearsed on `pocket-id-db`. See the rehearsal log. The Hindsight dump was restored on the cluster on 2026-12-21. |
 | etcd restore from a snapshot | Not rehearsed. A rehearsal needs a throwaway Talos cluster. |
 | Volumes on `local-path` with no backup | Listed below. They are not recoverable. |
 
@@ -119,6 +119,7 @@ A `local-path` volume lives on one node. CloudNativePG instances re-sync from a 
 | `media/*` configs | App settings. The configure hooks rebuild most of them, and Bazarr, Maintainerr, Seerr and Tautulli are restorable from a nightly copy. |
 | `llms/*`, `career-ops/*` | Provider logins, console data and CVs. Restorable from a nightly copy |
 | VictoriaLogs' volume | 30 days of logs |
+| `workspaces/data-ws-*` | Each member's workspace files |
 | Grafana's volume | State made in the UI. Dashboards are in Git. |
 | `*/data-redis-0`, `ai-kb/ai-kb-neo4j`, `ai-kb/ai-kb-data-files` | Caches and queues. Neo4j and the data files rebuild from a re-ingest (inferred, not tried). |
 
@@ -126,7 +127,13 @@ Prometheus and Alertmanager lose history and silences only.
 
 ## Lost a namespace
 
-The `local-path` reclaim policy is `Delete` and every app has `prune: true`, so turning a section off in `cluster.toml` deletes its namespace's volumes. A rename can do the same. Removing or adding a persistence entry on an app-template app can rename its claims and delete the data, which happened on 2026-10-05 and 2026-10-24. Check the `flate` output for a PVC rename before merging such a change.
+The `local-path` reclaim policy is `Delete` and every app has `prune: true`, so turning a section off in `cluster.toml` deletes its namespace's claims, and every volume whose PV is still `Delete`. A rename can do the same. Removing or adding a persistence entry on an app-template app can rename its claims and delete the data, which happened on 2026-10-05 and 2026-10-24. Check the `flate` output for a PVC rename before merging such a change.
+
+The PVs of the claims that hold an app's only copy of its state were patched by hand to `Retain` on 2026-12-13, which is not in Git. If one of those claims goes, its data stays on the node, but the app starts empty on a new volume. CloudNativePG, Redis, Prometheus, Alertmanager, VictoriaLogs and workspace volumes stay `Delete`. A recreated PV starts as `Delete` again, so patch it again:
+
+```sh
+kubectl patch pv <pv> -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
+```
 
 ## Rehearsal log
 
@@ -135,7 +142,7 @@ On 2026-11-01 `pocket-id-db` was restored twice into a scratch namespace, from t
 - The second run compared exact row counts for all 32 tables in `public` against the live primary, with no differences. It compared counts only, not row contents.
 - The scratch Cluster had no `spec.plugins`, and the bucket had no prefix for it afterwards.
 - The copied ObjectStore drops `retentionPolicy`, labels and annotations, so it has no retention setting and no Flux labels.
-- The app was not pointed at the restored copy, and the other six clusters were not rehearsed.
+- The app was not pointed at the restored copy, and no other cluster was rehearsed that day.
 
 ## Sources
 
