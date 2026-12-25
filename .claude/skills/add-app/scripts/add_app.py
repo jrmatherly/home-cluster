@@ -387,8 +387,7 @@ def hand_steps(spec: AppSpec, root: Path) -> list[str]:
         )
     steps.append(
         f"Rule file .claude/rules/apps/{spec.name}.md with `paths:` on "
-        f"template/config/kubernetes/apps/{spec.namespace}/**, and {spec.name} added to the "
-        "Detected Patterns index line in CLAUDE.md."
+        f"template/config/kubernetes/apps/{spec.namespace}/**."
     )
     backup = "Backup: record the decision per .claude/rules/apps/volume-backup.md."
     if spec.state == "sole-copy":

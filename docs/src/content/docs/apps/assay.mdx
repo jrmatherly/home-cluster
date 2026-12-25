@@ -134,7 +134,7 @@ Order matters. The ExternalSecret reads the browser key's field as soon as `maps
 
 3. Open the job map signed in. It draws without a "not configured" notice, and the browser console shows no `RefererNotAllowedMapError`, `ApiNotActivatedMapError` or content-security-policy violation. On `RefererNotAllowedMapError`, check that the key's referrer is `assay.${SECRET_DOMAIN}/*`.
 4. Old jobs need no backfill call: syncs on v0.3.16 and later place each job they see, and a one-off coordinates backfill replaced the stored Google coordinates on 2026-12-08.
-5. Once a release with Places API (New) runs, typing in the location filter gets a 200 from `places.googleapis.com` and shows suggestions.
+5. Typing in the location filter gets a 200 from `places.googleapis.com` and shows suggestions.
 6. Pins appear. The web pod's log has no `GeoNames gazetteer not found` or `GeoNames lookup failed` line.
 
 Rollback: unset `maps_map_id` to turn the map off. Do not revert the image pins to turn it off: no Assay rollback goes below v0.3.12 while Trommel is at 0.7.0 or later (the rollback notes are in `.claude/rules/apps/assay.md`).

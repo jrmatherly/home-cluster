@@ -51,15 +51,15 @@ Each consumer's namespace carries the `localai.ai/client: "true"` label under th
 
 ## Change the model
 
-The model is an image built from `images/qwen3.5-4b/Dockerfile`. It downloads the GGUF from Hugging Face at a pinned revision, checks its SHA-256, and copies it into a `scratch` image (source, the Dockerfile).
+Each model is an image built from `images/<model>/Dockerfile`: `images/qwen3.5-4b` for the chat model, `images/nomic-embed-text-v1.5` for the embedding model. It downloads the GGUF from Hugging Face at a pinned revision, checks its SHA-256, and copies it into a `scratch` image (source, the Dockerfile).
 
 1. In the Dockerfile, update `REPO`, `REVISION`, `FILE`, `SHA256` and `TAG` together. `TAG` is `<quant>-<first 7 characters of REVISION>`, for example `q4_k_m-e87f176`. A new model gets its own `images/<model>/Dockerfile` in the same shape.
 2. Merge the change to `main` through a pull request. The Model Images workflow (`.github/workflows/model-images.yaml`) runs when `images/**` changes on `main`. It builds and pushes `ghcr.io/<github account>/models/<model>:<TAG>` and never rebuilds a tag that exists, because the cluster pins it by digest. The run summary prints `Pushed <image>@<digest>`.
 3. A new GHCR package is private. Make it public in the package settings after its first push, because the kubelet pulls it with no pull secret (source, `.claude/rules/apps/model-images.md`).
-4. In `helmrelease.yaml.j2`, put `<image>:<TAG>@<digest>` in the `models-qwen` image volume. In `configmap.yaml.j2`, update `parameters.model` (`<directory>/<file>.gguf`), and the model name if it changes. A new name also means the ConfigMap key and the two `subPath` mounts in `helmrelease.yaml.j2` (`/models/<name>.yaml`), `LOCALAI_LOAD_TO_MEMORY`, and the Grafana mapping in `grafana-llm-app.yaml.j2`.
+4. In `helmrelease.yaml.j2`, put `<image>:<TAG>@<digest>` in that model's image volume (`models-qwen` or `models-nomic`). In `configmap.yaml.j2`, update `parameters.model` (`<directory>/<file>.gguf`), and the model name if it changes. A new name also means the ConfigMap key and the two `subPath` mounts in `helmrelease.yaml.j2` (`/models/<name>.yaml`), and for the chat model `LOCALAI_LOAD_TO_MEMORY`, the Grafana mapping in `grafana-llm-app.yaml.j2` and AI KB's `ai-kb-models` ConfigMap.
 5. `just configure`, commit, and merge the pull request. The first start pulls the new image. A cold start took 4m01s (measured: backend pull 57 s, model pull 92 s, load 45 s); the HelmRelease timeout is 15m for that reason.
 
-The two LocalAI images move with Renovate as one group; the model image is bumped by hand.
+The two LocalAI images move with Renovate as one group; the model images are bumped by hand.
 
 ## The model settings
 
@@ -108,6 +108,6 @@ The gallery endpoint and runtime settings stay off, so the WebUI cannot install 
 
 ## Sources
 
-- This repo: `template/config/kubernetes/apps/ai/localai/` (HelmRelease, ConfigMap, NetworkPolicy, Secret, and the WebUI's HTTPRoute, SecurityPolicy and OIDC Secret), `template/config/kubernetes/apps/kube-system/cilium/app/hubble-securitypolicy.yaml.j2` (the policy it copies), the consumer templates under `ai-workspace/`, `observability/` and `matherlynet/`, `images/qwen3.5-4b/Dockerfile`, `.github/workflows/model-images.yaml`, `template/scripts/validate.py` (`LocalAi`, `localai_webui_enabled`, the nvidia and pocket_id checks), `cluster.sample.toml` (`[localai]`), and the `.claude/rules/apps/localai.md` and `.claude/rules/apps/model-images.md`.
+- This repo: `template/config/kubernetes/apps/ai/localai/` (HelmRelease, ConfigMap, NetworkPolicy, Secret, and the WebUI's HTTPRoute, SecurityPolicy and OIDC Secret), `template/config/kubernetes/apps/kube-system/cilium/app/hubble-securitypolicy.yaml.j2` (the policy it copies), the consumer templates under `ai-workspace/`, `observability/`, `matherlynet/`, `ai-kb/` and `langfuse/`, `images/qwen3.5-4b/Dockerfile`, `.github/workflows/model-images.yaml`, `template/scripts/validate.py` (`LocalAi`, `localai_webui_enabled`, the nvidia and pocket_id checks), `cluster.sample.toml` (`[localai]`), and the `.claude/rules/apps/localai.md` and `.claude/rules/apps/model-images.md`.
 - LocalAI v4.11.0 source: `core/http/auth/public_routes.go` (the WebUI shell is public) and `core/http/routes/auth.go` (`token-login` sets the `token` cookie).
 - Measurements from the rollout on 2026-10-12, on the cluster and in Docker.

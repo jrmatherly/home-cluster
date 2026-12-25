@@ -112,7 +112,7 @@ spec:
             resources:
               requests:
                 cpu: 500m
-                # It idles at about 2150Mi.
+                # From 2.2 GiB held in Docker. The live 7-day peak was 1.06 GiB (2026-12-24).
                 memory: 2560Mi
               limits:
                 memory: 6Gi

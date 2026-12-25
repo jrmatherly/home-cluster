@@ -24,12 +24,12 @@ cluster:
   the primary over instead of restarting it in place) holds users, projects and API keys.
 - ClickHouse: one StatefulSet `clickhouse` with a 20Gi `local-path` volume holds the traces. It has
   one replica and no backup, so a lost node loses the trace history but nothing else. Trace
-  retention is an Enterprise feature, so the volume is the ceiling; measure it after a month with
+  retention is an Enterprise feature, so the volume is the ceiling; measure it with
   `kubectl -n langfuse exec clickhouse-0 -- du -sh /var/lib/clickhouse`.
 - Redis: the namespace's own, from `components/redis`, holds the ingestion queues.
 - S3: the `langfuse-events` bucket in RustFS holds every raw event before the worker processes it.
   Langfuse reads those objects back for trace detail, so the bucket has no expiry and grows with
-  tracing. Measure it after a month.
+  tracing.
 
 The UI is at `https://langfuse.${SECRET_DOMAIN}` on the internal gateway only.
 
@@ -182,7 +182,7 @@ migration it does not ship, as 4.101 lacks the 0063 that 4.102.0 added (read in 
 not run). So the HelmRelease carries the label `home-cluster.io/remediation: manual`, Flux never
 rolls a failed upgrade back, and the weekly update job never merges Langfuse. If an update fails, fix
 forward or restore both databases. ClickHouse must stay on a version Langfuse supports
-(25.12 or later, 26.4 recommended). The `postRenderers` patches find the `langfuse-web` and
+(25.12 or later). The `postRenderers` patches find the `langfuse-web` and
 `langfuse-worker` Deployments by name, so check those names on a chart bump.
 
 Before merging an update to either Langfuse image, back up both databases. A ClickHouse image

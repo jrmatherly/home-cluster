@@ -122,8 +122,8 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
 - **flux-operator and flux-instance** share a version. Update both in one commit.
 - **toolhive-operator and toolhive-operator-crds** share a version, and the operator chart's `vmcpImage`
   default deploys vMCP at that version too. Move both tags in one commit, and only after open-cowork's
-  `toolhive-smoke` workflow passed with `toolhive_version` set to the new version (`toolhive.md`). Read the
-  release's security advisories (`gh api repos/stacklok/toolhive/security-advisories`): the release notes
+  `toolhive-smoke` workflow passed with `toolhive_version` set to the new version and `vmcp: stock`
+  (`toolhive.md`). Read the release's security advisories (`gh api repos/stacklok/toolhive/security-advisories`): the release notes
   list PR titles only.
 - **assay web, migrate and docs** share a version: move all three in one commit, docs never after web
   (`.claude/rules/apps/assay.md`). **trommel api and mcp** likewise move together (`.claude/rules/apps/trommel.md`).
@@ -141,14 +141,10 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   Service (`langfuse-web`) in `LANGFUSE_HOST`, and the HelmRelease's `postRenderers` patches find the
   `langfuse-web` and `langfuse-worker` Deployments by name (the web startup probe, and
   `enableServiceLinks: false` on both, without which the kubelet's `REDIS_PORT=tcp://...` stops Langfuse
-  starting), so check those names on a chart bump. A first install waits for Ready, so a fix pushed while it
-  hangs waits out the 15-minute timeout unless the Deployments are patched by hand with the same change.
-  On a chart bump, also check that the top-level `langfuse.additionalEnv` still reaches both web and worker,
+  starting), so check those names on a chart bump. On a chart bump, also check that the top-level `langfuse.additionalEnv` still reaches both web and worker,
   because `LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST` must be on the worker for evaluators to reach LocalAI.
   The ClickHouse image in `clickhouse.yaml.j2` moves on its own, last. Langfuse states only a floor
-  (26.3 LTS is the oldest line its CI runs at 4.75.0, up from `>= 25.12` at 4.72.0); its compose files pin 26.3 and its untagged build
-  test runs `latest`, so a line Langfuse's CI exercises is admitted (26.10 on 2026-10-30, as 26.9 before
-  it). Read every "Backward Incompatible Change" entry in ClickHouse's CHANGELOG.md for the lines crossed
+  (26.3 LTS is the oldest line its CI runs at 4.75.0), so a line its CI exercises is admitted. Read every "Backward Incompatible Change" entry in ClickHouse's CHANGELOG.md for the lines crossed
   against the `config.d` file (the logger, the `query_log` TTL and the removed system log tables) and the
   `users.d` entrypoint, and measure in Docker that the pinned line reopens a volume the new line has
   written and merged, because the volume has no other copy. Before the merge, take a backup to the bucket
@@ -187,37 +183,26 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   and read the upgrade guide for the target minor at <https://docs.cilium.io/en/stable/operations/upgrade/>. This
   cluster uses kube-proxy replacement, L2 announcements and BGP, so check the notes for those three features. The
   inventory shows only the newest tag. When that is more than one minor ahead, pick the newest patch of the next
-  minor from `gh release list -R cilium/cilium` and update to that first. Chart 1.20.4 stopped rendering
-  `envoy-xds-mode: ads` into `cilium-config`, so the agent runs Envoy in `split` mode from then on (upstream
-  removed the ADS default because it saturated agent CPU under identity churn, cilium/cilium#48548). Envoy is
-  embedded here (`envoy.enabled: false`) with no L7 policy, so nothing depends on the mode; do not pin
-  `envoy.xdsMode: ads` back. The live `cilium-config` kept the key after the 1.20.4 upgrade anyway, because
-  the bootstrap's `helm` field manager owned it and helm-controller's server-side apply cannot prune a field
-  another manager owns (measured 2026-10-24: `kubectl diff --server-side --field-manager=helm-controller`
-  showed nothing, `--field-manager=helm` showed the removal). Every chart from `just bootstrap apps`
-  (cilium, coredns, spegel, cert-manager, flux-operator, flux-instance, external-secrets,
-  onepassword-connect) carries that manager, so after any
+  minor from `gh release list -R cilium/cilium` and update to that first. A key the chart
+  drops from `cilium-config` stays live, because the bootstrap's `helm` field manager owns it and
+  helm-controller's server-side apply cannot prune a field another manager owns (measured 2026-10-24). Every
+  chart from `just bootstrap apps` (cilium, coredns, spegel, cert-manager, flux-operator, flux-instance,
+  external-secrets, onepassword-connect) carries that manager, so after any
   of them drops a key run `scripts/bootstrap-drift.sh` (read-only dry diff) and, when it lists stale
   fields, `scripts/bootstrap-drift.sh --apply`, then restart the workload that reads the ConfigMap
-  (`kubectl -n kube-system rollout restart ds/cilium`; Cilium reads its config at start). The agents log
-  the mode as `--envoy-xds-mode='split'`.
+  (`kubectl -n kube-system rollout restart ds/cilium`; Cilium reads its config at start).
 - **coredns** overrides the image repository to `mirror.gcr.io/coredns/coredns` and sets no tag, so the chart's
   `appVersion` decides the image. Confirm that tag exists on the mirror before updating the chart.
 - **envoy-gateway** ships the Gateway API and Envoy CRDs. Follow the CRD section of `breaking-changes.md`. It
   also pulls its images through a mirror, set in two places: `global.imageRegistry` in its `helmrelease.yaml.j2`
   and `imageRepository` in `envoy.yaml.j2`. When the chart moves or renames an image, both need checking.
 - **cloudflare-dns** ships the `DNSEndpoint` CRD, which the cloudflare-tunnel app uses.
-- **k8s-gateway** moved to a `servers[]` layout in chart 4.0.0: the zone, port, Service port and every
-  CoreDNS plugin are listed per server, and `domain`, `ttl`, `watchedResources`, `service.type` and
-  `service.port` do nothing. The chart defaults to `example.com`, root, `dnsPolicy: Default` and a
+- **k8s-gateway** lists the zone, port, Service port and every CoreDNS plugin per server under `servers[]`;
+  the older `domain`, `ttl`, `watchedResources`, `service.type` and `service.port` do nothing. The chart defaults to `example.com`, root, `dnsPolicy: Default` and a
   readiness probe that fails on one miss, so the HelmRelease pins `securityContext.runAsUser: 1000`,
   `deployment.dnsPolicy: ClusterFirst` and the old probe thresholds. The Corefile is the ConfigMap
-  `k8s-gateway` in `network`; compare it before and after any chart bump. From image 1.9.2 (chart 4.0.1)
-  it also reads `external-dns.kubernetes.io/hostname` on Services, so it answers `external.` and
-  `internal.<domain>` with the Envoy gateway addresses (both were empty before, measured 2026-10-15).
-- **spegel** dropped the host port in chart 0.8.0: `service.registry.hostPort` is gone, containerd's mirror
-  points only at the registry NodePort (30020 since 0.8.0, 30021 before) with `trafficDistribution:
-  PreferSameNode`, and the registry refuses containerd older than 2.2 at startup and, on 2.4 or later,
+  `k8s-gateway` in `network`; compare it before and after any chart bump.
+- **spegel** refuses containerd older than 2.2 at startup and, on 2.4 or later,
   `discard_unpacked_layers = true` (`talos/all/50-files.yaml` sets it false). The chart has no values
   schema, so a removed key renders without error and does nothing; diff the defaults.
 - **unifi-dns** is a second ExternalDNS, with a webhook sidecar that writes local DNS records to the UniFi
@@ -268,7 +253,7 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   returning an empty frame. Refresh it from the installed plugin when a plugin release changes that file,
   reapplying those edits. The Sentry dashboard in `app/dashboards/sentry.json` is hand-written, because the Sentry plugin bundles
   none; its query shapes follow `src/types.ts` of `grafana/sentry-datasource` at the installed version.
-- **postgres (ImageCatalog)** stays on 18: Postgres 19 needs CloudNativePG 1.31, a major-version upgrade per cluster
+- **postgres (ImageCatalog)** stays on 18: Postgres 19 needs a major-version upgrade per cluster
   and a ParadeDB build for ai-kb-db, and a Renovate rule holds the image below 19. Report a 19.x as held, never as an update.
 - **fluent-bit (image)** 5.2.2 made stream inputs close a connection idle for `net.io_timeout` (default `600s`).
   Each Talos node keeps one connection open to the `tcp` inputs (5170, 5171) and can stay quiet longer than that, so
@@ -278,13 +263,12 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   below 3. The admin password and token are read on the first start only, so changing them in `cluster.toml`
   later changes nothing in the database. The Proxmox hosts write to it over the internal gateway.
 - **pocket-id** is the identity provider, so a broken update locks every login that goes through it. Use the plain
-  tag: from v3 it is the distroless image (user 65532), and v3 publishes no `-distroless` tags. A major
-  upgrade runs `github.com/pocket-id/upgrade` on the first start (upgrade guide:
-  <https://pocket-id.org/docs/setup/upgrade-to-v3>), and open-cowork's Pocket ID API client must follow
-  any API path change (v3 moved admin endpoints under `/api/admin/`). It migrates its database on start, and
-  no rollback undoes that by itself: any downgrade means restoring `pocket-id-db` from its backup. Up to
-  3.0.0 an older v3 started with `ALLOW_DOWNGRADE=true`, but 3.1.0 raises a feature floor that 3.0.0
-  refuses (`FEATURE_LEVEL_BELOW_FLOOR`, measured in Docker 2026-12-13). Read the notes for a migration before updating, and take an
+  tag, which is the distroless image (user 65532). A major
+  upgrade runs `github.com/pocket-id/upgrade` on the first start, and open-cowork's Pocket ID API client
+  must follow any API path change. It migrates its database on start, and
+  no rollback undoes that by itself: any downgrade means restoring `pocket-id-db` from its backup, because
+  `ALLOW_DOWNGRADE=true` does not get past a raised feature floor (`FEATURE_LEVEL_BELOW_FLOOR`, measured in
+  Docker 2026-12-13). Read the notes for a migration before updating, and take an
   on-demand backup first (`kubectl cnpg backup pocket-id-db -n security --method plugin --plugin-name
   barman-cloud.cloudnative-pg.io`, then `kubectl -n security get backup`). Its
   HelmRelease carries `home-cluster.io/remediation: manual`, so Flux never rolls a failed upgrade back, image-pull
@@ -336,19 +320,18 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   `Database migrated from version N to M`, not `Continuing with application startup`. A bump of the
   `paradedb-extension` image alone restarts the one Postgres pod (CNPG does that for any extension image
   change; 11 seconds down on 2026-10-24 but about 3.5 minutes on 2026-12-10, when the 180 s smart
-  shutdown waited on open connections, so plan for minutes; AI KB reconnects on its own), and the app's migrations only target the pg_search versions they pin (0.25.11 at
-  v2026.10.23), so when the new image is past that, run the catalog step by hand:
+  shutdown waited on open connections, so plan for minutes; AI KB reconnects on its own), and the app's migrations only target the pg_search versions they pin, so when the new image is past that, run the catalog step by hand:
   `kubectl -n ai-kb exec ai-kb-db-1 -c postgres -- psql -U postgres -d app -c "ALTER EXTENSION pg_search UPDATE TO '<version>'"`
   as `postgres`, not `SET ROLE app`: the extension's owner is `app` but its 553 functions are owned by
-  `postgres`, so the 0.26.8 to 0.27.0 script's `DROP FUNCTION vector_info` failed as `app` and rolled back
-  (measured 2026-11-26; the update left the owner `app`). Peer auth refuses `-U app` on the socket. Then check `SELECT extversion FROM pg_extension WHERE extname='pg_search'`
+  `postgres`, so a script's `DROP FUNCTION` fails as `app` and rolls back (measured 2026-11-26; the update
+  left the owner `app`). Peer auth refuses `-U app` on the socket. Then check `SELECT extversion FROM pg_extension WHERE extname='pg_search'`
   equals `SELECT * FROM paradedb.version_info()`. ParadeDB's upgrade page calls the step required even when
   the `pg_search--<old>--<new>.sql` script is empty. An extension build can need a newer Postgres minor than
   the catalog runs: pg_search 0.26.8 refuses to load on 18.6 (`undefined symbol: heap_datum_check`, measured
   2026-11-21), and `ai-kb-db` preloads it, so the one instance would not start. Ship the catalog image
-  first, and the extension in its own push once every cluster runs the new minor (0.26.8 went out that way
-  on 2026-11-21, after 18.7). Roll back in the reverse order.
-- **rustfs** released 1.0.0 to 1.0.3 in a month, and its chart and image share a version. The chart's `main`
+  first, and the extension in its own pull request once every cluster runs the new minor. Roll back in the
+  reverse order.
+- **rustfs**: the chart and image share a version. The chart's `main`
   runs ahead of the published tarball, so read `values.yaml` from the tarball of the new version, not from Git.
   It runs standalone on one `local-path` volume, which an upgrade keeps (the chart marks the claim
   `helm.sh/resource-policy: keep`). Check the notes for scanner and single-disk memory changes
@@ -360,30 +343,18 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   too. `rc` is left out of Renovate's digest automerge, and
   `auto-merge.sh` never merges it either (it has no entry in `auto-checks.yaml`); the chart itself is mergeable.
 - **pegaprox** releases about once a week and holds the Proxmox credentials. Read each release's list of
-  behaviour changes before bumping. Two critical authorization advisories were fixed in 1.1.1, so never go below
-  1.2.0. GitHub tags carry a `v` and image tags do not. Never automerge its updates. Tier 1: never, and
+  behaviour changes before bumping. GitHub tags carry a `v` and image tags do not. Never automerge its updates. Tier 1: never, and
   `auto-merge.sh` refuses it by this marker even with a `safe` verdict. The Grafana dashboard in
   `app/dashboards/pegaprox-overview.json` is upstream's `misc/grafana/` JSON with only `refresh` changed from 10s to 1m to match the scrape interval, so refresh it
-  when a release changes that file. Since 1.4.0 plugins live under `/app/config/plugins` on the config volume:
-  the image sets `PEGAPROX_PLUGINS_DIR` and `PEGAPROX_PLUGINS_SEED`, and the app runs `sync_plugins.py` on
-  every start, which copies the bundled plugins in and refreshes their files while keeping each plugin's
-  `config.json`. The seed init container and the second volume were dropped on 2026-10-24 for that reason
-  (the sync would have copied the stale 1.3.0 files from the old volume over the new code); do not bring
-  them back. The 2026-10-24 scrape 401 was data loss: leaving one volume renamed app-template's claim
-  `pegaprox-config` to `pegaprox`, so Helm deleted the old claim and local-path deleted the database (restored
-  2026-10-31 from `private/backups/`), so never add or remove a persistence entry here without a backup and a
-  claim-name check. OIDC refuses 100.64.0.0/10 unless "Allow private IPs" is on, which the setup guide already sets.
-  The `volume-backup` CronJob pins the same image and calls `pegaprox.core.dbcrypto.connect`, so bump both files
+  when a release changes that file. The app syncs its bundled plugins into the config volume on every start, so
+  a bump needs no plugin step. The `volume-backup` CronJob pins the same image and calls `pegaprox.core.dbcrypto.connect`, so bump both files
   together and confirm that function still exists.
 - **network-optimizer** The `volume-backup` CronJob runs the same image and needs `sqlite3` and GNU `tar` in it, so
-  bump both files together and confirm they are still there. It ran pre-release tags until 2026-10-10, while the stable release's Performance Tweaks page
-  refused the UDM-SE's UniFi OS; 2.9.2 carries the same cap as the last preview, so it is on the stable tag. That page caps the gateway firmware at `MaxSupportedFirmware` in
+  bump both files together and confirm they are still there. The Performance Tweaks page caps the gateway firmware at `MaxSupportedFirmware` in
   `src/NetworkOptimizer.Web/Services/PerfTweaksDeploymentService.cs` and shows the firmware red above it, so after
-  a UniFi OS update on the gateway, compare the version on that page with the constant in the pinned tag. If a
-  preview pin is ever needed again (`v<semver>-preview<n>`, about daily): the inventory reads `-preview<n>` as a
-  variant and then shows neither the next preview nor the stable release, so list them with
-  `gh release list -R Ozark-Connect/NetworkOptimizer`; the `.renovaterc.json5` rule offers the stable release once
-  it exists. Before a bump, run
+  a UniFi OS update on the gateway, compare the version on that page with the constant in the pinned tag. With a
+  preview pin (`v<semver>-preview<n>`) the inventory shows neither the next preview nor the stable release, so
+  list them with `gh release list -R Ozark-Connect/NetworkOptimizer`. Before a bump, run
   `git diff v<old>..v<new> -- docker/Dockerfile src/NetworkOptimizer.Storage/Migrations/` in a clone. The init
   container copies the image's `ping` and `traceroute.db`, and the migrations run at startup on the only copy of
   the SQLite database, so anything other than CreateTable, AddColumn and CreateIndex means Flux's rollback needs
@@ -415,21 +386,15 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   notes for a changed default embedding model, which would need every memory re-embedded. A failed upgrade does not
   roll back; the fix is forward or a restore of that dump. The nightly job deletes it after 60 hours, so copy it out
   of `volumes/hindsight/` if the release needs a longer trial.
-- **reactive-resume (image)** v6.0.5 and later refuse to start in production when `AUTH_SECRET` is under 32
-  characters or either secret still starts with `change-me-to-a-secure-` (`packages/env/src/server.ts`), so
-  `auth_secret` is a `LongSecret` in the validator since 2026-10-24. Upstream asks for a database backup
-  before each upgrade; the daily one runs at 04:00, and `kubectl -n reactive-resume get backup` shows it.
+- **reactive-resume (image)**: upstream asks for a database backup
+  before each upgrade; the daily one runs at 04:00 UTC, and `kubectl -n reactive-resume get backup` shows it.
   Startup runs the migrations before the app listens; the log says "Database migrations completed".
 - **actual-budget (image)** tags are `<yy>.<m>.<n>` with no `v`. `-alpine` is a variant, and `edge` and `latest`
   are moving tags. Renovate's docker versioning reads the plain tag, so it needs no rule.
 - **sonarr, radarr, prowlarr (images)** are home-operations builds whose tags carry the upstream build number
-  (`4.0.20.3012`) and include builds upstream marks pre-release; the tag cannot show which. Before moving one,
-  check `gh release view v<tag> -R Sonarr/Sonarr --json isPrerelease` (or the Radarr or Prowlarr repository).
-  A pre-release build can be the same source as the stable one: upstream tags a build, then promotes a later
-  build of the same commit, so compare the two before switching images
-  (`gh api repos/Sonarr/Sonarr/compare/v<pin>...v<stable> --jq .status`; `identical` means nothing to gain).
-  Since 2026-11-04 all three run the develop channel by Jason's choice (Sonarr 5, Radarr 7, Prowlarr 3, all
-  pre-release upstream), and the Renovate rule that held Sonarr below 5 is gone. A major move needs the
+  (`5.0.0.3190`) and include builds upstream marks pre-release; the tag cannot show which.
+  Since 2026-11-04 all three run the develop channel by Jason's choice (Sonarr 5, Radarr 7, Prowlarr 3), so a
+  pre-release mark is no reason to hold one. A major move needs the
   Docker probe first: run the four configure hooks, `recyclarr sync` and the prune against the old pins, swap
   the images on the same volumes, rerun them and diff the API state. Sonarr 4 cannot read a database Sonarr
   5 migrated (`no such column: MinSize`, measured), so Sonarr carries `home-cluster.io/remediation: manual`
@@ -437,11 +402,8 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   (`POST /api/v3/command`) and `kubectl cp` the zip from `/config/Backups/manual` to `private/backups/sonarr/`.
   A failed upgrade stays on the new image: fix forward, or go back to the old tag only together with a restore of
   that zip (not rehearsed). No nightly job copies Sonarr's `/config`, so without the zip there is no way back.
-  Radarr 6 and Prowlarr 2 started clean on databases their new majors migrated (measured). Sonarr 5 keeps
-  quality sizes per profile, which Recyclarr 8.8.0 or later writes. The stable-tagged alternatives cost more:
-  `hotio/sonarr` writes to `/etc` and fails on a read-only root, and `linuxserver/sonarr` starts under the
-  pod's securityContext with a `/run` emptyDir but calls read-only plus non-root unsupported (both measured in
-  Docker). Tier 1: never, and `auto-merge.sh` never merges them either.
+  Radarr 6 and Prowlarr 2 started clean on databases their new majors migrated (measured).
+  Tier 1: never, and `auto-merge.sh` never merges them either.
 - **recyclarr** runs as the v9 server (Deployment, schedule in `settings.yml`, the hook Job's remote CLI). A
   major move needs the Docker probe: sync with the old pin on a volume, start the new server on it, sync, diff
   the arr API state, then rerun the old pin on that volume to prove a rollback (8 to 9 passed on 2026-12-05).

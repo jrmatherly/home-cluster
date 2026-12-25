@@ -356,7 +356,7 @@ Each VM has a fixed MAC and address. The last octet of both is the number in the
 | `k8s-cp-3`     | Media host   | 123 | 4     | 5 GB   | 50 GB       | 23         |
 | `k8s-gpu-1`    | GPU host     | 131 | 6     | 40 GB  | 200 GB      | 31         |
 
-Revised 2026-10-10: one control plane per host, each at 5 GB (measured use 2.0 to 2.2 GB). cp-2 moved to the GPU host and cp-3 to the media host by rebuilding the VM there with the same ID, MAC and address; the "One control plane per host" section of [node maintenance](/operations/node-maintenance/) is the procedure. The `mkvm` calls below are the 2026-10-03 originals.
+Revised 2026-10-10: one control plane per host, each at 5 GB (measured use 2.0 to 2.2 GB). cp-2 moved to the GPU host and cp-3 to the media host by rebuilding the VM there with the same ID, MAC and address; the "One control plane per host" section of [node maintenance](/operations/node-maintenance/) is the procedure. The `mkvm` calls below create that layout.
 
 The control-plane nodes keep their `NoSchedule` taint and run only the control plane and CoreDNS. The template removes the taint only for a cluster with no workers. Every other workload runs on the workers.
 
@@ -386,20 +386,20 @@ A disk can grow later but cannot shrink. The MAC and address of each VM must mat
    }
    ```
 
-4. On the non-GPU host, create the two control-plane VMs and the three workers.
+4. On the non-GPU host, create the control-plane VM and the three workers.
 
    ```sh
-   mkvm 121 k8s-cp-1 4 8192 50 21
-   mkvm 122 k8s-cp-2 4 8192 50 22
+   mkvm 121 k8s-cp-1 4 5120 50 21
    mkvm 132 k8s-worker-1 6 30720 200 32
    mkvm 133 k8s-worker-2 6 30720 200 33
    mkvm 134 k8s-worker-3 6 30720 200 34
    ```
 
-5. On the GPU host, create the control-plane VM and the GPU worker, then attach the card.
+5. On the GPU host, create the control-plane VM, move its disk off the NVMe mirror, create the GPU worker, then attach the card.
 
    ```sh
-   mkvm 123 k8s-cp-3 4 8192 50 23
+   mkvm 122 k8s-cp-2 4 5120 50 22
+   qm disk move 122 scsi0 bulk --delete 1
    mkvm 131 k8s-gpu-1 6 40960 200 31
    qm set 131 -hostpci0 01:00,pcie=on
    ```
@@ -411,6 +411,7 @@ Things to know:
 - Keep the controller at `virtio-scsi-pci`. Sidero's guide says VirtIO SCSI Single hangs the bootstrap.
 - The disk cache stays at the Proxmox default. Sidero's table says Write Through, and that setting has not been compared on ZFS here.
 - The GPU worker boots the same ISO as the others. Its NVIDIA extensions arrive at install time from the schematic in its `cluster.toml` entry.
+- `k8s-worker-3` also needs the 128 GB `scsi1` disk that holds Open CoWork's workspaces ([Workspaces](/apps/workspaces/)).
 - The GPU worker has no data disk yet. Add one with `qm set 131 --scsi1 bulk:<size in GB>,discard=on,ssd=1` once the cluster has a plan for it.
 
 ## Notifications
@@ -422,7 +423,6 @@ Added 2026-10-07. Root's mail on both hosts (smartd, ZFS events, backup results)
 - What else goes on the `bulk` pool, beside cp-2's disk. The plan is a second virtual disk on the GPU worker VM.
 - A 9.2 USB stick. `zpool upgrade rpool` was run on both hosts on 2026-10-03, so the 9.1 stick can no longer import either pool for a rescue.
 - A disk latency test for etcd on each host's pool. etcd's FAQ asks for a 99th percentile WAL fsync under 10 ms.
-- How workloads share the one GPU. The device plugin exposes it as a single `nvidia.com/gpu`, so one pod holds it at a time. A pod asks for it with `runtimeClassName: nvidia` and a limit of `nvidia.com/gpu: 1`. A test pod reported the GTX 1080 with 8192 MiB on 2026-10-03.
 - Whether the firmware has a graphics mode option, and whether the GTX 1080 stays visible in Intel mode. One forum post reports that the operating system sees one card at a time.
 
 ## Sources

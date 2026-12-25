@@ -1,11 +1,11 @@
 ---
 title: Actual Budget
-description: Take Actual Budget from the templates in Git to a working, Pocket ID-only budget server, and clean up what Sure left behind.
+description: Take Actual Budget from the templates in Git to a working, Pocket ID-only budget server.
 sidebar:
   order: 1
 ---
 
-This guide takes Actual Budget from the templates in Git to a working, Pocket ID-only budget server, and lists what Sure left behind outside Git. The deployment itself is in Git: the `[actual_budget]` section of `cluster.toml` and `kubernetes/apps/actual-budget/`.
+This guide takes Actual Budget from the templates in Git to a working, Pocket ID-only budget server, and lists what Sure, the app it replaced, left outside the cluster. The deployment itself is in Git: the `[actual_budget]` section of `cluster.toml` and `kubernetes/apps/actual-budget/`.
 
 Actual Budget is served at `https://budget.${SECRET_DOMAIN}`. With `public = false` (the default) only the internal gateway serves it, so the LAN reaches it and the internet does not. With `public = true` the route is also on the external gateway, so the phone works away from home through the Cloudflare tunnel; that needs `pocket_id.public = true`, which is already set.
 
@@ -73,24 +73,13 @@ Server menu, User Directory, Add. The username is the person's Pocket ID usernam
 
 Actual's bank-sync providers (SimpleFIN, GoCardless, Pluggy.ai, Akahu, Enable Banking) keep their credentials in the server's SQLite database, entered from the client under Settings. Nothing in Git. SimpleFIN is the US option; it is a paid bridge (docs, Bank Sync).
 
-## Sure: what was removed and what is left
+## What Sure left outside the cluster
 
-Git and the cluster: commit `feat: remove Sure` deleted the templates, the validator section, the fixtures, the Renovate rule and the rendered `kubernetes/apps/sure/`. When that commit was pushed (2026-10-07), Flux pruned the `sure` Kustomization, which uninstalled the Helm release and deletes the CloudNativePG cluster, the Redis StatefulSet and their volumes. The namespace carries `kustomize.toolkit.fluxcd.io/prune: disabled`, so it stays until deleted by hand, and so does the Redis volume `data-redis-0`, because deleting a StatefulSet never deletes the claims it created. Deleting the namespace removes both:
-
-```sh
-kubectl -n sure get all,cluster,pvc        # wait until only the namespace is left
-kubectl delete namespace sure
-kubectl get pv | grep sure                 # local-path reclaims the directories on the node
-```
-
-`cloudflare-dns` runs with `policy: sync`, so it deletes the `sure.${SECRET_DOMAIN}` CNAME and its TXT owner record once the HTTPRoute is gone; check with `kubectl -n network logs deploy/cloudflare-dns | grep sure`.
-
-Outside the cluster, by hand:
+Actual Budget replaced Sure on 2026-10-07. Nothing of Sure is left in Git or the cluster (checked 2026-12-24). Whether these were deleted is not recorded:
 
 - Cloudflare R2: the `sure` bucket (uploads; empty unless something was attached) and the R2 API token scoped to it.
 - Cloudflare R2: the Postgres backups under the `sure-db/` prefix in the `postgres-backup` bucket. CloudNativePG does not remove backups when a cluster is deleted.
 - Pocket ID: the `Sure` OIDC client.
-- The `[sure]` secrets: the section is gone from `cluster.toml`; nothing else held them.
 
 ## Sources
 

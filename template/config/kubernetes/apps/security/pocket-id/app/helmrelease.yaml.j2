@@ -120,7 +120,7 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /app/data
-      # Regenerable files and the upgrade tool, which runs from here, so it must allow exec.
+      # Regenerable files. The upgrade tool runs from here when /tmp cannot run it, so it must allow exec.
       cache:
         type: emptyDir
         globalMounts:

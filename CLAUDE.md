@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-A home Kubernetes cluster on Talos Linux, managed with Flux. The repo is a fork of `onedr0p/cluster-template`. You fill in one config file, `cluster.toml`, and makejinja renders it into the Talos, Kubernetes, Flux and bootstrap config. `cluster.toml` holds no secret: External Secrets Operator reads each one from a 1Password vault (`.claude/rules/apps/external-secrets.md`). The Talos secrets bundle is the vault document `talos`, fetched only while a `topf` command runs (`.claude/rules/talos.md`). sops and the age key are gone from the repo.
+A home Kubernetes cluster on Talos Linux, managed with Flux. The repo started from `onedr0p/cluster-template`. You fill in one config file, `cluster.toml`, and makejinja renders it into the Talos, Kubernetes, Flux and bootstrap config. `cluster.toml` holds no secret: External Secrets Operator reads each one from a 1Password vault (`.claude/rules/apps/external-secrets.md`). The Talos secrets bundle is the vault document `talos`, fetched only while a `topf` command runs (`.claude/rules/talos.md`). sops and the age key are gone from the repo.
 
 - The repo is still at the template stage, so the template tooling is present. `just configure` has rendered `bootstrap/`, `kubernetes/` and `talos/`, and the cluster is bootstrapped and live. Flux reconciles `kubernetes/` from Git, so a config change reaches the cluster by re-rendering with `just configure`, then merging the pull request that holds the render.
 - `just template tidy` ends the template stage. It moves all template tooling to `.private/<timestamp>/`, and you cannot undo it.
@@ -54,7 +54,7 @@ The data flows in one direction. `cluster.toml` goes through `validate.load()`, 
 ## Detected Patterns
 
 - A `cluster.toml` schema change touches four places, and `cluster.sample.toml` is the layout of record: `.claude/rules/validator.md` has the steps.
-- Facts about one app or platform area live in `.claude/rules/apps/<name>.md`, which load when you touch its templates: `localai`, `model-images`, `restart-reset`, `flux-alerts`, `cert-manager`, `network`, `github-runner`, `bootstrap-charts`, `storage`, `postgres`, `etcd-snapshot`, `observability`, `unifi-dns`, `pocket-id`, `radar`, `matherlynet`, `hubble`, `reactive-resume`, `redis`, `kener`, `network-optimizer`, `pegaprox`, `actual-budget`, `media`, `ai-workspace`, `ai-kb`, `rustfs`, `volume-backup`, `langfuse`, `itsaplan`, `cliproxyapi`, `docs-site`, `career-ops`, `external-secrets`, `firecrawl`, `hindsight`, `assay`, `trommel`, `gvisor`, `agent-sandbox`, `workspaces`, `open-cowork`, `toolhive`, `toolhive-registry`. Read the file by hand before changing its section in `validate.py` or `cluster.sample.toml`, or when another app depends on it.
+- Facts about one app or platform area live in `.claude/rules/apps/<name>.md`, which load when you touch its templates (`ls .claude/rules/apps/` lists them). Read the file by hand before changing its section in `validate.py` or `cluster.sample.toml`, or when another app depends on it.
 - Every Secret under `kubernetes/` comes from an ExternalSecret (`externalsecret.yaml.j2` in the app folder) that reads a 1Password item. A flag or a non-secret field turns a section on, never a secret. `.claude/rules/apps/external-secrets.md` has the conventions.
 - Never run bare `topf` in `talos/`: it writes a new secrets bundle when the file is missing, and a new bundle applied to the running cluster replaces its PKI. `just talos topf <args>` fetches the real one first. Git history still holds the old sops ciphertext, so the age key's 1Password copy stays until every credential in that history is rotated.
 
@@ -86,6 +86,6 @@ The data flows in one direction. `cluster.toml` goes through `validate.load()`, 
 
 ## Custom Notes
 
-A fact about one app goes in `.claude/rules/apps/<name>.md`, never in this file or its auto-managed sections, because this file loads in every session. A new `cluster.toml` section gets its own rule file, with `paths` on its namespace, and a name in the index line under Detected Patterns.
+A fact about one app goes in `.claude/rules/apps/<name>.md`, never in this file or its auto-managed sections, because this file loads in every session. A new `cluster.toml` section gets its own rule file, with `paths` on its namespace.
 
 <!-- END MANUAL -->

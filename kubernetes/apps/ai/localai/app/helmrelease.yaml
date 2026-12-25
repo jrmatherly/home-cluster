@@ -8,7 +8,7 @@ spec:
     kind: OCIRepository
     name: localai
   interval: 1h
-  # Covers a cold pull of about 4.7 GB across the three images, plus the wait for the
+  # Covers a cold pull of about 4.7 GB of images, plus the wait for the
   # previous pod to release the one GPU.
   timeout: 15m
   values:
@@ -81,8 +81,8 @@ spec:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"] }
-            # Idle RSS is 7.5Gi with the four 16384-token slots, and 8Gi was OOM-killed
-            # three times under AI KB ingestion (measured 2026-10-18).
+            # An 8Gi limit was OOM-killed three times under AI KB ingestion (v4.11.0,
+            # 2026-10-18). Idle is about 600Mi on v5.3.1 (2026-12-24).
             resources:
               requests:
                 cpu: 500m

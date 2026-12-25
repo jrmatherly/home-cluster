@@ -19,7 +19,7 @@ Attributions follow the plan: "fetched" means the page was read, "snippet" means
 - Config stays SQLite on a `local-path` volume per app.
 - Fresh start (revision of 2026-10-08). No database or config is restored from Windows. Each first-wave HelmRelease carries a `configure` hook Job that converges the TRaSH and Servarr wiki settings through the app's API, and the SABnzbd Usenet server and the Prowlarr indexers are typed once by hand.
 - The first wave is Sonarr, Radarr, Prowlarr (new) and SABnzbd, each with a hook. The second wave is Bazarr, Tautulli, Seerr (replacing Overseerr) and Maintainerr, each set up once in its UI, with the three Plex apps rendered only when `plex_host` is set.
-- Recyclarr is on (`recyclarr = true`), as a CronJob plus the same hook Job, owning the quality profiles and custom formats, with `delete_old_custom_formats` on (revised from the plan's off) and the six stock profiles deleted after each sync.
+- Recyclarr is on (`recyclarr = true`), as a server that syncs daily plus the same hook Job, owning the quality profiles and custom formats, with `delete_old_custom_formats` on (revised from the plan's off) and the six stock profiles deleted after each sync.
 - Sign-in is one Envoy Gateway `SecurityPolicy` in `media/shared` that signs users in with Pocket ID and admits only `cluster_admins`. It selects every HTTPRoute labelled `media.sign-in: pocket-id` through `targetSelectors` (revised from the plan's one policy per route). The arrs run with `AUTH__METHOD=External`, and a NetworkPolicy admits only the `network` namespace and the stack's own pods.
 - Each arr and SABnzbd gets a second HTTPRoute for `/api` on the internal gateway only, without the policy, so the API key is the credential there and a mobile client works over the LAN. Tautulli gets the same route.
 - Seerr keeps its own Plex login and no `SecurityPolicy`. `public = true` attaches every UI route to the external gateway as well; the `/api` routes stay internal.
@@ -102,16 +102,16 @@ The operator said yes on the lead's recommendation: TRaSH's profiles and custom 
 - Kometa (cosmetic), Tdarr (re-encoding is a separate decision), Wizarr (single household).
 - theme-park: its mod loader needs LinuxServer or hotio images, which home-operations lacks (fetched: [theme-park setup](https://docs.theme-park.dev/setup/)). Cosmetic.
 - Exportarr and Grafana dashboards: later; its image tag is UNVERIFIED.
-- mergerfs under the pods: it does not fake hardlinks across branches and steers NFS users to SMB (snippet: [mergerfs man page](https://manpages.debian.org/unstable/mergerfs/mergerfs.1.en.html)).
+- mergerfs under the main library: it does not fake hardlinks across branches and steers NFS users to SMB (snippet: [mergerfs man page](https://manpages.debian.org/unstable/mergerfs/mergerfs.1.en.html)). The USB tier at `/data/ext` does use it, on the [media host](/hosts/third-host/).
 
 ## What it rules out
 
 - The stack lives on one node. `nolock` and the `local-path` volumes pin every app to `media.node`, so that node's loss takes the whole stack down, and a second NFS path or shared storage would reopen the pinning decision.
-- No CloudNativePG backups for the arrs. SQLite on `local-path` is the only copy of each config, and a fresh install later could use Postgres per app only by starting a new database.
+- No CloudNativePG backups for the arrs. SQLite on `local-path` is the only copy of each config, apart from the nightly [volume backups](/apps/volume-backup/) of Bazarr, Maintainerr, Seerr and Tautulli, and a fresh install later could use Postgres per app only by starting a new database.
 - `External` auth means the NetworkPolicy and the shared `SecurityPolicy` are load-bearing. A route without the `media.sign-in: pocket-id` label is open to anyone who reaches it, and the namespace policy must keep admitting only the gateway and the stack.
 - The `/api` routes never go on the external gateway. A client from outside reaches them over the LAN or a VPN, not the tunnel.
 - Seerr has no single sign-on. Its Plex login is the login until upstream ships OIDC.
-- Hardlinks are not relied on. Imports are renames within one dataset; a second filesystem under `/data` would turn them into copies.
+- Hardlinks are not relied on. Imports are renames within one dataset. The USB tier at `/data/ext`, added on 2026-10-08, is a second filesystem, so an import there is a copy.
 - `delete_old_custom_formats` is on, so a format dropped from the Recyclarr config is removed from the app, and a `trash_id` is never renamed in the same change that drops or adds one.
 - The database branch is fixed. home-operations publishes only `develop`, and a database written by a newer build cannot be opened by an older one (fetched: [Radarr FAQ](https://raw.githubusercontent.com/Servarr/Wiki/master/radarr/faq.md)), so image pins only move forward.
 - The export squashes every client to uid 1000 and the driver never chowns it, so every pod stays on uid 1000.
