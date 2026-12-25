@@ -16,5 +16,5 @@ patches taking precedence:
 - `node/${hostname}/`: applied to the node with the specified name
 
 Files ending in `.yaml.tpl` are Go-templated per node; see the
-[topf configuration model](https://postfinance.github.io/topf/main/configuration-model/)
-for the available template variables.
+[topf template reference](https://postfinance.github.io/topf/main/templates/)
+for the available fields and functions.

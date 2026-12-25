@@ -1,8 +1,8 @@
 #% if observability_enabled %#
 # Talos ships its service logs (kubelet, etcd, containerd, machined) and the kernel log as JSON
 # lines to fluent-bit's NodePorts, which Cilium's socket load balancer serves on loopback. The
-# service lines carry no host name, hence the tag; KmsgLogConfig has no tags, so a kernel line
-# is told apart by the node address fluent-bit records.
+# service lines carry no host name, hence the tag; KmsgLogConfig has no tags before Talos 1.15, so
+# a kernel line is told apart by the node address fluent-bit records.
 machine:
   logging:
     destinations:
