@@ -55,6 +55,32 @@ spec:
             description: >-
               Usage taken from the proxy could not be stored in the last hour, so the console's totals
               are too low. Check the space on its volume and kubectl -n llms logs deploy/oh-my-cpa.
+        # Both halves are there for the same reason as in OhMyCpaUsageRecordsLost.
+        - alert: OhMyCpaUsageRecordsUndecodable
+          expr: |
+            increase(omcpa_usage_undecodable_records_total[1h]) > 0
+              or (omcpa_usage_undecodable_records_total > 0
+                unless last_over_time(omcpa_usage_undecodable_records_total[1h] offset 1h))
+          labels:
+            severity: warning
+          annotations:
+            summary: Oh-My-CPA could not decode usage records
+            description: >-
+              Usage records were stored but could not be read in the last hour, so the console's totals
+              leave them out. The log line "usage records discarded" gives the reason: read kubectl -n
+              llms logs deploy/oh-my-cpa. A decrypt reason usually means the master key changed.
+        # The metric is missing while no record waits, which is normal.
+        - alert: OhMyCpaUsageDecodingStopped
+          expr: time() - omcpa_usage_oldest_pending_timestamp_seconds > 600
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Oh-My-CPA is not decoding usage
+            description: >-
+              A usage record normally waits under a second, but the oldest has waited
+              {{ $value | humanizeDuration }}, so the console's totals are behind. Look for "usage
+              decode failed" in kubectl -n llms logs deploy/oh-my-cpa. A hang logs nothing.
         # The console does not refresh a disabled login, so its last values would alert forever. A
         # stored reading also outlives its window, so one whose reset has passed does not count.
         - alert: OhMyCpaLoginQuotaHigh
@@ -71,14 +97,10 @@ spec:
               The {{ $labels.provider }} login with auth index {{ $labels.auth_index }} (shown in its
               Details on the console) is at {{ $value | humanizePercentage }} of its
               {{ $labels.window }} window.
-        # Responses to normal traffic also carry quota, and they do not clear a failed refresh. So a
-        # reading within six hours, the console's default interval, means that the login works.
         - alert: OhMyCpaQuotaRefreshFailed
           expr: |
             omcpa_credential_quota_refresh_success == 0
               unless on (job, instance, auth_index) omcpa_credential_disabled == 1
-              unless on (job, instance, auth_index)
-                omcpa_credential_quota_observed_timestamp_seconds > time() - 6 * 3600
           for: 15m
           labels:
             severity: warning
@@ -86,8 +108,8 @@ spec:
             summary: Oh-My-CPA could not refresh a login's quota
             description: >-
               The latest quota read of the {{ $labels.provider }} login with auth index
-              {{ $labels.auth_index }} (shown in its Details) failed, and nothing has updated its quota
-              for six hours. The login may have expired; a rate limit or network fault can do it too.
+              {{ $labels.auth_index }} (shown in its Details) failed, and no later reading has replaced
+              it. The login may have expired; a rate limit or network fault can do it too.
               Check it on the console's OAuth Management page, and refresh its quota after signing in
               again, because signing in does not.
 #% endif %#
