@@ -38,7 +38,7 @@ test("node maintenance is refused inside the UniFi window", async ($, on) => {
       "just talos upgrade-node k8s-worker-1",
       "just talos upgrade-k8s",
     ],
-    /02:45 to 03:30/,
+    /02:45 to 04:00/,
   );
 });
 test("in the window only a lone git commit may name node maintenance", async ($, on) => {
@@ -95,7 +95,7 @@ test("in the window only a lone git commit may name node maintenance", async ($,
       'git commit -m "kubectl drain k8s-cp-2"; git -C ../other commit --allow-empty -m x',
       'git commit -m "kubectl drain k8s-cp-2"; git diff --ext-diff',
     ],
-    /02:45 to 03:30/,
+    /02:45 to 04:00/,
   );
 });
 test("node maintenance runs outside the window", async ($, on) => {
@@ -110,14 +110,14 @@ test("node maintenance runs outside the window", async ($, on) => {
 for (const [h, m, open] of [
   [2, 44, true],
   [2, 45, false],
-  [3, 30, false],
-  [3, 31, true],
+  [4, 0, false],
+  [4, 1, true],
 ] as const) {
   test(`the window edge at ${h}:${String(m).padStart(2, "0")} is ${open ? "open" : "closed"}`, async ($, on) => {
     world(on, at(h, m));
     const result = await bash($, "just talos drain k8s-cp-2");
     if (open) expect(result.deny).toBeUndefined();
-    else expect(String(result.deny)).toMatch(/02:45 to 03:30/);
+    else expect(String(result.deny)).toMatch(/02:45 to 04:00/);
   });
 }
 test("a secrets file is readable only through the listed parsers, per command segment", async ($, on) => {
@@ -277,7 +277,7 @@ test("just's flags and module path do not hide node maintenance", async ($, on) 
       "just -f justfile talos drain k8s-worker-1",
       "just talos::drain k8s-worker-1",
     ],
-    /02:45 to 03:30/,
+    /02:45 to 04:00/,
   );
   await allowed($, ["just talos health"]);
 });
