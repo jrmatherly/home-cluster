@@ -679,6 +679,8 @@ class Node(Model):
     mac_addr: str = Field(pattern=r"^([0-9a-f]{2}:){5}[0-9a-f]{2}$")
     # Falls back to talos.schematic_id when unset.
     schematic_id: str | None = Field(default=None, pattern=r"^[a-z0-9]{64}$")
+    # Holds this node on its own Talos release; unset, it follows talosVersion in topf.yaml.j2.
+    talos_version: str | None = Field(default=None, pattern=r"^v\d+\.\d+\.\d+$")
     mtu: int = Field(default=1500, ge=1450, le=9000)
     secureboot: bool = False
     encrypt_disk: bool = False

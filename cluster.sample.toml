@@ -1551,6 +1551,7 @@ schematic_id = ""
 # schematic_id = "376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba"  # 64-hex from factory.talos.dev.
 #
 # # Optional advanced fields (each independently uncommentable):
+# talos_version  = "v1.14.9"                  # Holds this node on a release other than the cluster's, for example when a newer one drops its GPU driver. Raise it by hand.
 # mtu            = 1500                       # Set only for jumbo frames / non-1500 MTUs (1450-9000).
 # secureboot     = false                      # UEFI SecureBoot — requires a SecureBoot-enabled schematic.
 # encrypt_disk   = false                      # TPM-bound full-disk encryption.
