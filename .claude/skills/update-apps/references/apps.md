@@ -46,7 +46,7 @@ The chart column is what the template pins. The releases column is where the not
 | localai (images)             | ai                   | `quay.io/go-skynet/local-ai` and `quay.io/go-skynet/local-ai-backends`                                          | <https://github.com/mudler/LocalAI/releases>                      |
 | pegaprox                     | pegaprox             | `ghcr.io/bjw-s-labs/helm/app-template`                                                                          | <https://github.com/bjw-s-labs/helm-charts/releases>              |
 | pegaprox (image)             | pegaprox             | `ghcr.io/pegaprox/pegaprox`                                                                                     | <https://github.com/PegaProx/project-pegaprox/releases>           |
-| matherlynet                  | matherlynet          | `ghcr.io/jrmatherly/matherlynet/charts/matherlynet`                                                             | <https://github.com/jrmatherly/matherlynet/commits/main>          |
+| matherlynet                  | matherlynet          | `ghcr.io/jrmatherly/matherlynet/charts/matherlynet`                                                             | <https://github.com/jrmatherly/matherlynet/releases>              |
 | network-optimizer            | network-optimizer    | `ghcr.io/bjw-s-labs/helm/app-template`                                                                          | <https://github.com/bjw-s-labs/helm-charts/releases>              |
 | network-optimizer (image)    | network-optimizer    | `ghcr.io/ozark-connect/network-optimizer`                                                                       | <https://github.com/Ozark-Connect/NetworkOptimizer/releases>      |
 | actual-budget                | actual-budget        | `ghcr.io/bjw-s-labs/helm/app-template`                                                                          | <https://github.com/bjw-s-labs/helm-charts/releases>              |
@@ -282,8 +282,8 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   its database (`radar-db`) and does not recover by itself after losing it, so if the UI serves errors after an
   update, check the database first and then restart the Deployment. Upstream tests Postgres 17 and this repo
   runs 18.
-- **matherlynet** is the public site, built and released from `~/dev/matherlynet`. There are no GitHub releases:
-  the chart's `appVersion` is the site commit it was built from, and the chart carries the web image digest, so a
+- **matherlynet** is the public site, built and released from `~/dev/matherlynet`. The
+  chart's `appVersion` is the site commit it was built from, and the chart carries the web image digest, so a
   chart bump moves the image too. The expected rendered diff is two lines, the `web_image` digest and
   `SENTRY_RELEASE`; anything more is a chart change to read. Its database (`matherlynet-db`) is outside the chart.
 - **localai** renders only on a cluster with an NVIDIA node, and holds the whole GPU. Its main image and backend
