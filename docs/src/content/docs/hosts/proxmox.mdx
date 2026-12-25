@@ -365,7 +365,7 @@ Since 2026-10-10 the non-GPU host's VMs use 22 of its 28 threads and 95 GB of it
 A disk can grow later but cannot shrink. The MAC and address of each VM must match its `[[nodes]]` entry in `cluster.toml`.
 
 1. In the UniFi controller, reserve each address for its MAC before the VM first boots. Talos starts in maintenance mode with a DHCP address, and topf connects to the address in `cluster.toml`. UniFi accepts a fixed address outside the DHCP pool (confirmed 2026-10-03, see the [gateway](/hosts/gateway/) page).
-2. On each host, download the Talos ISO. It carries the `qemu-guest-agent` extension, and the URL returned 366 MB on 2026-10-03. Build the ISO from the default schematic in `[talos].schematic_id`. The ISO only boots maintenance mode; the installed image comes from each node's own schematic (its `schematic_id`, or the default), so nodes whose schematics differ, such as the gVisor workers, still boot from the same ISO. `<talos version>` is `talosVersion` in `template/config/talos/topf.yaml.j2`, such as `v1.15.0`.
+2. On each host, download the Talos ISO. It carries the `qemu-guest-agent` extension, and the URL returned 366 MB on 2026-10-03. Build the ISO from the default schematic in `[talos].schematic_id`. The ISO only boots maintenance mode; the installed image comes from each node's own schematic (its `schematic_id`, or the default), so nodes whose schematics differ, such as the gVisor workers, still boot from the same ISO. `<talos version>` is `talosVersion` in `template/config/talos/topf.yaml.j2`, such as `v1.15.0`. A node with its own `talos_version` needs the ISO of that version instead.
 
    ```sh
    wget -O /var/lib/vz/template/iso/talos-<talos version>-metal-amd64.iso \
@@ -410,7 +410,7 @@ Things to know:
 
 - Keep the controller at `virtio-scsi-pci`. Sidero's guide says VirtIO SCSI Single hangs the bootstrap.
 - The disk cache stays at the Proxmox default. Sidero's table says Write Through, and that setting has not been compared on ZFS here.
-- The GPU worker boots the same ISO as the others. Its NVIDIA extensions arrive at install time from the schematic in its `cluster.toml` entry.
+- The GPU worker boots the ISO of its own Talos version, the `talos_version` in its `cluster.toml` entry (`v1.14.9`), so change the `--ide2` name in `mkvm` for it. With the cluster's newer ISO, topf writes a config that Talos 1.14 cannot read. Its NVIDIA extensions arrive at install time from the schematic in the same entry.
 - `k8s-worker-3` also needs the 128 GB `scsi1` disk that holds Open CoWork's workspaces ([Workspaces](/apps/workspaces/)).
 - The GPU worker has no data disk yet. Add one with `qm set 131 --scsi1 bulk:<size in GB>,discard=on,ssd=1` once the cluster has a plan for it.
 
