@@ -185,9 +185,16 @@ def check(scratch: Path, env: dict[str, str]) -> tuple[list[str], bool]:
     ], complete
 
 
+def timed_out(*_: object) -> None:
+    raise TimeoutError("the checks took over 170 s")
+
+
 def main() -> int:
     # A hook timeout sends SIGTERM; as SystemExit it still runs the finally that removes the scratch copy.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    # Claude Code discards a timed-out hook's output, so stop before its 180 s limit.
+    signal.signal(signal.SIGALRM, timed_out)
+    signal.alarm(170)
     payload = json.load(sys.stdin)
     if not (ROOT / "template").is_dir():
         return 0
@@ -214,11 +221,17 @@ def main() -> int:
     if failures:
         # JSON, not exit 2: Claude Code lets the turn end when stderr says "No such file".
         reason = "Template checks failed (fixtures in .github/template-tests/valid). Fix these before finishing:\n\n"
-        print(json.dumps({"decision": "block", "reason": reason + "\n\n".join(failures)}))
         FAIL_STAMP.write_text(current)
+        print(json.dumps({"decision": "block", "reason": reason + "\n\n".join(failures)}))
         return 0
     if complete:
         PASS_STAMP.write_text(current)
+    else:
+        print(
+            json.dumps(
+                {"systemMessage": "Template checks incomplete: a network error skipped some"}
+            )
+        )
     return 0
 
 

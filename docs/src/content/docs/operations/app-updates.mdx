@@ -32,9 +32,9 @@ Renovate merges, once Flate and Image Platforms pass on the pull request:
   its pull request waits for a hand merge in a window. The first took under two minutes, by
   switchover on the seven two-instance clusters (measured 2026-11-02).
 - Patch updates for the apps on the allowlist in the patch rule:
-  Kener, Seerr, Maintainerr, the browserless Chromium image and cloudflared. echo and the UniFi
-  ExternalDNS webhook are listed too, but both are still `0.x`, so they wait. Each earned its place with a merged history that changed nothing but the
-  version.
+  Kener, Seerr, Maintainerr, the browserless Chromium image and cloudflared (echo and the
+  UniFi ExternalDNS webhook wait while they are `0.x`). Each earned its place with a merged history that
+  changed nothing but the version.
 - Digest updates in `docs/Dockerfile`, where the Docs Image workflow is the check.
 
 The docs and career-ops image digests go straight to `main` with no pull request and no check,
