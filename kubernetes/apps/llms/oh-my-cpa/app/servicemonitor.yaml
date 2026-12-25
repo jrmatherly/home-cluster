@@ -1,0 +1,17 @@
+---
+# Not the chart's serviceMonitor values: they cannot set sampleLimit.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: oh-my-cpa
+spec:
+  # Each model, provider and login combination ever used adds 11 samples.
+  sampleLimit: 20000
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: oh-my-cpa
+      app.kubernetes.io/service: oh-my-cpa
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 60s

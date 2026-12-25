@@ -18,4 +18,17 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+    #% if observability_enabled %#
+    # Models, spend and login names without a sign-in, for the Prometheus pods only.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 9464
+    #% endif %#
 #% endif %#
