@@ -34,4 +34,6 @@ In order. A failure at any step stops the run with the reason.
 
 `upgrade-node` installs the new Talos but leaves each node's stored `UnattendedInstallConfig` installer image on the old version, so `just talos diff` still shows that one line on every node it upgraded (2026-12-17). The owner runs `just talos apply` in his Terminal panel (one `[y/n]` per node, mode `NO_REBOOT`), then `just talos diff`, which must exit 0 with "no changes to apply" on every node.
 
+After a minor upgrade that diff also shows the settings the new Talos generates. Applying them can end `talosctl rollback` (1.14 cannot read a stored 1.15 config), so the owner applies only once satisfied with the new version, and applies nothing to the upgraded nodes before that. Read the release notes for each new setting's conditions first. Run `just talos health` after each control plane, while the next prompt waits.
+
 Report the versions now running (`kubectl get nodes -o wide`), the health result, the drift from step 4 that was applied, and any node or step skipped. Point the owner at `docs/src/content/docs/operations/node-maintenance.mdx` for host-side steps.

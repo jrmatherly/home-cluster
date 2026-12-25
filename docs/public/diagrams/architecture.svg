@@ -1081,15 +1081,15 @@ been cleared for every commercial, promotional, or redistributive use.</metadata
         <text x="731" y="532" class="t-database" font-size="7" text-anchor="middle">app ns</text>
         </g>
 
-        <g id="node-flux" data-node-id="flux" data-node-label="Flux" tabindex="0" role="button" aria-label="Focus Flux, cluster-apps, sops, Talos Kubernetes cluster, reconciled by Flux from main" aria-pressed="false" data-node-kind="backend" data-node-sublabel="cluster-apps, sops" data-node-tag="flux-system" data-node-context="Talos Kubernetes cluster, reconciled by Flux from main">
-          <title>Flux · cluster-apps, sops · Talos Kubernetes cluster, reconciled by Flux from main · flux-system</title>
+        <g id="node-flux" data-node-id="flux" data-node-label="Flux" tabindex="0" role="button" aria-label="Focus Flux, cluster-apps, Talos Kubernetes cluster, reconciled by Flux from main" aria-pressed="false" data-node-kind="backend" data-node-sublabel="cluster-apps" data-node-tag="flux-system" data-node-context="Talos Kubernetes cluster, reconciled by Flux from main">
+          <title>Flux · cluster-apps · Talos Kubernetes cluster, reconciled by Flux from main · flux-system</title>
           <rect x="460" y="200" width="122" height="60" rx="8" class="c-mask"/>
           <rect x="460" y="200" width="122" height="60" rx="8" class="c-backend" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-8;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(466 206) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" x="521" y="228" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Flux</text>
-        <text x="521" y="244" class="t-muted" font-size="9" text-anchor="middle">cluster-apps, sops</text>
+        <text x="521" y="244" class="t-muted" font-size="9" text-anchor="middle">cluster-apps</text>
         <text x="521" y="252" class="t-backend" font-size="7" text-anchor="middle">flux-system</text>
         </g>
 
