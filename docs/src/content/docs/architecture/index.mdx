@@ -30,7 +30,7 @@ etcd quorum.
 | The media host   | The Plex box, serves the NFS media export           | `k8s-cp-3` (control plane), `k8s-worker-4` (worker, 16 GB), Plex in an LXC                       |
 
 Every control plane VM has 4 cores and 5 GB. The control-plane nodes keep their `NoSchedule`
-taint and run only the control plane and CoreDNS; the template removes the taint only for a
+taint and run only the control plane, CoreDNS, the etcd snapshot job and the per-node agents; the template removes the taint only for a
 cluster with no workers. Each VM is a `[[nodes]]` entry in `cluster.toml`, and `talos/topf.yaml` gives it the
 role `control-plane` or `worker` from its `controller` flag. The GPU worker gets its NVIDIA
 extensions from the schematic in its entry.

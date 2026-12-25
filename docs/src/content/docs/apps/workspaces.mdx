@@ -11,7 +11,7 @@ Per-member browser workspaces from [Open CoWork](/apps/open-cowork/) (P7): an Op
 
 | Step | State |
 | --- | --- |
-| Frame: agent-sandbox controller, namespace, Role, admission guard, fence, quota, `ws-oidc`, StorageClass `local-path-workspaces` | Live since 07:12 UTC |
+| Frame: agent-sandbox controller, namespace, Role, admission guard, fence, quota, `ws-oidc`, StorageClass `local-path-workspaces` | Live since 2026-12-12 |
 | Workspace disk on k8s-worker-3 | Live, volume `u-workspaces` ready |
 | Pocket ID client `open-cowork-ws` and `WS_OIDC_CLIENT_SECRET` | Done |
 | open-cowork env (`WORKSPACES_ENABLED` and the rest) and the disk alert | Pushed 2026-12-12 (P7 Task 4) |
@@ -19,7 +19,7 @@ Per-member browser workspaces from [Open CoWork](/apps/open-cowork/) (P7): an Op
 | Smoke Sandboxes (Task 4 Step 5) | Passed 2026-12-12: a busybox Sandbox matched all 13 fence and DNS checks, and the real image answered health 200 and read `/etc/opencode` under gVisor |
 | Live verification (Task 11) | Not run; partial coverage from the open-cowork 0.5.0 and workspace image 0.2.0 live checks on 2026-12-13 (Pocket ID sign-in, a chat reply on OpenCode v2, key files, the reaper, the routes guard) |
 
-The controller has run on the cluster since 07:12 UTC 12-12 (G7). The first member workspace started on 2026-12-13 at 02:31 UTC. The workspace image's pin is in open-cowork's HelmRelease (`WORKSPACE_IMAGE`).
+The workspace image's pin is in open-cowork's HelmRelease (`WORKSPACE_IMAGE`).
 
 ## What open-cowork owns
 

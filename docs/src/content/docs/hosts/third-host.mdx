@@ -210,7 +210,7 @@ Check. From the workstation, `talosctl get disks -n <worker-4 address> --insecur
 
 ## Phase 7: join the cluster (repo work)
 
-1. Add the node block to `cluster.toml` after the last `[[nodes]]` entry.
+1. Add the node block to `cluster.toml` after the last `[[nodes]]` entry. On a rebuild the block is already there, with `gvisor` and its own `schematic_id`: leave it as it is, and run only `just talos apply-node k8s-worker-4` from step 2.
 
     ```toml
     [[nodes]]
@@ -225,7 +225,8 @@ Check. From the workstation, `talosctl get disks -n <worker-4 address> --insecur
 
     ```sh
     just template check-layout && just configure
-    just talos diff && just talos apply-node k8s-worker-4
+    just talos diff                      # exits 2 when it finds changes, so do not chain it with &&
+    just talos apply-node k8s-worker-4
     git switch -c feat/worker-4 && git add -A && git commit -m "feat(talos): add k8s-worker-4 on the media host"
     git push -u origin feat/worker-4 && gh pr create --fill
     ```
@@ -320,4 +321,4 @@ Check: `snapraid status` reports no errors and six disks; `df -h /srv/media/ext`
 - Plex shows no `(hw)`: `pct exec 200 -- ls -l /dev/dri` must show `renderD128` with the render group; check the gid in `200.conf` against `getent group render` inside the container.
 - NFS mount refused from a pod: `exportfs -v` on the host and `showmount -e <media host address>` from the workstation; the export must list the node network.
 - The VM never reaches maintenance mode: UniFi reservation missing, or the MAC in `mkvm` differs from `cluster.toml`.
-- Rollback of the node: `kubectl drain k8s-worker-4`, `talosctl -n <worker-4 address> reset --graceful`, `kubectl delete node k8s-worker-4`, remove the block and the BGP neighbor line, `just configure`, and merge the pull request.
+- Rollback of the node: `just talos drain k8s-worker-4`, `talosctl -n <worker-4 address> reset --graceful`, `kubectl delete node k8s-worker-4`, remove the block and the BGP neighbor line, `just configure`, and merge the pull request.

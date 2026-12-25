@@ -39,17 +39,11 @@ A Claude Code hooks module for this repo. It refuses five things before the tool
 ```sh
 claude plugin validate .claude/skills/cluster-guard
 claude plugin test .claude/skills/cluster-guard
-tsc -p .claude/skills/cluster-guard
 ```
 
 lefthook runs `plugin test` when the mod's files are staged, and the Template workflow runs it on
 every pull request and push to `main` with the npm CLI pinned in its `CLAUDE_CODE_VERSION`.
 
-`plugin validate` and `plugin test` are the checks that count. `tsc -p` runs only when
-`.claude-plugin/types/` exists: the engine lays it, gitignored, beside a mod it loads with
-`--plugin-dir` in an interactive session (a `/reload-plugins` on 2.1.296 did not, measured
-2026-10-10). Without it `tsc` fails with TS5083. With types in place, expect 25
-`noUncheckedIndexedAccess` errors in `hooks/register.ts` (measured against stub types 2026-12-18):
-each index is already guarded by a length or regex check, and a throw in a handler denies, so they
-are accepted. The probe under `docs/superpowers/specs/2026-10-10-mods-probe/tsconfig.external.json`
-shows how to point a tsconfig at scratch declarations.
+`plugin validate` also type-checks the module and passes with 25 "possibly undefined" warnings in
+`hooks/register.ts` (2.1.358, 2026-12-25): each index is already guarded by a length or regex check,
+and a throw in a handler denies, so they are accepted.

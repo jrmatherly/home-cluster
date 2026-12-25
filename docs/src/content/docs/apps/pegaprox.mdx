@@ -46,7 +46,7 @@ A fresh install has no default credentials. The first login attempt returns `NOT
 2. Pick the admin username, a strong password, an email, and enable 2FA enrolment. The username must differ from your Pocket ID username. An OIDC login never adopts a local account of the same name, by design (source, `utils/oidc.py`, "cannot be taken over by OIDC"), so a local account with the operator's username blocks the operator's Pocket ID login for good. Use `admin`.
 3. In Settings, Server, turn `syslog_enabled` off.
 
-If the wizard appears again later, the database volume was replaced. That happened once on 2026-10-05 when the plugins volume was added and app-template renamed the volumes.
+If the wizard appears again later, the database volume was replaced. That happened on 2026-10-05 and 2026-10-24, when the plugins volume was added and then dropped and app-template renamed the volumes.
 
 ## Create the account on each host
 

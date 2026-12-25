@@ -11,15 +11,6 @@ The UI is served at `https://hubble.${SECRET_DOMAIN}` on the internal gateway on
 
 Each step names its source. "Template" is a file under `template/config/kubernetes/apps/kube-system/cilium/app/`. "Sample" is the `[cilium.hubble]` block of `cluster.sample.toml`. "Measured" means it was run against this cluster.
 
-## Status on 2026-10-12
-
-| Step                                | Status                                                                                         |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Create the OIDC client in Pocket ID | Done. The section is set and renders (commit `702a035`, 2026-10-04).                           |
-| Fill the section and deploy         | Done 2026-10-04. `kubernetes/apps/kube-system/cilium/app/` holds the route and the policy.     |
-| `hubble observe` through the agent  | Measured working 2026-10-12.                                                                   |
-| Sign in to the UI                   | Not re-checked for this guide.                                                                 |
-
 ## What the section turns on
 
 When `oidc_client_id` is set, `hubble_enabled` is true (`validate.py`) and the Cilium HelmRelease turns on Hubble, `hubble.relay` and `hubble.ui` (template, `helmrelease.yaml.j2`). Three more files render with it: the `hubble-ui` HTTPRoute on `envoy-internal`, the ExternalSecret that builds the `hubble-oidc` Secret from the vault item `cilium-hubble`, and the `hubble-ui` SecurityPolicy (template, `kustomization.yaml.j2`). The validator refuses the section without `[pocket_id]` (`validate.py`, "Pocket ID is the Hubble UI's only login").

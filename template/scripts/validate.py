@@ -1327,7 +1327,9 @@ class Config(Model):
                 "must reach the Pocket ID login"
             )
         if self.firecrawl_enabled and not self.cliproxyapi_enabled:
-            raise ValueError("firecrawl requires cliproxyapi: its extract feature calls the proxy")
+            raise ValueError(
+                "firecrawl requires cliproxyapi: its JSON-format scrapes call the proxy"
+            )
         if self.firecrawl_enabled and not self.redis_enabled:
             raise ValueError(
                 "firecrawl requires redis: its cache and rate limits use the Redis component"

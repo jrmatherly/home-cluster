@@ -11,19 +11,6 @@ Grafana is served at `grafana.${SECRET_DOMAIN}` on the internal gateway only.
 
 Each step names its source. "GitHub docs" is `docs.github.com` on GitHub Apps. "Plugin docs" is the configure page of each plugin on grafana.com and in its repository, read on 2026-10-06. "Source" names a file in the plugin's repository at the commit given. "Measured" means it was run against this cluster.
 
-## Status on 2026-10-06
-
-| Step                                     | When                     | Status |
-| --- | --- | --- |
-| Infinity installed and provisioned       | With this change         | Done   |
-| LLM app installed and provisioned        | With this change         | Done   |
-| Create the GitHub App                    | Before the GitHub fields | Done   |
-| Create the Sentry internal integration   | Before the Sentry fields | Done   |
-| Fill the fields, render, commit and merge | After the two above      | Done   |
-| Verify the data sources                  | After Flux reconciles    | Done (2026-10-06, both dashboards query) |
-
-Infinity and the LLM app need no input. They deploy as soon as the change is merged. The GitHub and Sentry data sources stay off until their fields are set.
-
 ## How the plugins are installed
 
 The plugins are in the chart's `grafana.plugins` list, which the chart turns into `GF_PLUGINS_PREINSTALL_SYNC`. Six can be in it: Infinity, `canvas` and `victoriametrics-logs-datasource` always, and the GitHub, Sentry and LLM plugins under their gates. Grafana installs those plugins before provisioning runs, which matters because provisioning fails to start when a provisioned plugin is missing. The list carries no versions; `preinstall_auto_update` keeps them current on every start. The GitHub and Sentry plugins are in the list only when their fields are set, and the LLM app only when a node loads the nvidia kernel module, so an unconfigured plugin is never installed.

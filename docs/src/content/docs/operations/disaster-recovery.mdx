@@ -62,7 +62,7 @@ Try to restore quorum first. Compare `talosctl -n <cp-1 address> etcd members` a
 
 1. Get a snapshot. The `etcd-snapshot` CronJob writes `etcd/etcd-<date>.snapshot` to the `[etcd_backup]` bucket once a day at 02:00 UTC and keeps 7 days. If etcd still answers, `just talos etcd-snapshot <absolute dir>` is fresher. Check the file with `etcdutl snapshot status <file> -w table`.
 2. If a control plane is up but etcd is not, wipe its data after the snapshot is safe: `talosctl -n <cp-1 address> reset --graceful=false --reboot --system-labels-to-wipe=EPHEMERAL`. Rebuild a lost VM with `just talos apply-node <node>`, which carries the same secrets.
-3. Wait until every control plane shows etcd `Preparing` in `talosctl -n <cp-1 address> service etcd`.
+3. Wait until every control plane shows the phase `joining` in `talosctl -n <cp-1 address>,<cp-2 address>,<cp-3 address> get etcdmembershipstatus`. Since Talos 1.15 `service etcd` lists nothing until etcd is about to start.
 4. On one control plane only, run `talosctl -n <cp-1 address> bootstrap --recover-from=<file>`. Leave out `--recover-skip-hash-check`, because a `talosctl etcd snapshot` file carries its hash. That flag is for a database file copied off a disk.
 5. The other control planes rejoin once the API is up. Then run `just talos health`.
 
@@ -146,5 +146,5 @@ On 2026-11-01 `pocket-id-db` was restored twice into a scratch namespace, from t
 
 ## Sources
 
-- Talos: "Disaster Recovery" (v1.14).
+- Talos: "Disaster Recovery" (v1.15).
 - CloudNativePG: "Recovery" and the Barman Cloud plugin documentation.

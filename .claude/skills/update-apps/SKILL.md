@@ -52,8 +52,10 @@ order, and the next app starts only when the current one is healthy.
    versions and the bump from each PR's title and files. A PR whose files are outside the scope above is `not
    ours`.
 2. **Plan the order.** Read the "Apps that move together" and "Order when several are pending" sections of
-   `references/apps.md`, then grep it for each target app's name and read the rows and bullets that match. Read
-   the rest of the file only when a step below sends you there.
+   `references/apps.md`, then run, with the target apps' names,
+   `grep -nE '^(- \*\*|\| )[^*|]*(<app>|<app>)' .claude/skills/update-apps/references/apps.md`. It prints each app's table rows and the first line of its bullets with line numbers. Read each
+   bullet from its line to the next `- **`, not the whole file, and the app's rule file in
+   `.claude/rules/apps/` when it has one.
 3. **Research each target.** Read `references/breaking-changes.md` and follow it. With three or more targets, give
    each app's research to its own subagent and keep only the verdicts. End with one verdict per app: `safe`,
    `needs template change`, or `blocked`. With `--auto`, write them to `verdicts.json`, an array of

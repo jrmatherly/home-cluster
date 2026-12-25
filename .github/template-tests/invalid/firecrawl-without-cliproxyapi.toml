@@ -1,6 +1,6 @@
 # Negative fixture: [firecrawl] without the CLIProxyAPI proxy.
-# Expected to be rejected because extract calls the proxy.
-# expect: firecrawl requires cliproxyapi: its extract feature calls the proxy
+# Expected to be rejected because JSON-format scrapes call the proxy.
+# expect: firecrawl requires cliproxyapi: its JSON-format scrapes call the proxy
 [network]
 node_cidr = "10.10.10.0/24"
 

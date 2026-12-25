@@ -88,7 +88,7 @@ kubectl -n ai-kb get cluster,pods -w
 kubectl -n ai-kb logs deployment/ai-kb-app | grep -i 'migration\|bootstrap'
 ```
 
-Measured: the primary was ready 13 s after the Cluster appeared, the HelmRelease installed in under two minutes, and the app's log ends with `Database migrated from version 0 to 117` (117 on v2026.10.17.1). `AUTO_RECOVER_DIRTY` is on, so a failed migration leaves the pod running and `schema_migrations` dirty; the pod retries on its next start. To read the state:
+Measured: the primary was ready 13 s after the Cluster appeared, the HelmRelease installed in under two minutes, and the app's log ends with `Database migrated from version 0 to 117` (117 on v2026.10.17.1). A failed migration fails the pod (`AIKB_MIGRATE_FAIL_FAST`) and leaves `schema_migrations` dirty; `AUTO_RECOVER_DIRTY` is on, so the restarted pod retries it. To read the state:
 
 ```sh
 kubectl -n ai-kb exec ai-kb-db-1 -c postgres -- psql -d app -c 'select version, dirty from schema_migrations'

@@ -93,10 +93,10 @@ Use a project of its own, so Maps costs stay separate, and name it with `--proje
 Order matters. The ExternalSecret reads the browser key's field as soon as `maps_map_id` is set, and a missing field stops `assay-secret` from syncing at all. Adding the field early is harmless: nothing reads it until then.
 
 1. Check that Assay runs v0.2.5 or later (the pin is v0.3.34, in `template/config/kubernetes/apps/assay/`). Older releases read the browser key from the image, so setting the Map ID does nothing for them.
-2. Add the browser key to the vault item `assay` (vault `home-cluster`) as a password field, straight from gcloud, so the value is never typed, pasted or echoed. The `uid` comes from `gcloud services api-keys list --project <gcp project> --format='table(displayName,uid)'`.
+2. Add the browser key to the vault item `assay` as a password field, straight from gcloud, so the value is never typed, pasted or echoed. The `uid` comes from `gcloud services api-keys list --project <gcp project> --format='table(displayName,uid)'`.
 
     ```sh
-    op item edit assay --vault home-cluster \
+    op item edit assay --vault <vault> \
       "GOOGLE_MAPS_BROWSER_KEY[password]=$(gcloud services api-keys get-key-string <browser key uid> --project <gcp project> --format='value(keyString)')" >/dev/null
     just template secrets-check
     ```
