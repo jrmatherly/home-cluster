@@ -356,7 +356,7 @@ Each VM has a fixed MAC and address. The last octet of both is the number in the
 | `k8s-cp-3`     | Media host   | 123 | 4     | 5 GB   | 50 GB       | 23         |
 | `k8s-gpu-1`    | GPU host     | 131 | 6     | 40 GB  | 200 GB      | 31         |
 
-Revised 2026-10-10: one control plane per host, each at 5 GB (measured use 2.0 to 2.2 GB). cp-2 moved to the GPU host and cp-3 to the media host by rebuilding the VM there with the same ID, MAC and address; the "One control plane per host" section of [node maintenance](/operations/node-maintenance/) is the procedure. The `mkvm` calls below create that layout.
+Revised 2026-10-10: one control plane per host, each at 5 GB (measured use 2.0 to 2.2 GB). cp-2 moved to the GPU host and cp-3 to the media host by rebuilding the VM there with the same ID, MAC and address; the "One control plane per host" section of [node maintenance](/operations/node-maintenance/) is the procedure. The `mkvm` calls below create that layout, except cp-3, whose call is in that section.
 
 The control-plane nodes keep their `NoSchedule` taint and run only the control plane and CoreDNS. The template removes the taint only for a cluster with no workers. Every other workload runs on the workers.
 

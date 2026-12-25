@@ -190,7 +190,8 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   external-secrets, onepassword-connect) carries that manager, so after any
   of them drops a key run `scripts/bootstrap-drift.sh` (read-only dry diff) and, when it lists stale
   fields, `scripts/bootstrap-drift.sh --apply`, then restart the workload that reads the ConfigMap
-  (`kubectl -n kube-system rollout restart ds/cilium`; Cilium reads its config at start).
+  (`kubectl -n kube-system rollout restart ds/cilium`; Cilium reads its config at start). Do not pin
+  `envoy.xdsMode: ads` back: upstream dropped it because it saturated agent CPU (cilium/cilium#48548).
 - **coredns** overrides the image repository to `mirror.gcr.io/coredns/coredns` and sets no tag, so the chart's
   `appVersion` decides the image. Confirm that tag exists on the mirror before updating the chart.
 - **envoy-gateway** ships the Gateway API and Envoy CRDs. Follow the CRD section of `breaking-changes.md`. It

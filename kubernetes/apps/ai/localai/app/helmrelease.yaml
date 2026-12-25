@@ -82,7 +82,7 @@ spec:
               readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"] }
             # An 8Gi limit was OOM-killed three times under AI KB ingestion (v4.11.0,
-            # 2026-10-18). Idle is about 600Mi on v5.3.1 (2026-12-24).
+            # 2026-10-18). Idle is about 600Mi, the 7-day peak 5.7 GiB (2026-12-24).
             resources:
               requests:
                 cpu: 500m
