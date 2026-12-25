@@ -19,7 +19,7 @@ A Claude Code hooks module for this repo. It refuses five things before the tool
   runs only `cat`, `tee`, `gh` or `git commit` count as text; any other command on that line, an
   unknown interpreter included, makes the body commands again. An `rtk` prefix, with `bypass` or its
   flags, is looked through, by the allowed readers too. The Read tool is denied `cluster.toml` and the key files by `.claude/settings.json`.
-- **The UniFi window.** Node maintenance is refused from 02:45 to 03:30 local time. That covers
+- **The UniFi window.** Node maintenance is refused from 02:45 to 04:00 local time. That covers
   `just talos apply`, `apply-node`, `drain`, `stop-node`, `reboot-node`, `upgrade-node`, `upgrade-k8s` and
   `reset-node`, the all-node `upgrade` and `reset`, `talosctl` with
   `upgrade`, `upgrade-k8s`, `reset`, `apply`, `apply-config`, `reboot` or `shutdown`, `topf` with `apply`,

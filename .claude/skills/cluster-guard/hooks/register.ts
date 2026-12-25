@@ -65,7 +65,7 @@ function runsNodeOp(cmd: string, parts: Word[][]): boolean {
 function inWindow(ms: number): boolean {
   const d = new Date(ms);
   const m = d.getHours() * 60 + d.getMinutes();
-  return m >= 2 * 60 + 45 && m <= 3 * 60 + 30;
+  return m >= 2 * 60 + 45 && m <= 4 * 60;
 }
 
 const basename = (word: string) => word.replace(/^.*\//, "");
@@ -516,7 +516,7 @@ export const register: Register = (on) => {
     const parts = parse(cmd);
     if (runsNodeOp(cmd, parts) && inWindow(await $.clock.now())) {
       return {
-        deny: "node maintenance is blocked 02:45 to 03:30 local: the UniFi gear auto-updates at 03:00 and a switch reboot mid-drain loses etcd quorum",
+        deny: "node maintenance is blocked 02:45 to 04:00 local: the UniFi gear auto-updates at 03:00 and a switch reboot mid-drain loses etcd quorum",
       };
     }
     const cwd = await $.session.cwd();
