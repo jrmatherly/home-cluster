@@ -53,9 +53,9 @@ A `CiliumNetworkPolicy` admits ICMP Destination Unreachable (type 3) and Time Ex
 
 The image's entrypoint runs as root to chown the data directory, which `restricted` refuses, so the HelmRelease runs `dotnet NetworkOptimizer.Web.dll` as uid 1654 and sets `ASPNETCORE_URLS` to port 8042 itself. `REVERSE_PROXIED_HOST_NAME` is `optimizer.${SECRET_DOMAIN}` and `TRUSTED_PROXIES` is the pod CIDR (template).
 
-## Performance Tweaks and the image tag
+## Performance Tweaks and the gateway firmware
 
-The Performance Tweaks page caps the gateway firmware at `MaxSupportedFirmware` in `src/NetworkOptimizer.Web/Services/PerfTweaksDeploymentService.cs` and shows the firmware red above it (apps.md). The stable release's cap refused the gateway's UniFi OS, so the image ran pre-release tags until 2026-10-10. 2.9.2 carried the same cap as the last preview, so the pin moved to the stable tag that day (apps.md). Renovate has moved it since.
+The Performance Tweaks page caps the gateway firmware at `MaxSupportedFirmware` in `src/NetworkOptimizer.Web/Services/PerfTweaksDeploymentService.cs` and shows the firmware red above it (apps.md).
 
 After a UniFi OS update on the gateway, compare its version with the constant in the pinned tag. This reads the console address through the validator and the key from the vault, without printing the key:
 

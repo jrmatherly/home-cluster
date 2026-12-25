@@ -19,7 +19,7 @@ A home Kubernetes cluster on Talos Linux, managed with Flux. The repo started fr
 
 `mise install` installs every pinned tool (`.mise/config.toml`, `.mise/conf.d/template.toml`). mise also sets `KUBECONFIG` and `TALOSCONFIG` to paths inside the repo. Run commands from the repo root: after a `cd` elsewhere (`$TMPDIR` included) kubectl dials `localhost:8080`, so write scratch files to `"$TMPDIR/<file>"` paths instead.
 
-- `just --list --list-submodules` shows every public recipe with its doc line (private ones such as `just talos topf` are hidden): `just template ...` from `template/mod.just`, and `just bootstrap|talos|kube ...` from the rendered `mod.just` files (plain `just --list` shows only the module names).
+- `just --list --list-submodules` shows every public recipe with its doc line (private ones such as `just talos topf` are hidden): `just template ...` from `template/mod.just`, and `just bootstrap|talos|kube ...` from the rendered `mod.just` files.
 - `just configure` needs neither 1Password nor the real Talos bundle. `just template secrets-check` calls `op`, so the owner runs it.
 - A Git worktree has none of the ignored files: no `cluster.toml`, `kubeconfig` or `talos/talosconfig`. There, `just configure`, `just template scaffold`, `secrets-check` and the cluster CLIs fail, and `just template render-fixture <fixture>` is the render check. To enable a section on a branch, check that no other session uses the worktree or the main checkout, remove the worktree, then `git switch` to the branch in the main checkout.
 - `uv run --locked pytest template/scripts -q` runs the tests, and `uv run --locked --no-dev template/scripts/validate.py <file.toml>` validates one config.
@@ -33,8 +33,6 @@ A home Kubernetes cluster on Talos Linux, managed with Flux. The repo started fr
 
 `template/config/` holds the `*.j2` sources, mirrored into the repo root on render. `template/overrides/` is extra makejinja input, and its `*.partial.yaml.j2` files are not rendered.
 
-The data flows in one direction. `cluster.toml` goes through `validate.load()`, then `Plugin.data()`, then the makejinja render. The output lands in `bootstrap/`, `kubernetes/` and `talos/`, and Flux reconciles `kubernetes/` from Git.
-
 <!-- END AUTO-MANAGED -->
 
 <!-- AUTO-MANAGED: conventions -->
@@ -42,10 +40,8 @@ The data flows in one direction. `cluster.toml` goes through `validate.load()`, 
 ## Code Conventions
 
 - Edit the `.j2` source under `template/config/`, never the rendered copy. makejinja uses `#{ var }#` and `#% block %#`, and plain `{{ }}` passes through to the output.
-- Area rules in `.claude/rules/` load by their `paths` when you open matching files.
-- Renovate updates chart and image versions in `.yaml.j2` files on its own. `# renovate:` comments are only for the pins its managers cannot find: the Talos and Kubernetes versions in `template/config/talos/topf.yaml.j2`, the `prometheus-operator-crds` chart in `template/config/bootstrap/helmfile/crds.yaml.j2`, the cloudflared tag, whose template does not parse as YAML, and the Template workflow's `CLAUDE_CODE_VERSION`. A deferred upgrade gets an `allowedVersions` rule in `.renovaterc.json5`: closing its PR ignores only that one version.
+- Renovate updates chart and image versions in `.yaml.j2` files on its own. `# renovate:` comments are only for the few pins its managers cannot find (`git grep '# renovate:' template .github`). A deferred upgrade gets an `allowedVersions` rule in `.renovaterc.json5`: closing its PR ignores only that one version.
 - oxfmt formats YAML, JSON, Markdown and TOML at width 100, rendered output included, so TOML has no aligned `=` columns.
-- Python: `validate.py` subclasses `Model` (`extra="forbid"`), uses `Annotated` validators, and reports errors through `ConfigError` and `format_errors`, one per line. `validate.py` uses double quotes, `plugin.py` mixes single and double quotes, and new code uses double quotes.
 
 <!-- END AUTO-MANAGED -->
 
@@ -53,9 +49,7 @@ The data flows in one direction. `cluster.toml` goes through `validate.load()`, 
 
 ## Detected Patterns
 
-- A `cluster.toml` schema change touches four places, and `cluster.sample.toml` is the layout of record: `.claude/rules/validator.md` has the steps.
 - Facts about one app or platform area live in `.claude/rules/apps/<name>.md`, which load when you touch its templates (`ls .claude/rules/apps/` lists them). Read the file by hand before changing its section in `validate.py` or `cluster.sample.toml`, or when another app depends on it.
-- Every Secret under `kubernetes/` comes from an ExternalSecret (`externalsecret.yaml.j2` in the app folder) that reads a 1Password item. A flag or a non-secret field turns a section on, never a secret. `.claude/rules/apps/external-secrets.md` has the conventions.
 - Never run bare `topf` in `talos/`: it writes a new secrets bundle when the file is missing, and a new bundle applied to the running cluster replaces its PKI. `just talos topf <args>` fetches the real one first. Git history still holds the old sops ciphertext, so the age key's 1Password copy stays until every credential in that history is rotated.
 
 <!-- END AUTO-MANAGED -->

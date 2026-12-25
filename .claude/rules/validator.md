@@ -15,6 +15,8 @@ paths:
 3. Run `just template schema` to regenerate `cluster.schema.json`.
 4. Add fixtures. A config that must be accepted goes in `.github/template-tests/valid/`. A config that must be rejected goes in `.github/template-tests/invalid/`, and its leading comment block ends with `# expect: <the first line of the error>` (get the line from `uv run --locked --no-dev template/scripts/validate.py <fixture>`).
 
+Models subclass `Model` (`extra="forbid"`), errors go through `ConfigError` and `format_errors`, one per line, and new code uses double quotes.
+
 The schema holds no secret. A section that needs one gets a flag or a non-secret field here, and the secret is a row in `template/scripts/secret_map.py`, whose format and must-differ rules `just template secrets-check` applies to the vault (`.claude/rules/apps/external-secrets.md`).
 
 Then run `uv run --locked pytest template/scripts -q`. The Stop hook also runs it whenever anything under `template/`, the sample, the schema or the fixtures changed, and it renders every valid fixture.

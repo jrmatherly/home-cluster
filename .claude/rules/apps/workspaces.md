@@ -8,7 +8,7 @@ paths:
 # workspaces (`open_cowork_workspaces_enabled`)
 
 - `workspaces/workspaces` holds open-cowork's per-user browser workspaces (P7). The open-cowork server creates every per-member object (Sandbox, Service, route, SecurityPolicy, Secret, claim). Flux ships only the frame. open-cowork's own folder gains the `workspaces-routes` ReferenceGrant and egress to workspace pods on 8787. Each file's header comment says why it is shaped as it is.
-- **Admission guard, the repo's first `ValidatingAdmissionPolicy`.** The policies pin the shapes open-cowork's `render.ts` emits, so a shape change there needs the policy changed in the same release window. When editing:
+- **Admission guard.** The `ValidatingAdmissionPolicy` objects pin the shapes open-cowork's `render.ts` emits, so a shape change there needs the policy changed in the same release window. When editing:
     - Guard every optional field with `has()`. Absent fields are normal, and an error under `failurePolicy: Fail` refuses the write.
     - kustomize leaves the cluster-scoped objects unnamespaced, so they live in the app folder.
     - `workspaces-guard-routes` refuses every route filter except one: the `content-security-policy` header open-cowork adds with `WORKSPACE_CONNECT_FENCE` (`ResponseHeaderModifier`, `add` only, one header, value `connect-src 'self' blob: data:` plus at most one lowercase `https://host[:port]`). A new fence value shape needs the regex changed first, or every workspace start is refused. Flux substitution runs over the file, so the regex ends in `\z`, never `$`.

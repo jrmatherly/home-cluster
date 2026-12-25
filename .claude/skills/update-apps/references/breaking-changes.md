@@ -74,7 +74,8 @@ removed field or version take effect.
   `kubectl get crd <name> -o jsonpath='{.status.storedVersions}'`. A stored version missing from the new CRD is
   `blocked` until the objects are migrated.
 - A CRD this repo uses directly, such as `DNSEndpoint`, `Gateway` or `HTTPRoute`, needs the manifests under
-  `template/config/kubernetes/` checked against the new schema. `just configure` runs kubeconform on them.
+  `template/config/kubernetes/` checked against the new schema by hand. kubeconform skips those three kinds
+  (`template/resources/kubeconform.sh`) and checks the others in `just configure`.
 
 ## 5. Check compatibility with the platform
 

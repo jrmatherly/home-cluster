@@ -32,8 +32,8 @@ Renovate merges, once Flate and Image Platforms pass on the pull request:
   its pull request waits for a hand merge in a window. The first took under two minutes, by
   switchover on the seven two-instance clusters (measured 2026-11-02).
 - Patch updates for the apps on the allowlist in the patch rule:
-  Kener, Seerr, Maintainerr, the browserless Chromium image, cloudflared, echo and the UniFi
-  ExternalDNS webhook. Each earned its place with a merged history that changed nothing but the
+  Kener, Seerr, Maintainerr, the browserless Chromium image and cloudflared. echo and the UniFi
+  ExternalDNS webhook are listed too, but both are still `0.x`, so they wait. Each earned its place with a merged history that changed nothing but the
   version.
 - Digest updates in `docs/Dockerfile`, where the Docs Image workflow is the check.
 
@@ -125,7 +125,7 @@ cluster.
 `KubePodCrashLooping`, from kube-prometheus-stack, pages when a pod restarts in a loop. That covers
 a plain Deployment under a Kustomization with `wait: false`, which the Flux alerts cannot see.
 
-When either pages after an update:
+When one pages after an update:
 
 1. Find the object. `flux get hr -n <namespace> <name>` for a HelmRelease,
    `flux get ks -n <namespace> <name>` for a Kustomization, `kubectl -n <namespace> get pods` for the

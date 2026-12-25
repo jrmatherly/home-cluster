@@ -1229,10 +1229,11 @@ schematic_id = ""
 #    and at firecrawl-api.firecrawl.svc.cluster.local:3002 inside the cluster.
 #    The self-hosted API has no login of its own, so the gateway asks for a
 #    key, sent as `Authorization: Bearer <key>`; inside the cluster a
-#    NetworkPolicy admits only the network namespace, where the gateways run,
-#    and It's a Plan, which calls the Service with no key. Needs
-#    [cliproxyapi], which runs the model for JSON-format scrapes, and [redis]. Search uses
-#    the AI KB SearXNG when ai_kb.searxng is on, and DuckDuckGo otherwise.
+#    NetworkPolicy admits the network namespace, where the gateways run, It's
+#    a Plan, which calls the Service with no key, and with [toolhive] the
+#    Firecrawl MCP server. Needs [cliproxyapi], which runs the model for
+#    JSON-format scrapes, and [redis]. Search uses the AI KB SearXNG when
+#    ai_kb.searxng is on, and DuckDuckGo otherwise.
 #    Screenshots and page actions need Firecrawl's closed Fire-engine and do
 #    not work.
 #
@@ -1359,7 +1360,8 @@ schematic_id = ""
 #
 #    The vault item `trommel` holds ASSAY_API_KEY, MCP_API_KEY and
 #    METRICS_API_KEY, one API key per caller, and MCP_HTTP_TOKEN, the token
-#    AI tools send to the MCP server, each at least 32 letters and digits.
+#    AI tools send to the MCP server, each at least 32 letters and digits,
+#    plus JOOBLE_API_KEY, the key for Jooble's job API.
 #    The metrics key, which Prometheus scrapes with under [observability],
 #    can also search: Trommel has no metrics-only key.
 # =============================================================================
