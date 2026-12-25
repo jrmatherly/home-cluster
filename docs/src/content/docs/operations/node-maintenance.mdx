@@ -375,7 +375,7 @@ the cluster idle, one move at a time, and `just talos health` between steps.
 ### Fetch the Talos ISO on the GPU host and the media host
 
 Both hosts, as root. The schematic is the cluster's (`talos/topf.yaml`); `-nc` makes a re-run a
-no-op. `<talos version>` is `talosVersion` in `template/config/talos/topf.yaml.j2`, such as `v1.14.8`.
+no-op. `<talos version>` is `talosVersion` in `template/config/talos/topf.yaml.j2`, such as `v1.15.0`.
 
 ```sh
 wget -nc -O /var/lib/vz/template/iso/talos-<talos version>-metal-amd64.iso \
