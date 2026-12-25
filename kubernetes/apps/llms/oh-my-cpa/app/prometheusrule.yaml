@@ -1,5 +1,5 @@
 ---
-# From Oh-My-CPA's docs/operations.md, except OhMyCpaDown: up == 0 returns nothing once the pod is gone.
+# From Oh-My-CPA's docs/operations.md. A comment marks each expression that differs.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -8,16 +8,18 @@ spec:
   groups:
     - name: oh-my-cpa
       rules:
+        # Not the documented up == 0, which returns nothing once the pod is gone.
         - alert: OhMyCpaDown
           expr: absent(up{namespace="llms", job="oh-my-cpa"} == 1)
           for: 15m
           labels:
             severity: warning
           annotations:
-            summary: Oh-My-CPA is down
+            summary: Prometheus cannot read Oh-My-CPA
             description: >-
               Prometheus has not read the console's metrics for 15 minutes, so the other Oh-My-CPA
-              alerts are blind. The proxy may still work; read kubectl -n llms get pods.
+              alerts are blind. The proxy may still work. Read kubectl -n llms get pods, and the
+              console's log if the pod is healthy: a failed database read also stops the metrics.
         - alert: OhMyCpaCannotReachProxy
           expr: omcpa_cpa_up == 0
           for: 15m
@@ -36,10 +38,15 @@ spec:
           annotations:
             summary: Oh-My-CPA is not collecting usage
             description: >-
-              The proxy sends usage only to connected subscribers, so requests made now are missing
-              from the console. Read kubectl -n llms logs deploy/oh-my-cpa.
+              While another app such as open-cowork is subscribed, the proxy queues nothing, so requests
+              made now will be missing from the console. Read kubectl -n llms logs deploy/oh-my-cpa.
+        # increase() ignores a series' first value, so the second half catches a loss before a new
+        # pod's first scrape. last_over_time, because one failed scrape empties a plain offset.
         - alert: OhMyCpaUsageRecordsLost
-          expr: increase(omcpa_usage_coverage_gaps_total[1h]) > 0
+          expr: |
+            increase(omcpa_usage_coverage_gaps_total[1h]) > 0
+              or (omcpa_usage_coverage_gaps_total > 0
+                unless last_over_time(omcpa_usage_coverage_gaps_total[1h] offset 1h))
           labels:
             severity: warning
           annotations:
@@ -47,29 +54,38 @@ spec:
             description: >-
               Usage taken from the proxy could not be stored in the last hour, so the console's totals
               are too low. Check the space on its volume and kubectl -n llms logs deploy/oh-my-cpa.
-        # The console does not refresh a disabled login, so its last values would alert forever.
+        # The console does not refresh a disabled login, so its last values would alert forever. A
+        # stored reading also outlives its window, so one whose reset has passed does not count.
         - alert: OhMyCpaLoginQuotaHigh
           expr: |
             omcpa_credential_quota_used_ratio > 0.9
               unless on (job, instance, auth_index) omcpa_credential_disabled == 1
+              unless omcpa_credential_quota_reset_timestamp_seconds < time()
           for: 5m
           labels:
             severity: warning
           annotations:
             summary: A proxy login has used over 90% of a quota window
             description: >-
-              The {{ $labels.provider }} login {{ $labels.auth_index }} is at
-              {{ $value | humanizePercentage }} of its {{ $labels.window }} window.
+              The {{ $labels.provider }} login with auth index {{ $labels.auth_index }} (shown in its
+              Details on the console) is at {{ $value | humanizePercentage }} of its
+              {{ $labels.window }} window.
+        # Responses to normal traffic also carry quota, and they do not clear a failed refresh. So a
+        # reading within six hours, the console's default interval, means that the login works.
         - alert: OhMyCpaQuotaRefreshFailed
           expr: |
             omcpa_credential_quota_refresh_success == 0
               unless on (job, instance, auth_index) omcpa_credential_disabled == 1
+              unless on (job, instance, auth_index)
+                omcpa_credential_quota_observed_timestamp_seconds > time() - 6 * 3600
           for: 15m
           labels:
             severity: warning
           annotations:
             summary: Oh-My-CPA could not refresh a login's quota
             description: >-
-              The latest quota read of the {{ $labels.provider }} login {{ $labels.auth_index }}
-              failed. The login may have expired; check it on the console's OAuth Management page. The
-              next read can be six hours away.
+              The latest quota read of the {{ $labels.provider }} login with auth index
+              {{ $labels.auth_index }} (shown in its Details) failed, and nothing has updated its quota
+              for six hours. The login may have expired; a rate limit or network fault can do it too.
+              Check it on the console's OAuth Management page, and refresh its quota after signing in
+              again, because signing in does not.
