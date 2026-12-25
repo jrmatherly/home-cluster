@@ -1,0 +1,75 @@
+---
+# From Oh-My-CPA's docs/operations.md, except OhMyCpaDown: up == 0 returns nothing once the pod is gone.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: oh-my-cpa
+spec:
+  groups:
+    - name: oh-my-cpa
+      rules:
+        - alert: OhMyCpaDown
+          expr: absent(up{namespace="llms", job="oh-my-cpa"} == 1)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Oh-My-CPA is down
+            description: >-
+              Prometheus has not read the console's metrics for 15 minutes, so the other Oh-My-CPA
+              alerts are blind. The proxy may still work; read kubectl -n llms get pods.
+        - alert: OhMyCpaCannotReachProxy
+          expr: omcpa_cpa_up == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Oh-My-CPA cannot read the proxy's login list
+            description: >-
+              CLIProxyAPI is down or refuses the management key. After a key fix, restart the console:
+              it waits before it tries a rejected key again. Read kubectl -n llms logs deploy/oh-my-cpa.
+        - alert: OhMyCpaUsageCollectionStopped
+          expr: omcpa_usage_collector_up == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Oh-My-CPA is not collecting usage
+            description: >-
+              The proxy sends usage only to connected subscribers, so requests made now are missing
+              from the console. Read kubectl -n llms logs deploy/oh-my-cpa.
+        - alert: OhMyCpaUsageRecordsLost
+          expr: increase(omcpa_usage_coverage_gaps_total[1h]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Oh-My-CPA lost usage records
+            description: >-
+              Usage taken from the proxy could not be stored in the last hour, so the console's totals
+              are too low. Check the space on its volume and kubectl -n llms logs deploy/oh-my-cpa.
+        # The console does not refresh a disabled login, so its last values would alert forever.
+        - alert: OhMyCpaLoginQuotaHigh
+          expr: |
+            omcpa_credential_quota_used_ratio > 0.9
+              unless on (job, instance, auth_index) omcpa_credential_disabled == 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: A proxy login has used over 90% of a quota window
+            description: >-
+              The {{ $labels.provider }} login {{ $labels.auth_index }} is at
+              {{ $value | humanizePercentage }} of its {{ $labels.window }} window.
+        - alert: OhMyCpaQuotaRefreshFailed
+          expr: |
+            omcpa_credential_quota_refresh_success == 0
+              unless on (job, instance, auth_index) omcpa_credential_disabled == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Oh-My-CPA could not refresh a login's quota
+            description: >-
+              The latest quota read of the {{ $labels.provider }} login {{ $labels.auth_index }}
+              failed. The login may have expired; check it on the console's OAuth Management page. The
+              next read can be six hours away.
