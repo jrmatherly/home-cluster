@@ -86,7 +86,7 @@ Then:
 1. Select **Start the gateway with these answers**. When the page says that the gateway runs with your answers, one gateway pod is `1/1`. The other one follows within a minute.
 2. Select **Sign in to finish**, and then **Open verification page**. Check that both pages show the same code.
 3. Sign in with Pocket ID, and leave `groups` ticked. The setup stays open to anybody with the setup code until this sign-in has worked.
-4. On **Managed policy**, under **Model pins**, check that Haiku is `claude-haiku-5-5` and Fable is `claude-fable-5-2[1m]`. The setup fills both in. If you change one, save the draft and publish it. Without the pins, Claude Code uses Haiku 4.5 for its background work and Fable 5 for `/model fable`, and the proxy refuses both.
+4. On **Managed policy**, under **Model pins**, check that Haiku is `claude-haiku-5-5` and Fable is `claude-fable-5-2[1m]`. The setup fills both in. If you change one, save the draft and publish it. Without the pins, Claude Code uses the older Haiku 4.5 for its background work and Fable 5 for `/model fable`. A Claude Code that starts from the Claude desktop app does so in spite of the pins, so the proxy allows both models.
 
 The provider's name must be `proxy`, because Lockkeep derives the name of the key from it.
 
