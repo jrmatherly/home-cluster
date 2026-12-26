@@ -104,7 +104,7 @@ The callback URLs in use (repo, `cluster.sample.toml` and the templates):
 
 ## Application settings
 
-- **Session duration**: 12 hours. A login behind the gateway can end at its first hourly refresh after that.
+- **Session duration**: 12 hours. A login behind the gateway can end at the first hourly refresh after its Pocket ID session has ended. If that session was started without **Stay signed in**, it ends after 20 minutes without use.
 - Keep off "Allow users to edit their own account details". [AI Workspace](/apps/ai-workspace/) links a Pocket ID sign-in to the account with the same email, so a user who could change their own email to another member's address would sign in as that member (repo, `.claude/rules/apps/ai-workspace.md`). Turn it off before admitting anyone else.
 
 ## The `public` flag

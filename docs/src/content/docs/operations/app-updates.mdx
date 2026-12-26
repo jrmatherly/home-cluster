@@ -5,8 +5,9 @@ sidebar:
   order: 4
 ---
 
-Renovate opens a pull request for every chart and image pin that moves, except Lockkeep's two images
-and the model images, which are moved by hand. Three layers decide what happens to it, and most weeks
+Renovate opens a pull request for every chart and image pin that moves, with two exceptions.
+Lockkeep's two images and the model images are moved by hand, and the docs and career-ops image
+digests go straight to `main`. Three layers decide what happens to a pull request, and most weeks
 nothing waits for a human. This page is the runbook for that system, built 2026-10-25. The research
 and apply steps live in the `update-apps` skill (`.claude/skills/update-apps/`), and this page points
 at its files rather than repeating them.
