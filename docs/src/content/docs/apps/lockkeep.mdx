@@ -124,7 +124,13 @@ CLAUDE_CONFIG_DIR=~/.claude-lockkeep claude
 
 With a new folder, it first asks for a text style. Then it shows the gateway's address and its certificate. Accept them, and sign in. If you see the usual prompt instead, enter `/login`.
 
-Claude Code remembers the gateway's exact certificate. The cluster's certificate renews every 4 to 5 days, and each renewal asks for `/login` again.
+Claude Code remembers the gateway's exact certificate, and each renewal asks for `/login` again. So this host has its own certificate from Let's Encrypt, which renews about every 60 days, and about every 43 from February 2027. The cluster's wildcard certificate renews every 4 to 5 days. Let's Encrypt publishes the names in each certificate, so the name of this host is public, although it has no public address.
+
+Read the next renewal:
+
+```sh
+kubectl get certificate claude-gateway -n network -o jsonpath='{.status.renewalTime}'
+```
 
 ## Change a key
 

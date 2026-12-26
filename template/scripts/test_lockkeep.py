@@ -161,3 +161,24 @@ def test_the_proxy_seed_holds_lockkeeps_key(docs):
     entry = {"key": "lockkeep", "property": "PROVIDER_PROXY_KEY"}
     assert {"secretKey": "LOCKKEEP_API_KEY", "remoteRef": entry} in proxy["data"]
     assert '- "{{ .LOCKKEEP_API_KEY }}"' in proxy["target"]["template"]["data"]["config.yaml"]
+
+
+def test_the_gateways_certificate_is_on_the_shared_listener(public_docs):
+    # Browsers reuse the console's HTTP/2 connection for the gateway's sign-in page, because the
+    # wildcard covers both hosts. A listener of its own has other routes and answers it with 404.
+    named = {
+        (doc["kind"], doc["metadata"].get("name")): doc["spec"]
+        for doc in public_docs
+        if doc["kind"] in ("Gateway", "Certificate", "ClusterIssuer")
+    }
+    listeners = named["Gateway", "envoy-internal"]["listeners"]
+    [https] = [listener for listener in listeners if listener["port"] == 443]
+    assert "hostname" not in https
+    secrets = [ref["name"] for ref in https["tls"]["certificateRefs"]]
+    assert secrets == ["${SECRET_DOMAIN/./-}-production-tls", "claude-gateway-tls"]
+    certificate = named["Certificate", "claude-gateway"]
+    assert certificate["secretName"] == "claude-gateway-tls"
+    assert certificate["dnsNames"] == ["claude-gateway.${SECRET_DOMAIN}"]
+    # Each renewal signs everybody out, so not the wildcard's 160 hours.
+    assert "duration" not in certificate
+    assert "profile" not in named["ClusterIssuer", certificate["issuerRef"]["name"]]["acme"]

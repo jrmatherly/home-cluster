@@ -16,3 +16,21 @@ spec:
   secretName: "${SECRET_DOMAIN/./-}-production-tls"
   usages:
     - digital signature
+---
+# Claude Code remembers the gateway's exact certificate, so each renewal asks everybody for a new
+# sign-in. The wildcard above renews every 4 to 5 days.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: claude-gateway
+spec:
+  dnsNames:
+    - "claude-gateway.${SECRET_DOMAIN}"
+  issuerRef:
+    name: letsencrypt-long
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: ECDSA
+  secretName: claude-gateway-tls
+  usages:
+    - digital signature

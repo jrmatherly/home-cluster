@@ -118,6 +118,12 @@ spec:
         certificateRefs:
           - kind: Secret
             name: ${SECRET_DOMAIN/./-}-production-tls
+          #% if lockkeep_enabled %#
+          # Envoy serves it for its exact host. Not in a listener of its own: a browser reuses the
+          # console's connection for this host, and another listener has no route for it there.
+          - kind: Secret
+            name: claude-gateway-tls
+          #% endif %#
     #% if open_cowork_enabled %#
     # Workspace and automation pods (gVisor) reach models and org tools only here.
     # One host and two namespaces; routes attach only with sectionName: workload.
