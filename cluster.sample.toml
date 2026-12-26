@@ -1369,9 +1369,9 @@ schematic_id = ""
 #    CONTROL_PLANE_TOKEN, SETUP_TOKEN and GATEWAY_JWT_SECRET, four different
 #    random values of at least 32 characters, CONSOLE_OIDC_CLIENT_SECRET and
 #    OIDC_CLIENT_SECRET, the secrets of the console's and the gateway's client,
-#    PROVIDER_PROXY_KEY, a [cliproxyapi] client key of its own (at least 32
-#    letters and digits), and REGISTRY_TOKEN, a GitHub token that may only read
-#    packages, which pulls the private gateway image.
+#    PROVIDER_PROXY_KEY, a [cliproxyapi] client key of its own, made in
+#    Oh-My-CPA, and REGISTRY_TOKEN, a GitHub token that may only read packages,
+#    which pulls the private gateway image.
 # =============================================================================
 [lockkeep]
 

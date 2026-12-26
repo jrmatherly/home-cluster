@@ -32,6 +32,8 @@ _RULE = rf"({_EMAIL}|@{_SAFE}\.{_SAFE})"
 SECRET = r'^[^"\\\s$]*$'
 LONG_SECRET = r'^([^"\\\s$]{32,})?$'
 API_KEY = r"^([A-Za-z0-9]{32,})?$"
+# A CLIProxyAPI client key. Oh-My-CPA makes them as `sk-cpa-` plus 32 hex characters.
+PROXY_CLIENT_KEY = r"^([A-Za-z0-9_-]{32,})?$"
 S3_ACCESS_KEY = r"^([A-Za-z0-9]{16,})?$"
 URL_CREDENTIAL = r"^[A-Za-z0-9_-]*$"
 # A VAPID key from `web-push generate-vapid-keys`, unpadded base64url.
@@ -176,7 +178,7 @@ _FIELDS: list[tuple[str, str, str | None]] = [
     ("lockkeep.console_oidc_client_secret", "lockkeep_enabled", SECRET),
     ("lockkeep.gateway_jwt_secret", "lockkeep_enabled", LONG_SECRET),
     ("lockkeep.oidc_client_secret", "lockkeep_enabled", SECRET),
-    ("lockkeep.provider_proxy_key", "lockkeep_enabled", API_KEY),
+    ("lockkeep.provider_proxy_key", "lockkeep_enabled", PROXY_CLIENT_KEY),
     ("lockkeep.registry_token", "lockkeep_enabled", SECRET),
     ("trommel.assay_api_key", "trommel_enabled", API_KEY),
     ("trommel.mcp_api_key", "trommel_enabled", API_KEY),

@@ -289,6 +289,17 @@ def test_lockkeep_random_values_differ():
     assert not [p for p in check({"lockkeep": different}, config) if "same as" in p]
 
 
+def test_lockkeep_takes_a_proxy_key_made_in_oh_my_cpa():
+    def problems(value):
+        found = {"lockkeep": [{"label": "PROVIDER_PROXY_KEY", "value": value}]}
+        return [p for p in check(found, {}) if p.startswith("lockkeep/")]
+
+    assert problems("sk-cpa-" + "0123456789abcdef" * 2) == []
+    assert problems("a" * 64) == []
+    for bad in ("sk-cpa-short", "a" * 32 + "$", "a" * 32 + " b"):
+        assert problems(bad) == ["lockkeep/PROVIDER_PROXY_KEY: pattern"]
+
+
 CFG_OCW = {"open_cowork_enabled": True}
 
 
