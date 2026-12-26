@@ -65,6 +65,10 @@ spec:
                 secretKeyRef:
                   name: lockkeep-secret
                   key: SETUP_TOKEN
+            # Any value but the last used one opens the setup until a repair is finished. So an older
+            # value does too, and this one again after a restore of an older database.
+            - name: SETUP_REOPEN
+              value: "2026-12-26"
             # Before the variable that uses it, or the reference stays as text.
             - name: DB_URI
               valueFrom:
