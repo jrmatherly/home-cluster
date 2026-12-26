@@ -34,7 +34,7 @@ Every deployment secret lives in one 1Password vault, and External Secrets Opera
 - An ExternalSecret extracts its own item only.
 - A value owned by another item is a `data` entry (`secretKey: LOCALAI_API_KEY`, `remoteRef: {key: localai, property: API_KEY}`) beside the `dataFrom` extract, as `grafana-secret` and `ai-workspace-secret` read LocalAI's key.
 - A multi-line value is a block scalar with `{{ .FIELD | trim }}`, which ends in one newline.
-- A whole document can be one `target.template` key: three Helm values documents and the CLIProxyAPI config are built that way. The config adds career-ops', Assay's and Hindsight's client keys under a Go `if ne`, so it stays out when it equals the shared key.
+- A whole document can be one `target.template` key: three Helm values documents and the CLIProxyAPI config are built that way. The config adds career-ops', Assay's, Hindsight's and Lockkeep's client keys under a Go `if ne`, so it stays out when it equals the shared key.
 - The tunnel token is built with `printf` in the key order `a`, `t`, `s`, the order the old encoder wrote, because `toJson` sorts keys and would change the bytes.
 - An ExternalSecret with no data is invalid, so one built from an optional list sits in a guard: `ai-workspace-env` and its `envFrom` entry render only when `ai_workspace.env_keys` names a variable.
 - The two shared components each hold one ExternalSecret: `postgres-backup` in `components/postgres` and `redis-auth` in `components/redis`, one per namespace that includes the component.

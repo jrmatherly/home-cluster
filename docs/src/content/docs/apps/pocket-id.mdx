@@ -23,7 +23,7 @@ A NetworkPolicy admits only the `network` namespace on 1411, because the app tru
 
 Passkeys are bound to the hostname `auth.${SECRET_DOMAIN}`, so it must never change (repo, the `APP_URL` comment; decision 2026-10-04, `auth` chosen over `id`). Changing it makes every registered passkey useless, and every app's issuer URL is `https://auth.${SECRET_DOMAIN}`.
 
-The node resolvers that cluster DNS forwards to are on the internet and do not know names that exist only on the internal gateway. A `hosts` entry in CoreDNS answers `auth.${SECRET_DOMAIN}` with the internal gateway's address and lets every other name fall through (repo, `kube-system/coredns/app/helmrelease.yaml.j2`). So an app in the cluster reaches the issuer through the internal gateway, even with the WAN down.
+The node resolvers that cluster DNS forwards to are on the internet and do not know names that exist only on the internal gateway. A `hosts` entry in CoreDNS answers `auth.${SECRET_DOMAIN}`, and a few other names when their sections are on, with the internal gateway's address, and lets the rest fall through (repo, `kube-system/coredns/app/helmrelease.yaml.j2`). So an app in the cluster reaches the issuer through the internal gateway, even with the WAN down.
 
 ## The encryption key
 
@@ -96,6 +96,7 @@ The callback URLs in use (repo, `cluster.sample.toml` and the templates):
 | Open CoWork workspaces | `https://ws-*.${SECRET_DOMAIN}/oauth2/callback` (client `open-cowork-ws`, restricted to `cowork_users`) |
 | career-ops | `https://career.${SECRET_DOMAIN}/oauth2/callback` (restricted to `cluster_admins`) and, in a second client, `https://cv.${SECRET_DOMAIN}/api/auth/callback/pocket-id` |
 | Assay | `https://assay.${SECRET_DOMAIN}/api/auth/callback/pocket-id` |
+| Lockkeep | `https://lockkeep.${SECRET_DOMAIN}/oauth2/callback` and, in a second client, `https://claude-gateway.${SECRET_DOMAIN}/oauth/callback` (both restricted to `lockkeep_admins`) |
 | It's a Plan | `https://plan.${SECRET_DOMAIN}/api/api/auth/oauth2/callback/oidc` |
 | ToolHive registry | `http://localhost/callback` (public client with PKCE, restricted to `mcp_registry_users`) |
 

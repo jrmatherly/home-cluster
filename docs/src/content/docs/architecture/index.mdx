@@ -88,7 +88,7 @@ gated by `[unifi]`, is a second ExternalDNS that writes the `envoy-internal` nam
 gateways' own names to the UniFi console. When `unifi.host` is an IPv4 address, CoreDNS also
 forwards lookups for `${SECRET_DOMAIN}` to the console, so pods resolve names that exist only on
 the internal gateway, and `[pocket_id]` adds a CoreDNS `hosts` entry for `auth.${SECRET_DOMAIN}`, plus
-`cowork.${SECRET_DOMAIN}` with `[open_cowork]`.
+`cowork.${SECRET_DOMAIN}` with `[open_cowork]` and `llms.${SECRET_DOMAIN}` with `[lockkeep]`.
 
 ## Storage
 
