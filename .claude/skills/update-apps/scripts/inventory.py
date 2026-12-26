@@ -94,13 +94,15 @@ def pins() -> list[tuple[str, str, str, str, str, Path]]:
         if "helmfile" not in path.parts:
             # Single-line pins: image volumes under persistence, plain Deployments, CronJobs,
             # the Redis component, the Postgres ImageCatalog and a CNPG extension image
-            # (`reference:`). Skipped: the model images, whose tags are a quantization plus a
-            # revision and are bumped by hand (apps.md, localai).
+            # (`reference:`). Skipped, both moved by hand (apps.md): the model images, whose tags
+            # are a quantization plus a revision, and Lockkeep's two, of which one is private.
             app = path.parts[-3] if path.parts[-2] == "app" else path.parts[-2]
             for repo, tag, digest in re.findall(
                 rf'\n\s+(?:image|reference): "?([^\s"@:]+(?:/[^\s"@:]+)+):([^\s@"]+){DIGEST}', text
             ):
-                if not repo.startswith("ghcr.io/jrmatherly/models/"):
+                if not repo.startswith(
+                    ("ghcr.io/jrmatherly/models/", "ghcr.io/jrmatherly/lockkeep")
+                ):
                     found.append((app, "image", repo, tag, digest, rel))
         if "helmfile" in path.parts:
             # A "# renovate:" comment may sit between the chart and its version.
