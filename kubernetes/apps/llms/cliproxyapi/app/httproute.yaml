@@ -14,6 +14,28 @@ spec:
         - name: cliproxyapi
           port: 8317
 ---
+# A model call costs money each time it runs, so this route retries only what never reached
+# the proxy. The gateway policy's `reset` trigger replays a request that was already sent.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: cliproxyapi
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: cliproxyapi
+  # Merges into the gateway policy, keeping its compressors and tcpKeepalive; the
+  # triggers list is replaced, not appended.
+  mergeType: JSONMerge
+  retry:
+    numRetries: 2
+    retryOn:
+      triggers:
+        - connect-failure
+        - refused-stream
+        - reset-before-request
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
