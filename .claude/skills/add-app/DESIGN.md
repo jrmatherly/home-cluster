@@ -45,7 +45,7 @@ Printed as the owner's or agent's hand steps, never written by the script:
 5. Backup decision per `volume-backup.md`, printed for every app; with `state = "sole-copy"`, the `Retain` PV patch after the first start.
 6. `postgres`: the CNPG component (`components/postgres`), its backup ObjectStore and the database NetworkPolicy, copied from an existing app.
 7. Docs: a scrubbed page under `docs/src/content/docs/apps/` and the private guide `private/<name>-setup.md` (owner).
-8. The pages and the README that list several apps, printed for every app.
+8. The README, the pages and the `update-apps` notes that list several apps, printed for every app.
 
 ## Choices made while building
 

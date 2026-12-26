@@ -76,13 +76,16 @@ order, and the next app starts only when the current one is healthy.
    version renamed, removed, or now requires. Never edit the rendered copy under `kubernetes/` or `bootstrap/`. A change that needs a new
    `cluster.toml` field follows `.claude/rules/validator.md`. When the update needed a step that
    `references/apps.md` does not mention, add it there now so it lands in the same commit. That file is only as
-   current as this step keeps it. Then reread the app's rule file, its page under `docs/src/content/docs/apps/`
-   and its guide in `private/`, and correct what the new version makes false. Before pinning any image, or merging a Renovate image PR by hand, run
+   current as this step keeps it. Then reread the app's rule file, and the page under
+   `docs/src/content/docs/apps/` and the guide in `private/` that cover it, where they exist, and correct what the
+   new version makes false. After merging a Renovate PR by hand, do the same in a follow-up pull request. Before
+   pinning any image, or merging a Renovate image PR by hand, run
    `crane digest --platform linux/amd64 <image>:<tag>`: every node is amd64, and an error there means the tag
    has no build the cluster can run. `redis:8.12.1-alpine` shipped without one, and its push took every Redis
    consumer down for nine minutes (2026-12-04).
 6. **Render and validate.** Run `just configure`.
-   Confirm `git status` lists only this app's template and rendered files. Run `just template test-helmfile` when
+   Confirm `git status` lists only this app's template and rendered files, and the notes and docs step 5
+   corrected. Run `just template test-helmfile` when
    the app is also a bootstrap release, meaning it is listed in `template/config/bootstrap/helmfile/apps.yaml.j2`.
    When the render fails or the diff holds something the report did not predict, stop and report it instead of
    committing.
