@@ -1,12 +1,8 @@
-"""Routes with a policy that lets Envoy retry only what never reached the app.
-
-The route cliproxyapi-cowork also carries model calls, but has no such policy: it follows the
-gateway's `reset`, which replays a sent request.
-"""
+"""Routes with a policy that lets Envoy retry only what never reached the app."""
 
 import pytest
 
-SENT_ONCE = {"claude-gateway", "cliproxyapi", "cowork-mcp-tools"}
+SENT_ONCE = {"claude-gateway", "cliproxyapi", "cliproxyapi-cowork", "cowork-mcp-tools"}
 
 
 @pytest.mark.parametrize("route", sorted(SENT_ONCE))
