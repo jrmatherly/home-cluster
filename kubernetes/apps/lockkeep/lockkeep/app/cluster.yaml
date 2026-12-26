@@ -27,6 +27,11 @@ spec:
     kind: ImageCatalog
     name: postgresql
     major: 18
+  postgresql:
+    parameters:
+      # The gateway warns that a later release may drop X25519 and P-256, PostgreSQL's only defaults.
+      # A name that the image's OpenSSL (3.5 or later) doesn't know stops the next start.
+      ssl_groups: X25519MLKEM768:X25519:prime256v1:secp384r1
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
