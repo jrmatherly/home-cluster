@@ -36,6 +36,13 @@ inspect() {
 
 failed=0
 for ref in $added; do
+    case "$ref" in
+    # Private, so this workflow cannot read it; it is always built with --platform linux/amd64.
+    ghcr.io/jrmatherly/lockkeep-gateway:*)
+        echo "skipped $ref (private; built with --platform linux/amd64)"
+        continue
+        ;;
+    esac
     if has_amd64 "$ref"; then
         echo "ok      $ref"
     else

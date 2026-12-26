@@ -49,11 +49,18 @@ spec:
           # an OIDC client in the cluster can use the issuer URL with the WAN down,
           # and open-cowork's, so workspace and automation pods reach the internal
           # gateway's workload listener (:10444), never the public address.
+          #% if lockkeep_enabled %#
+          # The model proxy's name is here because it leads elsewhere on the internet, and
+          # Lockkeep's gateway must not send its key there when the UniFi console is down.
+          #% endif %#
           - name: hosts
             configBlock: |-
               #{ gateways.internal }# auth.${SECRET_DOMAIN}
               #% if open_cowork_enabled %#
               #{ gateways.internal }# cowork.${SECRET_DOMAIN}
+              #% endif %#
+              #% if lockkeep_enabled %#
+              #{ gateways.internal }# llms.${SECRET_DOMAIN}
               #% endif %#
               fallthrough
           #% endif %#

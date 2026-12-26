@@ -88,7 +88,7 @@ gated by `[unifi]`, is a second ExternalDNS that writes the `envoy-internal` nam
 gateways' own names to the UniFi console. When `unifi.host` is an IPv4 address, CoreDNS also
 forwards lookups for `${SECRET_DOMAIN}` to the console, so pods resolve names that exist only on
 the internal gateway, and `[pocket_id]` adds a CoreDNS `hosts` entry for `auth.${SECRET_DOMAIN}`, plus
-`cowork.${SECRET_DOMAIN}` with `[open_cowork]`.
+`cowork.${SECRET_DOMAIN}` with `[open_cowork]` and `llms.${SECRET_DOMAIN}` with `[lockkeep]`.
 
 ## Storage
 
@@ -127,11 +127,12 @@ three ways.
 
 - Their own OIDC: Grafana, Radar, Reactive Resume, Actual Budget, Network Optimizer, AI
   Workspace, AI KB, Langfuse, Assay, Open CoWork, the ToolHive Registry and career-ops' publish
-  service take the client from `cluster.toml`. Kener, PegaProx and It's a Plan are
+  service take the client from `cluster.toml`. Kener, PegaProx, It's a Plan and Lockkeep's gateway are
   set up in their own UI; Kener and PegaProx keep the client in their database. Radar binds the Pocket ID group `cluster_admins` to `cluster-admin`.
 - An Envoy Gateway `SecurityPolicy` on the route, for apps with no login of their own: Hubble UI,
   the LocalAI WebUI (when its OIDC pair is set), the career-ops dashboard and the media stack (one shared policy selects every route labelled `media.sign-in: pocket-id`).
   The policy verifies the ID token from a cookie and admits only `cluster_admins`.
+  Lockkeep's console has its own login and such a policy in front of it, which admits `lockkeep_admins`.
 - An API key: each arr's `/api` route is served on the internal gateway without the policy, as
   upstream, so mobile clients work. Seerr keeps its own Plex sign-in, because it has no OpenID
   Connect support.
@@ -212,6 +213,7 @@ section or field that renders it; "always" means it renders for every config.
 | `kube-system`       | `spegel`                 | `spegel.enabled`                                       | none                                                        | Peer-to-peer image mirror between nodes                                |
 | `llms`              | `cliproxyapi`            | `[cliproxyapi]`                                        | internal (also `cowork.${SECRET_DOMAIN}` with `[open_cowork]`) | CLIProxyAPI, an OpenAI-compatible proxy over subscription logins, API key |
 | `llms`              | `oh-my-cpa`              | `cliproxyapi.ohmycpa`                                  | internal                                                    | Oh-My-CPA, the proxy's management console                              |
+| `lockkeep`          | `lockkeep`               | `[lockkeep]` (`console_oidc_client_id` set)            | internal                                                    | Console and two replicas of a Claude apps gateway, own Postgres cluster |
 | `matherlynet`       | `matherlynet`            | `[matherlynet]`                                        | external                                                    | The public site at the domain's apex, own Postgres cluster             |
 | `mcp`               | `firecrawl`              | `[toolhive]` and `[firecrawl]`                         | none                                                        | Firecrawl MCP server, a vMCP backend for web search                    |
 | `mcp`               | `ms365`                  | `toolhive.upstream_providers` has `microsoft`          | none                                                        | Microsoft 365 MCP server, a vMCP backend                               |

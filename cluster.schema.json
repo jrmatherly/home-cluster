@@ -563,6 +563,19 @@
       "title": "LocalAi",
       "type": "object"
     },
+    "Lockkeep": {
+      "additionalProperties": false,
+      "properties": {
+        "console_oidc_client_id": {
+          "default": "",
+          "pattern": "^[A-Za-z0-9._~-]*$",
+          "title": "Console Oidc Client Id",
+          "type": "string"
+        }
+      },
+      "title": "Lockkeep",
+      "type": "object"
+    },
     "Matherlynet": {
       "additionalProperties": false,
       "properties": {
@@ -1514,6 +1527,12 @@
         "oidc_client_id": "",
         "public": false,
         "maps_map_id": ""
+      }
+    },
+    "lockkeep": {
+      "$ref": "#/$defs/Lockkeep",
+      "default": {
+        "console_oidc_client_id": ""
       }
     },
     "trommel": {

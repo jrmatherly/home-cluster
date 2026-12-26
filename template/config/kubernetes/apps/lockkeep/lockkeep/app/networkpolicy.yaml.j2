@@ -1,0 +1,83 @@
+#% if lockkeep_enabled %#
+#% for app, peer in [("console", "gateway"), ("gateway", "console")] %#
+---
+#% if app == "gateway" %#
+# The gateway trusts X-Forwarded-For from the pod range, so a pod allowed here could forge a
+# client address.
+#% else %#
+# No internet for either half: Pocket ID and the model proxy are both behind the internal gateway.
+#% endif %#
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: lockkeep-#{ app }#
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: lockkeep
+      app.kubernetes.io/controller: #{ app }#
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              gateway.networking.k8s.io/gateway-name: envoy-internal
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: lockkeep
+              app.kubernetes.io/controller: #{ peer }#
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: lockkeep-db
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: lockkeep
+              app.kubernetes.io/controller: #{ peer }#
+      ports:
+        - protocol: TCP
+          port: 8080
+    # Envoy's pods listen on 10443: the Service maps 443 to it, and Cilium translates before
+    # policy, so the policy sees the pod port.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              gateway.networking.k8s.io/gateway-name: envoy-internal
+      ports:
+        - protocol: TCP
+          port: 10443
+    # The internal gateway's own address too, in case the policy sees the packet before Cilium
+    # translates it to an Envoy pod.
+    - to:
+        - ipBlock:
+            cidr: #{ gateways.internal }#/32
+      ports:
+        - protocol: TCP
+          port: 443
+#% endfor %#
+#% endif %#

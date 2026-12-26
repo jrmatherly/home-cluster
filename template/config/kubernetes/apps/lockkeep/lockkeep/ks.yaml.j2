@@ -1,0 +1,27 @@
+#% if lockkeep_enabled %#
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: lockkeep
+spec:
+  dependsOn:
+    - name: cloudnative-pg
+      namespace: cnpg-system
+    - name: plugin-barman-cloud
+      namespace: cnpg-system
+  interval: 1h
+  path: ./kubernetes/apps/lockkeep/lockkeep/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: lockkeep
+  # Both gateway pods stay unready until somebody has finished Lockkeep's setup.
+  wait: false
+#% endif %#

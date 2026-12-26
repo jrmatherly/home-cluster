@@ -1,0 +1,155 @@
+#% if lockkeep_enabled %#
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+spec:
+  selector:
+    app.kubernetes.io/name: lockkeep
+    app.kubernetes.io/controller: gateway
+  ports:
+    - port: 8080
+---
+# The drain of a node evicts one gateway at a time.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gateway
+spec:
+  maxUnavailable: 1
+  # Else two pods that wait for the setup block the drain.
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lockkeep
+      app.kubernetes.io/controller: gateway
+---
+# From kubernetes/gateway.yaml of Lockkeep's release.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  annotations:
+    # Only the database CA, which lasts 90 days and is read at start. Not `auto`: a restart can't
+    # finish before the setup has published a version, and it cuts long answers afterwards.
+    secret.reloader.stakater.com/reload: lockkeep-db-ca
+spec:
+  # Never three at once: two of them could then restart at the same time.
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lockkeep
+      app.kubernetes.io/controller: gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: lockkeep
+        app.kubernetes.io/controller: gateway
+    spec:
+      automountServiceAccountToken: false
+      # Else the Service above sets GATEWAY_PORT to an address, and the supervisor can't start.
+      enableServiceLinks: false
+      # The preStop below, STOP_TIMEOUT_SECONDS of the supervisor (30), and 5 to spare.
+      terminationGracePeriodSeconds: 40
+      # Not DoNotSchedule: a lost node must not leave a pod Pending.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: lockkeep
+              app.kubernetes.io/controller: gateway
+      imagePullSecrets:
+        - name: lockkeep-registry
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: ghcr.io/jrmatherly/lockkeep-gateway:0.1.0rc2@sha256:f8059e78d3149d0ae2ffe61a1b91f55987cf0770f7f15469a2b11fe543e02251
+          ports:
+            - containerPort: 8080
+          env:
+            - name: CONTROL_PLANE_URL
+              value: http://console:8080
+            - name: CONTROL_PLANE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: lockkeep-secret
+                  key: CONTROL_PLANE_TOKEN
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            # Before the variable that uses it, or the reference stays as text.
+            - name: DB_URI
+              valueFrom:
+                secretKeyRef:
+                  name: lockkeep-db-app
+                  key: uri
+            - name: GATEWAY_POSTGRES_URL
+              value: $(DB_URI)?sslmode=verify-full
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/cnpg/ca.crt
+          envFrom:
+            - secretRef:
+                name: lockkeep-gateway-keys
+          # Nothing answers until the setup has published a version. This waits for a day.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 10
+            failureThreshold: 8640
+          # A try of a version can keep /healthz down for three minutes.
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 10
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+          # Nodes send requests here until they know that the pod stops.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          # Starting values, not measured yet.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: db-ca
+              mountPath: /etc/cnpg
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: db-ca
+          secret:
+            secretName: lockkeep-db-ca
+            items:
+              - key: ca.crt
+                path: ca.crt
+#% endif %#
