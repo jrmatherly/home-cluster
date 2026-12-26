@@ -36,4 +36,6 @@ In order. A failure at any step stops the run with the reason.
 
 After a minor upgrade that diff also shows the settings the new Talos generates. Applying them can end `talosctl rollback` (1.14 cannot read a stored 1.15 config), so the owner applies only once satisfied with the new version, and applies nothing to the upgraded nodes before that. Read the release notes for each new setting's conditions first. Run `just talos health` after each control plane, while the next prompt waits.
 
+Then reread `.claude/rules/talos.md`, `docs/src/content/docs/operations/node-maintenance.mdx` and `private/node-maintenance.md`, and correct what the new version makes false, through a pull request.
+
 Report the versions now running (`kubectl get nodes -o wide`), the health result, the drift from step 4 that was applied, and any node or step skipped. Point the owner at `docs/src/content/docs/operations/node-maintenance.mdx` for host-side steps.

@@ -200,6 +200,7 @@ def test_plan_prints_hand_steps(repo: Path):
     assert ".github/template-tests/valid/public.toml" in out
     assert "volume-backup.md" in out
     assert "private/probe-setup.md" in out
+    assert "architecture/index.mdx" in out
 
 
 @pytest.mark.parametrize("namespace", ["yes", "off", "42"])

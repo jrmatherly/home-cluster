@@ -76,7 +76,8 @@ order, and the next app starts only when the current one is healthy.
    version renamed, removed, or now requires. Never edit the rendered copy under `kubernetes/` or `bootstrap/`. A change that needs a new
    `cluster.toml` field follows `.claude/rules/validator.md`. When the update needed a step that
    `references/apps.md` does not mention, add it there now so it lands in the same commit. That file is only as
-   current as this step keeps it. Before pinning any image, or merging a Renovate image PR by hand, run
+   current as this step keeps it. Then reread the app's rule file, its page under `docs/src/content/docs/apps/`
+   and its guide in `private/`, and correct what the new version makes false. Before pinning any image, or merging a Renovate image PR by hand, run
    `crane digest --platform linux/amd64 <image>:<tag>`: every node is amd64, and an error there means the tag
    has no build the cluster can run. `redis:8.12.1-alpine` shipped without one, and its push took every Redis
    consumer down for nine minutes (2026-12-04).

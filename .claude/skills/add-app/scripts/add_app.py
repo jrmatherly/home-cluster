@@ -408,6 +408,12 @@ def hand_steps(spec: AppSpec, root: Path) -> list[str]:
         f"Docs: a scrubbed page under docs/src/content/docs/apps/ (.claude/rules/docs.md) and the "
         f"private guide private/{spec.name}-setup.md (owner)."
     )
+    steps.append(
+        "Lists that name several apps: README.md and, under docs/src/content/docs/, apps/index.mdx and "
+        "architecture/index.mdx. Also apps/pocket-id.mdx for a sign-in, operations/disaster-recovery.mdx "
+        "for a volume, apps/external-secrets.mdx for a vault item no section names, and "
+        "apps/unifi-dns.mdx for a CoreDNS hosts entry."
+    )
     return steps
 
 
