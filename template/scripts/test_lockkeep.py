@@ -66,6 +66,11 @@ def test_replicas_and_strategy(docs):
         assert spec["template"]["spec"]["enableServiceLinks"] is False
 
 
+def test_the_gateway_restarts_only_for_a_new_database_ca(docs):
+    annotations = docs["Deployment", "gateway"]["metadata"]["annotations"]
+    assert annotations == {"secret.reloader.stakater.com/reload": "lockkeep-db-ca"}
+
+
 @pytest.mark.parametrize("app", ["console", "gateway"])
 def test_selectors_match_the_pods(docs, app):
     spec = docs["Deployment", app]["spec"]

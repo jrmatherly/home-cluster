@@ -25,12 +25,15 @@ spec:
       app.kubernetes.io/name: lockkeep
       app.kubernetes.io/controller: gateway
 ---
-# From kubernetes/gateway.yaml of Lockkeep's release. No Reloader annotation: a restart can't
-# finish before the setup has published a version, and it cuts long answers afterwards.
+# From kubernetes/gateway.yaml of Lockkeep's release.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: gateway
+  annotations:
+    # Only the database CA, which lasts 90 days and is read at start. Not `auto`: a restart can't
+    # finish before the setup has published a version, and it cuts long answers afterwards.
+    secret.reloader.stakater.com/reload: lockkeep-db-ca
 spec:
   # Never three at once: two of them could then restart at the same time.
   replicas: 2
