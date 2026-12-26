@@ -1,0 +1,19 @@
+#% if lockkeep_enabled %#
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+components:
+  - ../../../../components/postgres
+resources:
+  - ./cluster.yaml
+  - ./console.yaml
+  - ./externalsecret.yaml
+  - ./gateway-externalsecret.yaml
+  - ./gateway.yaml
+  - ./httproute.yaml
+  - ./networkpolicy.yaml
+  - ./oidc-externalsecret.yaml
+  - ./registry-externalsecret.yaml
+  - ./scheduledbackup.yaml
+  - ./securitypolicy.yaml
+#% endif %#
