@@ -144,6 +144,25 @@ kubectl scale deployment/gateway -n lockkeep --replicas=0
 kubectl scale deployment/gateway -n lockkeep --replicas=2
 ```
 
+## Get back in
+
+If a mistake in the sign-in or in the admin group locks everybody out, open the setup again:
+
+1. Set `SETUP_REOPEN` in the console's template to a value that it has not had before, such as today's date. Run `just configure`, and merge the pull request. Don't use `kubectl set env`: Flux takes such a change back.
+2. Open `https://lockkeep.${SECRET_DOMAIN}/setup`, and enter the value of `SETUP_TOKEN`.
+3. Correct the mistake on **Sign-in** or **People**, and select **Start the gateway with these answers**. **Sign-in** shows Pocket ID as **Another provider**, which is normal. Leave the client secret blank to keep the current one.
+4. Wait until both gateways run the new version. Then select **Sign in to finish**, and sign in. That closes the setup. If you select it before you correct something, the setup closes as well, and you need another value.
+
+If Pocket ID or the login in front of the console is the problem, go around it:
+
+```sh
+kubectl port-forward deployment/console -n lockkeep 18090:8080
+```
+
+Then open `http://localhost:18090/setup` in Chrome or Firefox. Safari stays on the page that asks for the code. This way was tried outside the cluster only.
+
+The used value can stay. After a restore of a database from before the repair, it opens the setup again, so remove it with the next change.
+
 ## Update it and go back
 
 Renovate doesn't update Lockkeep. Take a backup first, and write down when it completed:
