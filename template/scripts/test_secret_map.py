@@ -137,6 +137,8 @@ def test_disabled_feature_needs_nothing():
         ({"assay_enabled": True}, "assay/SUPABASE_SERVICE_ROLE_KEY"),
         ({"assay_enabled": True}, "assay/BYOK_ENCRYPTION_KEY"),
         ({"assay": {"maps_map_id": "8e0a97af9386fef"}}, "assay/GOOGLE_MAPS_BROWSER_KEY"),
+        ({"lockkeep_enabled": True}, "lockkeep/PROVIDER_PROXY_KEY"),
+        ({"lockkeep_enabled": True}, "lockkeep/REGISTRY_TOKEN"),
     ],
 )
 def test_enabled_feature_needs_its_fields(config, field):
@@ -273,6 +275,18 @@ def test_hindsight_hook_key_is_not_the_proxy_key():
     assert problem in check({"hindsight": same}, config)
     same[1]["value"] = "y" * 32
     assert problem not in check({"hindsight": same}, config)
+
+
+def test_lockkeep_random_values_differ():
+    names = ("SESSION_SECRET_KEY", "CONTROL_PLANE_TOKEN", "SETUP_TOKEN", "GATEWAY_JWT_SECRET")
+    config = {"lockkeep_enabled": True}
+    same = [{"label": name, "value": "x" * 32} for name in names]
+    problems = check({"lockkeep": same}, config)
+    for i, name in enumerate(names):
+        for earlier in names[:i]:
+            assert f"lockkeep/{name}: same as lockkeep/{earlier}" in problems
+    different = [{"label": name, "value": c * 32} for name, c in zip(names, "abcd", strict=True)]
+    assert not [p for p in check({"lockkeep": different}, config) if "same as" in p]
 
 
 CFG_OCW = {"open_cowork_enabled": True}

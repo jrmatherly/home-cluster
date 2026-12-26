@@ -626,6 +626,12 @@ class Assay(Model):
     maps_map_id: str = Field(default="", pattern=r"^[A-Za-z0-9_-]*$")
 
 
+class Lockkeep(Model):
+    # The OIDC client for the console's login at the gateway. The Claude apps gateway has a client
+    # of its own, entered in Lockkeep's setup.
+    console_oidc_client_id: str = Field(default="", pattern=r"^[A-Za-z0-9._~-]*$")
+
+
 class Trommel(Model):
     # Deploys Trommel, the job search API Assay's job sync reads, and its MCP server.
     enabled: bool = False
@@ -747,6 +753,7 @@ class Config(Model):
     firecrawl: Firecrawl = Firecrawl()
     hindsight: Hindsight = Hindsight()
     assay: Assay = Assay()
+    lockkeep: Lockkeep = Lockkeep()
     trommel: Trommel = Trommel()
     open_cowork: OpenCowork = OpenCowork()
     toolhive: Toolhive = Toolhive()
@@ -1002,6 +1009,13 @@ class Config(Model):
     @property
     def assay_enabled(self) -> bool:
         return self.assay.oidc_client_id != ""
+
+    # Gates Lockkeep. The client is created in Pocket ID first, so its ID being set
+    # means the console's login already exists.
+    @computed_field
+    @property
+    def lockkeep_enabled(self) -> bool:
+        return self.lockkeep.console_oidc_client_id != ""
 
     @computed_field
     @property
@@ -1389,6 +1403,12 @@ class Config(Model):
             raise ValueError(
                 "assay requires volume_backup: its database is backed up by a nightly dump there"
             )
+        if self.lockkeep_enabled and not self.postgres_backup_enabled:
+            raise ValueError("lockkeep requires postgres.backup: its database is backed up there")
+        if self.lockkeep_enabled and not self.pocket_id_enabled:
+            raise ValueError("lockkeep requires pocket_id: Pocket ID is its only login")
+        if self.lockkeep_enabled and not self.cliproxyapi_enabled:
+            raise ValueError("lockkeep requires cliproxyapi: its model calls go through the proxy")
         if self.trommel_enabled and not self.redis_enabled:
             raise ValueError("trommel requires redis: its search cache uses the Redis component")
         if self.open_cowork_enabled and not self.postgres_backup_enabled:

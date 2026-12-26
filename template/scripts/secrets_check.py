@@ -32,6 +32,13 @@ _DISTINCT: list[tuple[Key, Key]] = [
     (("itsaplan", "RUSTFS_ACCESS_KEY"), ("langfuse", "RUSTFS_ACCESS_KEY")),
     # The hooks' key opens the memory server only, never the model proxy.
     (("hindsight", "PROXY_API_KEY"), ("hindsight", "TENANT_API_KEY")),
+    # Each opens something else: console sessions, the console's API, the setup, gateway sign-ins.
+    (("lockkeep", "CONTROL_PLANE_TOKEN"), ("lockkeep", "SESSION_SECRET_KEY")),
+    (("lockkeep", "SETUP_TOKEN"), ("lockkeep", "SESSION_SECRET_KEY")),
+    (("lockkeep", "SETUP_TOKEN"), ("lockkeep", "CONTROL_PLANE_TOKEN")),
+    (("lockkeep", "GATEWAY_JWT_SECRET"), ("lockkeep", "SESSION_SECRET_KEY")),
+    (("lockkeep", "GATEWAY_JWT_SECRET"), ("lockkeep", "CONTROL_PLANE_TOKEN")),
+    (("lockkeep", "GATEWAY_JWT_SECRET"), ("lockkeep", "SETUP_TOKEN")),
 ]
 _BACKUP_BUCKETS: list[Key] = [("etcd-backup", "BUCKET"), ("volume-backup", "BUCKET")]
 

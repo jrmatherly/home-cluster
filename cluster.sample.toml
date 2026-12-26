@@ -1351,6 +1351,37 @@ schematic_id = ""
 # maps_map_id = ""
 
 # =============================================================================
+#    Lockkeep, a console that configures a Claude apps gateway, and the gateway
+#    itself. The console is at https://lockkeep.<domain.name> and the gateway,
+#    which Claude Code signs in to, at https://claude-gateway.<domain.name>,
+#    both on the internal gateway only. Needs [postgres.backup], where its
+#    database is backed up, [pocket_id], its only login, and [cliproxyapi],
+#    which its model calls go through.
+#
+#    In Pocket ID, create the group lockkeep_admins and two OIDC clients
+#    restricted to it, with these callback URLs:
+#      console  https://lockkeep.<domain.name>/oauth2/callback
+#      gateway  https://claude-gateway.<domain.name>/oauth/callback
+#    The gateway's client ID is entered in Lockkeep's own setup, not here.
+#
+#    Fill the vault item `lockkeep` before setting the client ID below, because
+#    the [cliproxyapi] Secret reads it too. It holds SESSION_SECRET_KEY,
+#    CONTROL_PLANE_TOKEN, SETUP_TOKEN and GATEWAY_JWT_SECRET, four different
+#    random values of at least 32 characters, CONSOLE_OIDC_CLIENT_SECRET and
+#    OIDC_CLIENT_SECRET, the secrets of the console's and the gateway's client,
+#    PROVIDER_PROXY_KEY, a [cliproxyapi] client key of its own (at least 32
+#    letters and digits), and REGISTRY_TOKEN, a GitHub token that may only read
+#    packages, which pulls the private gateway image.
+# =============================================================================
+[lockkeep]
+
+# Client ID of the console's OIDC client in Pocket ID. Setting it deploys
+# Lockkeep.
+# OPTIONAL.
+
+# console_oidc_client_id = ""
+
+# =============================================================================
 #    Trommel, the job search API Assay's job sync reads, and its MCP server,
 #    which AI tools call at https://trommel-mcp.<domain.name> on the internal
 #    gateway. The API has no route: its NetworkPolicy admits Assay, the MCP
