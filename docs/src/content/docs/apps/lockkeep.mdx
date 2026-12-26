@@ -13,9 +13,10 @@ This guide takes Lockkeep from the templates in Git to a first answer in Claude 
 | --- | --- |
 | First rollout and setup | Done on 2026-12-25 |
 | Sign-in, model calls, publish and rollback | Passed |
-| Certificate renewal, a publish during a long answer, restore | Not tested yet |
+| Start of Claude Code after a certificate renewal | Passed: it asks for `/login` |
+| A session open across a renewal, a publish during a long answer, restore | Not tested yet |
 
-This is a trial of the release candidate 0.1.0rc2, for one person.
+This is a trial for one person. The console runs the release candidate 0.1.0rc3. The gateway image is still 0.1.0rc2, because its program did not change between them.
 
 ## What it is
 
@@ -84,14 +85,7 @@ Then:
 1. Select **Start the gateway with these answers**. When the page says that the gateway runs with your answers, one gateway pod is `1/1`. The other one follows within a minute.
 2. Select **Sign in to finish**, and then **Open verification page**. Check that both pages show the same code.
 3. Sign in with Pocket ID, and leave `groups` ticked. The setup stays open to anybody with the setup code until this sign-in has worked.
-4. On **Managed policy**, under **10-gateway env (raw)**, enter these two lines and select **Save as draft**. Then publish that draft. Without them, Claude Code uses Haiku 4.5 for its background work and Fable 5 for `/model fable`, and the proxy refuses both.
-
-    ```json
-    {
-      "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5",
-      "ANTHROPIC_DEFAULT_FABLE_MODEL": "claude-fable-5-2[1m]"
-    }
-    ```
+4. On **Managed policy**, under **Model pins**, check that Haiku is `claude-haiku-5-5` and Fable is `claude-fable-5-2[1m]`. The setup fills both in. If you change one, save the draft and publish it. Without the pins, Claude Code uses Haiku 4.5 for its background work and Fable 5 for `/model fable`, and the proxy refuses both.
 
 The provider's name must be `proxy`, because Lockkeep derives the name of the key from it.
 
@@ -158,7 +152,7 @@ kubectl cnpg backup lockkeep-db -n lockkeep --method plugin --plugin-name barman
 kubectl get backups -n lockkeep
 ```
 
-Then move both images to the same release in one pull request. A new console can change the database, so never start an older one on it.
+Then move both images to the same release in one pull request. If only comments and guides changed under `gateway/` in Lockkeep, the gateway image can stay. A new console can change the database, so never start an older one on it.
 
 To go back, restore the database as it was before the update, and pin both older images. Use [these steps](/operations/disaster-recovery/#lost-a-database), and add a `recoveryTarget` with a `targetTime` between the backup and the update under `bootstrap.recovery`. Without it, the restore also replays what the new console changed. This has not been rehearsed.
 
