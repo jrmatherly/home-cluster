@@ -18,6 +18,27 @@ spec:
               key: api-token
         selector:
           dnsZones: ["${SECRET_DOMAIN}"]
+#% if lockkeep_enabled %#
+---
+# No profile, so Let's Encrypt issues its longest certificate: 90 days, and 64 from 2027-02-10.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-long
+spec:
+  acme:
+    privateKeySecretRef:
+      name: letsencrypt-long
+    server: https://acme-v02.api.letsencrypt.org/directory
+    solvers:
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: cert-manager-secret
+              key: api-token
+        selector:
+          dnsZones: ["${SECRET_DOMAIN}"]
+#% endif %#
 #% else %#
 ---
 apiVersion: cert-manager.io/v1
