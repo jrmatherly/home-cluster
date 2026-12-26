@@ -34,6 +34,7 @@ def test_no_other_route_serves_the_host(public_docs, host, route):
     names = [
         doc["metadata"]["name"]
         for doc in public_docs
-        if doc["kind"] == "HTTPRoute" and f"{host}.${{SECRET_DOMAIN}}" in doc["spec"]["hostnames"]
+        if doc["kind"] == "HTTPRoute"
+        and f"{host}.${{SECRET_DOMAIN}}" in doc["spec"].get("hostnames", [])
     ]
     assert names == [route]
