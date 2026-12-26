@@ -22,6 +22,19 @@ def test_a_sent_request_is_never_retried(public_docs, route):
     ]
 
 
+def test_every_route_to_the_proxy_is_sent_once(public_docs):
+    names = {
+        doc["metadata"]["name"]
+        for doc in public_docs
+        if doc["kind"] == "HTTPRoute"
+        for rule in doc["spec"]["rules"]
+        for ref in rule.get("backendRefs", [])
+        if ref["name"] == "cliproxyapi"
+    }
+    assert names
+    assert names <= SENT_ONCE
+
+
 @pytest.mark.parametrize(
     ("host", "route"),
     [("llms", "cliproxyapi"), ("claude-gateway", "claude-gateway"), ("lockkeep", "lockkeep")],
