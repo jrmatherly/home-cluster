@@ -131,7 +131,8 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   verify each digest with `crane`.
 - **trommel api and mcp** likewise move together (`.claude/rules/apps/trommel.md`), with the same digest check.
 - **lockkeep console and gateway** move together, by hand: Renovate ignores both. The gateway image is private
-  and has to be built and pushed first, on Jason's go. Take a Backup of `lockkeep-db` before the merge, because
+  and has to be built and pushed first, on Jason's go. It can stay at its version when only comments and guides
+  changed under Lockkeep's `gateway/` between the two tags. Take a Backup of `lockkeep-db` before the merge, because
   a new console can migrate the database and an older one must not start on it (`.claude/rules/apps/lockkeep.md`).
 - **cloudflare-tunnel** has two pins: the `app-template` chart and the `cloudflared` image. They are independent.
   Update them in separate commits so a failure points at one of them. Tier 1: patch, for the `cloudflared`
