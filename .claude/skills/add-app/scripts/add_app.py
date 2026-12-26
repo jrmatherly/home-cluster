@@ -409,9 +409,11 @@ def hand_steps(spec: AppSpec, root: Path) -> list[str]:
         f"private guide private/{spec.name}-setup.md (owner)."
     )
     steps.append(
-        "Lists that name several apps: README.md and, under docs/src/content/docs/, apps/index.mdx and "
-        "architecture/index.mdx. Also apps/pocket-id.mdx for a sign-in, operations/disaster-recovery.mdx "
-        "for a volume, apps/external-secrets.mdx for a vault item no section names, and "
+        "Lists that name several apps: README.md, .claude/skills/update-apps/references/apps.md (release "
+        "notes and post-deploy check) and, under docs/src/content/docs/, apps/index.mdx and "
+        "architecture/index.mdx. Also operations/disaster-recovery.mdx and operations/node-maintenance.mdx "
+        "for a volume or a database, apps/volume-backup.mdx for a nightly volume copy, apps/pocket-id.mdx "
+        "for a sign-in, apps/external-secrets.mdx for a vault item no section names, and "
         "apps/unifi-dns.mdx for a CoreDNS hosts entry."
     )
     return steps
