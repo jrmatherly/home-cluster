@@ -42,7 +42,8 @@ order, and the next app starts only when the current one is healthy.
 
 1. **Inventory.** Run `uv run --script .claude/skills/update-apps/scripts/inventory.py [app ...]`. It prints the
    pins (the gotchas name four it misses) with their newest stable tag and the size of the bump. A non-zero exit
-   means a lookup failed or found no stable tag; read stderr and resolve it before trusting the table. It does not
+   means a lookup failed, found no stable tag, or a named app has no row (Lockkeep is skipped, see "Floating
+   tags" below); read stderr and resolve it before trusting the table. It does not
    know the version holds: check each target against `allowedVersions` in `.renovaterc.json5`, and report a held
    version as held, with the reason the rule gives. Run `gh pr list` as well. When Renovate
    already has a pull request for a target, name it in the report so the user can close it once the update lands.
