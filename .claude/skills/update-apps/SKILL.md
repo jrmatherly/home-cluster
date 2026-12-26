@@ -122,10 +122,11 @@ both run it; run it by hand after any change to the script or the registry.
 
 - **The inventory reads templates, not the cluster.** A version in the table is what Git pins. Compare with
   `flux get hr -A` when the two might differ.
-- **`inventory.py`, `compare-chart.sh`, `upstream-diff.sh`, `bootstrap-drift.sh` and `helm`, `flux`, `kubectl` and
-  `gh` need network or cluster access.** Inside the Bash sandbox
-  they fail with an x509, "connection closed" or "operation not permitted" error. That is the sandbox, not the
-  tool. Rerun the same command outside the sandbox through the normal permission prompt.
+- **`inventory.py`, `compare-chart.sh`, `upstream-diff.sh`, `bootstrap-drift.sh` and `gh` need access the Bash
+  sandbox blocks.** Bare `kubectl`, `flux` and `helm show|pull|template` run outside it, but not in a pipe or a
+  chained command. Inside it they all fail with an x509, "connection closed" or "operation not permitted"
+  error. That is the sandbox, not the tool. Rerun the same command outside the sandbox through the normal
+  permission prompt.
 - **Run `just configure` on a line of its own.** The sandbox exclusion matches the bare command. With a pipe or a
   second command it runs sandboxed and fails on the `uv` cache with "operation not permitted".
 - **Never print the validator's full output.** `template/scripts/validate.py cluster.toml` writes the whole
@@ -170,7 +171,7 @@ both run it; run it by hand after any change to the script or the registry.
 - **Floating tags.** A tag with no version (`latest`, `stable`, `3-management`: the docs, career-ops
   and Firecrawl images, RustFS's busybox, RabbitMQ) pinned by digest gets a row whose bump is only
   `digest` or `none`; one with no digest is skipped with a stderr line. The model images under
-  `ghcr.io/jrmatherly/models/` are skipped too (hand-bumped, see `references/apps.md`).
+  `ghcr.io/jrmatherly/models/` and Lockkeep's two images are skipped too (hand-bumped, see `references/apps.md`).
 - **An `IncompleteRead` traceback is the sandbox proxy too.** The inventory reports it as a lookup failure;
   rerun outside the sandbox.
 - **quay.io answers the tag list with 503 at times** (both LocalAI backend runs on 2026-10-24). The row reads
