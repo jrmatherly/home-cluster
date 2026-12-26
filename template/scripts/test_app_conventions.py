@@ -59,6 +59,13 @@ def test_listed_paths_exist(kustomization: Path):
         assert target.is_dir() or target.with_name(target.name + ".j2").is_file(), entry
 
 
+@pytest.mark.parametrize("kustomization", KUSTOMIZATIONS, ids=rel)
+def test_every_manifest_is_listed(kustomization: Path):
+    # Flux skips an unlisted file without an error, and a policy in it protects nothing.
+    files = {p.name.removesuffix(".j2") for p in kustomization.parent.glob("*.yaml.j2")}
+    assert files - {"kustomization.yaml"} <= {e.removeprefix("./") for e in listed(kustomization)}
+
+
 @pytest.mark.parametrize("app", APP_DIRS, ids=rel)
 def test_app_listed_in_namespace_kustomization(app: Path):
     assert f"./{app.name}/ks.yaml" in listed(app.parent / "kustomization.yaml.j2")

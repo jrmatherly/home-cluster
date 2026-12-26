@@ -1,7 +1,17 @@
 """Lockkeep: who reaches the gateway, who reads its keys, and what its routes serve."""
 
+import re
+import sys
+from pathlib import Path
+
 import pytest
 import yaml
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+from secret_map import ENTRIES
+
+TEMPLATES = Path(__file__).resolve().parents[1] / "config/kubernetes/apps/lockkeep"
 
 INTERNAL_GATEWAY = "10.10.10.252"  # public.toml
 ENVOY = {
@@ -55,6 +65,18 @@ def test_egress_never_opens_the_internet(docs, app):
 def test_only_the_gateway_reads_the_gateway_keys(docs):
     assert "lockkeep-gateway-keys" in yaml.dump(docs["Deployment", "gateway"])
     assert "lockkeep-gateway-keys" not in yaml.dump(docs["Deployment", "console"])
+    shared = docs["ExternalSecret", "lockkeep"]["spec"]["target"]["template"]["data"]
+    assert set(shared) == {"SESSION_SECRET_KEY", "CONTROL_PLANE_TOKEN", "SETUP_TOKEN"}
+
+
+def test_secrets_check_knows_every_field_the_templates_read():
+    # A field missing from the map is noticed only after the merge, when the sync fails.
+    read = {
+        field
+        for path in TEMPLATES.rglob("*externalsecret.yaml.j2")
+        for field in re.findall(r"\.([A-Z][A-Z_]+)\b", path.read_text())
+    }
+    assert read == {entry.field for entry in ENTRIES if entry.item == "lockkeep"}
 
 
 def test_replicas_and_strategy(docs):
@@ -104,11 +126,26 @@ def test_routes_are_internal_and_internal_paths_are_refused(docs):
     assert "backendRefs" not in first
 
 
+def test_only_the_guarded_route_reaches_the_console(public_docs):
+    # Another route would skip both the login and the 404 on /internal.
+    routes = {
+        doc["metadata"]["name"]
+        for doc in public_docs
+        if doc["kind"] == "HTTPRoute"
+        for rule in doc["spec"].get("rules", [])
+        for backend in rule.get("backendRefs", [])
+        if backend["name"] == "console"
+    }
+    assert routes == {"lockkeep"}
+
+
 def test_only_the_console_has_a_login_at_the_gateway(docs):
     policy = docs["SecurityPolicy", "lockkeep-console"]["spec"]
     # Claude Code can't pass a browser login, so the policy must not reach its route.
     assert [ref["name"] for ref in policy["targetRefs"]] == ["lockkeep"]
     assert policy["authorization"]["defaultAction"] == "Deny"
+    # Without the audience, an ID token made for any other app passes as the cookie.
+    assert policy["jwt"]["providers"][0]["audiences"] == ["fake-lockkeep"]
     [rule] = policy["authorization"]["rules"]
     assert rule["principal"]["jwt"]["claims"][0]["values"] == ["lockkeep_admins"]
 

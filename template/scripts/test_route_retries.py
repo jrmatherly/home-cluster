@@ -27,10 +27,11 @@ def test_a_sent_request_is_never_retried(public_docs, route):
 
 
 @pytest.mark.parametrize(
-    ("host", "route"), [("llms", "cliproxyapi"), ("claude-gateway", "claude-gateway")]
+    ("host", "route"),
+    [("llms", "cliproxyapi"), ("claude-gateway", "claude-gateway"), ("lockkeep", "lockkeep")],
 )
 def test_no_other_route_serves_the_host(public_docs, host, route):
-    # A renamed or second route on this host would follow the gateway's `reset` again.
+    # A renamed or second route on this host would miss the policies that target this one.
     names = [
         doc["metadata"]["name"]
         for doc in public_docs
