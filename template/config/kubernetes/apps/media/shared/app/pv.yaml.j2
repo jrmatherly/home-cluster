@@ -12,8 +12,8 @@ spec:
   storageClassName: media
   mountOptions: ["nfsvers=4.1", "hard", "noatime", "nolock"]
   # nolock does nothing on NFSv4.1.
-  # The NFS server is this worker's own host, so the traffic stays off the network.
-  # The scheduler enforces that here, for every claimant.
+  # The NFS server is this worker's own host, so pods that mount the share run here and
+  # the traffic stays off the network. The scheduler enforces that for every claimant.
   nodeAffinity:
     required:
       nodeSelectorTerms:
