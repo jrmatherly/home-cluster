@@ -1,0 +1,114 @@
+#% if lockkeep_enabled %#
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: console
+spec:
+  selector:
+    app.kubernetes.io/name: lockkeep
+    app.kubernetes.io/controller: console
+  ports:
+    - port: 8080
+---
+# From kubernetes/console.yaml of Lockkeep's release.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: console
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  # Never two at once: a sign-in in progress is in the console's memory.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lockkeep
+      app.kubernetes.io/controller: console
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: lockkeep
+        app.kubernetes.io/controller: console
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: console
+          image: ghcr.io/jrmatherly/lockkeep:0.1.0rc2@sha256:b756de19154298cce429ff1a16a57f79075dd41c79131744423d9a5b2c201ae2
+          ports:
+            - containerPort: 8080
+          env:
+            - name: GATEWAY_BASE_URL
+              value: http://gateway:8080
+            - name: PUBLIC_URL
+              value: https://lockkeep.${SECRET_DOMAIN}
+            - name: SESSION_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: lockkeep-secret
+                  key: SESSION_SECRET_KEY
+            - name: CONTROL_PLANE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: lockkeep-secret
+                  key: CONTROL_PLANE_TOKEN
+            - name: SETUP_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: lockkeep-secret
+                  key: SETUP_TOKEN
+            # Before the variable that uses it, or the reference stays as text.
+            - name: DB_URI
+              valueFrom:
+                secretKeyRef:
+                  name: lockkeep-db-app
+                  key: uri
+            - name: CONTROL_PLANE_DATABASE_URL
+              value: $(DB_URI)?sslmode=verify-full
+            # The console connects with psycopg, which reads the CA from here.
+            - name: PGSSLROOTCERT
+              value: /etc/cnpg/ca.crt
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+          # Starting values, not measured yet.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: db-ca
+              mountPath: /etc/cnpg
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: db-ca
+          secret:
+            secretName: lockkeep-db-ca
+            items:
+              - key: ca.crt
+                path: ca.crt
+#% endif %#
