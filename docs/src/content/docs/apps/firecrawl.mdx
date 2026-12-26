@@ -7,15 +7,6 @@ sidebar:
 
 This guide takes Firecrawl from the templates in Git to a working scraping API. Firecrawl scrapes, crawls and maps websites, searches the web and extracts structured data from pages. The deployment itself is in Git: the `[firecrawl]` section of `cluster.toml` and `kubernetes/apps/firecrawl/`. "Measured" below was run in Docker against `ghcr.io/firecrawl/firecrawl:2.11.816` on 2026-11-23, under the pods' restrictions (read-only root, every capability dropped, a non-root user), or on the cluster where it says live.
 
-## Status on 2026-11-23
-
-| Step | State |
-| --- | --- |
-| Templates, schema and Renovate rules | In Git, and the section is enabled |
-| First rollout | Done on 2026-11-23. Every pod was Ready within a minute |
-| Live checks | Passed on 2026-11-23, including a restart of the queue database |
-| It's a Plan connected | Done on 2026-11-23. Proven on release 1.16.1: a Research bot run scraped and searched |
-
 ## What it is and is not
 
 It is served at `https://firecrawl.${SECRET_DOMAIN}` on the internal gateway, and at `http://firecrawl-api.firecrawl.svc.cluster.local:3002` inside the cluster.

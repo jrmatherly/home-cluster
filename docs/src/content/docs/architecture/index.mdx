@@ -97,8 +97,7 @@ directories under `/var/mnt/local-path`, declared as a Talos `UserVolumeConfig` 
 `talos/all/72-volumes.yaml`, so each volume is pinned to one node and has no size limit.
 
 `[media]` adds `storage/csi-driver-nfs` and one static `ReadWriteMany` claim, `media`, for the
-media host's NFS export (`nfsvers=4.1,hard,noatime,nolock`, because Talos runs no `rpc.statd`).
-The export squashes every client to uid 1000, and the kubelet never chowns the share.
+media host's NFS export (`nfsvers=4.1,hard,noatime,nolock`). The export squashes every client to uid 1000, and the kubelet never chowns the share.
 
 `cnpg-system` holds the CloudNativePG operator and its barman-cloud backup plugin. An app with a
 database includes `components/postgres`, which adds the `postgres-backup` ObjectStore from

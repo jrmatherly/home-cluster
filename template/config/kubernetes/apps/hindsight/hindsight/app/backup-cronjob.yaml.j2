@@ -2,7 +2,7 @@
 ---
 # hindsight-db keeps no WAL archive: it wrote about 3 GB of WAL a day (175 GB in 57 days,
 # 2026-12-20), and a week of that would pass R2's free 10 GB. A nightly logical dump is about
-# 530 MB (2026-12-21), so three nights are kept and a restore loses at most a day of memories.
+# 616 MB (2026-12-26), so three nights are kept and a restore loses at most a day of memories.
 apiVersion: batch/v1
 kind: CronJob
 metadata:

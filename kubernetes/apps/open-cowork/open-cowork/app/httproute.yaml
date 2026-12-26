@@ -2,8 +2,8 @@
 # The public host never serves the admin portal, the admin API or token
 # introspection. /oauth/introspect is for vMCP inside the cluster, which calls
 # the Service directly, so the internet never probes tokens. Envoy merges
-# slashes and resolves dot segments before matching; percent-encoded letters
-# and case variants reach the app, whose host gate refuses them.
+# slashes, resolves dot segments and decodes letters before matching;
+# double-encoded paths and case variants reach the app, whose host gate refuses them.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:

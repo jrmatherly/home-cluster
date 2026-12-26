@@ -119,6 +119,7 @@ A `local-path` volume lives on one node. CloudNativePG instances re-sync from a 
 | `actual-budget/actual-budget` | The budget files. Clients keep their own copy. |
 | `media/*` configs | App settings. The configure hooks rebuild most of them, and Bazarr, Maintainerr, Seerr and Tautulli are restorable from a nightly copy. |
 | `llms/*`, `career-ops/*` | Provider logins, console data and CVs. Restorable from a nightly copy |
+| `ai/localai` | LocalAI's `/data`. The models are image volumes and come back |
 | VictoriaLogs' volume | 30 days of logs |
 | `workspaces/data-ws-*` | Each member's workspace files |
 | Grafana's volume | State made in the UI. Dashboards are in Git. |

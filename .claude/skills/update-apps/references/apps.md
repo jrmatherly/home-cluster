@@ -79,7 +79,7 @@ The chart column is what the template pins. The releases column is where the not
 | seerr (image)                | media                | `ghcr.io/seerr-team/seerr`                                                                                      | <https://github.com/seerr-team/seerr/releases>                    |
 | maintainerr (image)          | media                | `ghcr.io/maintainerr/maintainerr`                                                                               | <https://github.com/Maintainerr/Maintainerr/releases>             |
 | hook jobs (image)            | media, kube-system   | `docker.io/alpine/k8s` (media configure Jobs, `restart-reset`)                                                  | <https://github.com/alpine-docker/k8s>                            |
-| wait init (image)            | eight apps           | `docker.io/library/busybox` (grep the templates for `busybox`)                                                  | <https://hub.docker.com/_/busybox>                                |
+| wait init (image)            | seven apps           | `docker.io/library/busybox` (also local-path-provisioner's helper; grep the templates for `busybox`)            | <https://hub.docker.com/_/busybox>                                |
 | csi-driver-nfs               | storage              | classic `HelmRepository`, one of two; a `helmrepo` inventory row                                                | <https://github.com/kubernetes-csi/csi-driver-nfs/releases>       |
 | rustfs                       | rustfs               | classic `HelmRepository` `https://charts.rustfs.com`, one of two; a `helmrepo` inventory row                    | <https://github.com/rustfs/rustfs/releases>                       |
 | rustfs (images)              | rustfs               | `ghcr.io/rustfs/rustfs`, and `docker.io/library/busybox` for the chart's init container                         | <https://github.com/rustfs/rustfs/releases>                       |
@@ -139,7 +139,7 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
 - **langfuse web and worker** share a version and a schema, which the web pod migrates on start. Update both
   images in one commit; the chart is independent and pins neither. Its HelmRelease carries
   `home-cluster.io/remediation: manual`, because an older image should refuse a ClickHouse migration it does
-  not ship (4.102.0 added 0063, which 4.101 lacks; read in source, not run). Tier 1: never, for these two
+  not ship (`.claude/rules/apps/langfuse.md`). Tier 1: never, for these two
   images, because `auto-merge.sh` takes no backup and reverts on a failed check. Before the merge, back up
   Postgres (`kubectl cnpg backup langfuse-db -n langfuse --method plugin --plugin-name
   barman-cloud.cloudnative-pg.io`) and ClickHouse (the next bullet), and never roll back with `flux`. The ai-kb HelmRelease names the chart's web
@@ -155,7 +155,7 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   written and merged, because the volume has no other copy. Before the merge, take a backup to the bucket
   Langfuse already owns: `BACKUP DATABASE default TO S3('http://rustfs-svc.rustfs.svc.cluster.local:9000/langfuse-events/clickhouse-backup/<date>', '<key>', '<secret>') SETTINGS compression_method='zstd'`
   through `clickhouse-client` on `clickhouse-0`, with the pair read from `rustfs-provision-secret` into
-  shell variables by the owner, because cluster-guard refuses Secret reads (3.6 MiB and one second on 2026-10-30; `system.backups` shows `BACKUP_CREATED`), and
+  shell variables by the owner, because cluster-guard refuses Secret reads (`system.backups` shows `BACKUP_CREATED`), and
   `RESTORE DATABASE default FROM S3(...)` is the rollback when a `git revert` cannot reopen the volume.
   Langfuse caches the ClickHouse version at start, so `kubectl -n langfuse rollout restart deploy/langfuse-web
   deploy/langfuse-worker` after the StatefulSet rolls, and check the "Resolved ClickHouse compatibility"
@@ -169,9 +169,7 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   every 26.10 part of it, and a return to 26.10 detached every part 26.11 wrote (measured in Docker,
   2026-11-24; ClickHouse issue 130265, open, no fix). The way through is `<compatibility>26.10</compatibility>`
   in the `users.d` default profile, landed first while still on 26.10, then the image bump alone: 0 parts
-  detached both ways and Langfuse's reads matched 26.10 (measured). The narrower
-  `to_start_of_interval_preserves_argument_type=0` also works, but 26.10 refuses to start with it
-  (`UNKNOWN_SETTING`), so a rollback would have to remove the file with the image. Check
+  detached both ways and Langfuse's reads matched 26.10 (measured). Check
   `system.detached_parts` is empty after the roll. Hold 26.11 until Langfuse's CI runs it; Jason deferred it on 2026-12-05 (PR #193), and a Renovate rule holds the image below 26.11.
 
 ## Order when several are pending
@@ -303,15 +301,8 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
 - **ai-kb** is Jason's own product (`jrmatherly/ai-kb`): the chart and its four images are released together
   under one CalVer tag, so bump the `OCIRepository` tag and the four digests in one change (a Renovate rule groups
   the five as "AI KB"; the digest to pin is the image index digest, not the linux/amd64 child, which is what
-  `crane digest --platform` returns), and read the
-  release's chart notes, because the HelmRelease passes `OIDC_AUTH_*`, `BUILTIN_MODELS_CONFIG`,
-  `SSRF_WHITELIST_EXTRA`, `DISABLE_REGISTRATION`, `AIKB_IM_PLATFORMS`, `AIKB_AUDIT_RETENTION_DAYS`,
-  `STORAGE_ALLOW_LIST`, `AIKB_GITHUB_LINK_ENABLED`, `AIKB_BOOTSTRAP_SYSTEM_ADMIN_EMAIL`, `OIDC_AUTH_EXTENSION_RETURN_URLS`,
-  `LOCALAI_API_KEY`, the `LANGFUSE_*` tracing settings and the `S3_*` storage settings through
-  `app.extraEnv`, sets `app.env.STORAGE_TYPE`, `app.docsUrl` and `neo4j.enabled`, mounts the `ai-kb-models`
-  ConfigMap through `app.extraVolumes` and `app.extraVolumeMounts`, and sets `externalDatabase.host` and
-  `externalRedis.addr`, which the chart requires (checked at 0.5.10) when its own Postgres and Redis are off; check
-  each key against the new chart's `values.yaml`. The NetworkPolicies select the chart's pods by
+  `crane digest --platform` returns), read the release's chart notes, and check every value the HelmRelease
+  sets against the new chart's `values.yaml`. The NetworkPolicies select the chart's pods by
   `app.kubernetes.io/component` (`app`, `docreader`, and `graph` for Neo4j), so check those labels too. Its database runs one CNPG instance (the community pg_search refuses to start
   on a standby) and loads `pg_search` from `paradedb/paradedb-extension`, whose Postgres major and Debian
   release must match the catalog image in `components/postgres`; Renovate offers it through a
@@ -320,17 +311,15 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   initdb SQL does that on a fresh install). A failed migration fails the app pod instead of serving on a
   half-migrated schema (`AIKB_MIGRATE_FAIL_FAST`, the chart's default at 0.5.10), and a good one logs
   `Database migrated from version N to M`. A bump of the
-  `paradedb-extension` image alone restarts the one Postgres pod (CNPG does that for any extension image
-  change; 11 seconds down on 2026-10-24 but about 3.5 minutes on 2026-12-10, when the 180 s smart
-  shutdown waited on open connections, so plan for minutes; AI KB reconnects on its own), and the app's migrations only target the pg_search versions they pin, so when the new image is past that, run the catalog step by hand:
+  `paradedb-extension` image alone restarts the one Postgres pod (plan for minutes: the 180 s smart shutdown
+  waits on open connections, and AI KB reconnects on its own), and the app's migrations only target the pg_search versions they pin, so when the new image is past that, run the catalog step by hand:
   `kubectl -n ai-kb exec ai-kb-db-1 -c postgres -- psql -U postgres -d app -c "ALTER EXTENSION pg_search UPDATE TO '<version>'"`
   as `postgres`, not `SET ROLE app`: the extension's owner is `app` but its 553 functions are owned by
   `postgres`, so a script's `DROP FUNCTION` fails as `app` and rolls back (measured 2026-11-26; the update
   left the owner `app`). Peer auth refuses `-U app` on the socket. Then check `SELECT extversion FROM pg_extension WHERE extname='pg_search'`
   equals `SELECT * FROM paradedb.version_info()`. ParadeDB's upgrade page calls the step required even when
   the `pg_search--<old>--<new>.sql` script is empty. An extension build can need a newer Postgres minor than
-  the catalog runs: pg_search 0.26.8 refuses to load on 18.6 (`undefined symbol: heap_datum_check`, measured
-  2026-11-21), and `ai-kb-db` preloads it, so the one instance would not start. Ship the catalog image
+  the catalog runs, and `ai-kb-db` preloads it, so the one instance would not start. Ship the catalog image
   first, and the extension in its own pull request once every cluster runs the new minor. Roll back in the
   reverse order.
 - **rustfs, rc**: the chart and image share a version. The chart's `main`
@@ -360,23 +349,20 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   the SQLite database, so anything other than CreateTable, AddColumn and CreateIndex means Flux's rollback needs
   a backup first.
 - **searxng (image)** tags are `<year>.<month>.<day>-<commit>`, with no releases, and up to four builds can
-  share a day (four on 2026-10-17, only one of them `latest`). Same-day builds compare equal under Renovate's rule for it, so
+  share a day. Same-day builds compare equal under Renovate's rule for it, so
   check that the offered digest is the one `latest` carried that day. Read the commits since the pin for
   `searx/settings.yml` changes, because the ConfigMap merges over upstream's defaults (engines included). After
   the deploy, from the ai-kb app pod,
   `curl -s 'http://searxng.ai-kb.svc.cluster.local:8080/search?q=test&format=json'` returns `results`; some
-  engines under `unresponsive_engines` is normal from one home address. Renovate picked the earlier of two
-  same-day builds on 2026-10-24; `crane digest ghcr.io/searxng/searxng:latest`
+  engines under `unresponsive_engines` is normal from one home address. `crane digest ghcr.io/searxng/searxng:latest`
   names the right one, and the PR is closed in favour of a hand commit when they differ.
 - **firecrawl (images)** move in one grouped PR that is never automerged. The API image
   (`ghcr.io/firecrawl/firecrawl`) is tagged several times a day, so one PR spans about a hundred releases:
   read the diff of `docker-compose.yaml` between the two tags for a new required variable or service, not
   each release. The Playwright and queue Postgres images publish `latest` only, so their digest is a new
   build. The Playwright command is overridden to `node dist/api.js`; check `package.json`'s `start` script
-  still names that file. The API probes use `/health/readiness`: 2.11.900 removed the `/v0/health/*`
-  aliases (a 404 failed the startup probe and Flux rolled back, 2026-12-04), so check `apps/api/src/index.ts`
-  and `routes/v0.ts` for health-route changes. The Postgres image runs `nuq.sql` at initdb only, and the pod's `emptyDir` is new on
-  every restart, so a schema change needs nothing by hand. Post-deploy, because the gateway route answers 401
+  still names that file. The API probes use `/health/readiness`: check `apps/api/src/index.ts` and
+  `routes/v0.ts` for health-route changes, because a 404 there fails the startup probe. Post-deploy, because the gateway route answers 401
   without the `apiKeyAuth` key: `kubectl -n firecrawl port-forward svc/firecrawl-api 13002:3002`, then
   `curl -s -m 75 -X POST localhost:13002/v2/scrape -H 'Content-Type: application/json' -d '{"url":"https://example.com","formats":["markdown"]}'`
   and the same with `"formats":[{"type":"json","prompt":"..."}]`.
@@ -404,12 +390,12 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   Tier 1: never, and `auto-merge.sh` never merges them either.
 - **recyclarr** runs as the v9 server (Deployment, schedule in `settings.yml`, the hook Job's remote CLI). A
   major move needs the Docker probe: sync with the old pin on a volume, start the new server on it, sync, diff
-  the arr API state, then rerun the old pin on that volume to prove a rollback (8 to 9 passed on 2026-12-05).
-  Read the release notes for CLI args and settings keys, because v9 refused v8's `sync --log` and exited 1.
+  the arr API state, then rerun the old pin on that volume to prove a rollback.
+  Read the release notes for CLI args and settings keys.
   Check that the `recyclarr_sync_job_duration_seconds` labels the PrometheusRule uses still exist.
   Tier 1: never (not on Renovate's patch allowlist, and left out of its digest automerge).
 - **kener, seerr, maintainerr, browserless and echo** needed nothing beyond the version bump in their merged
-  history (PRs 33 to 92). Tier 1: patch, but echo is still `0.x`, which never automerges.
+  history. Tier 1: patch, but echo is still `0.x`, which never automerges.
 - **prometheus-operator-crds** is applied once by `just bootstrap apps` and is not a Flux app. Changing its
   version in the template changes nothing on a running cluster, where kube-prometheus-stack replaces the CRDs.
   The pin only decides what a rebuild installs first, so keep it on the chart whose `appVersion` is the operator
@@ -421,7 +407,7 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   `version:`.
 - **claude-code-action** runs the research job in `.github/workflows/update-apps.yaml`. It is a GitHub Action,
   so it is reviewed by hand from its Renovate PR. A bump of its SHA also moves the Claude Code version that job
-  runs, because the action pins that version in `src/entrypoints/run.ts` (measured, 2.1.322 at v1.0.271). Read
+  runs, because the action pins that version in `src/entrypoints/run.ts`. Read
   the Claude Code changelog for permission and headless changes before merging it.
 
 ## Wait for the release

@@ -31,7 +31,7 @@ The browser key is public by design: anyone can read it from the page. Its refer
 
 ## Places autocomplete
 
-Assay's location filter suggests regions through Places API (New) (`AutocompleteSuggestion`, Assay commit `7c20d68`), from the first release after v0.2.5, so the pinned v0.3.34 has it. v0.2.4 and v0.2.5 called the legacy `AutocompleteService`, which needs Places API (Legacy), which Google no longer lets a new project enable (since October 2026).
+Assay's location filter suggests regions through Places API (New).
 
 The browser key allows **Maps JavaScript API** and **Places API (New)** (`places.googleapis.com`), and the project has both enabled. The legacy Places API is not needed. No content-security-policy or field change comes with it.
 
@@ -39,7 +39,7 @@ The browser key allows **Maps JavaScript API** and **Places API (New)** (`places
 
 Use a project of its own, so Maps costs stay separate, and name it with `--project` on every command; the console's project picker must show the same one. A billing account must be linked: Maps refuses calls on a project without one. Each of these is free up to 10,000 calls a month (pricing page, 2026-12-05): map loads and Autocomplete.
 
-1. Sign in again. On 2026-12-05 gcloud's saved login had expired.
+1. Sign in.
 
     ```sh
     gcloud auth login

@@ -21,7 +21,7 @@ The proxy's image sets no `USER`, so its pod sets uid 1000. Both run on a read-o
 - The proxy's volume holds `config.yaml`, `auths/` (the provider OAuth token files) and `kv.db`.
 - Oh-My-CPA's volume holds its database, whose stored credentials and raw usage payloads need `OHMYCPA_MASTER_KEY`.
 
-When `[volume_backup]` is on, a nightly job copies each volume to R2 ([Volume backup](/apps/volume-backup/)). There are no metrics and no provider API keys in the config. The provider logins are OAuth logins added and renewed in Oh-My-CPA.
+When `[volume_backup]` is on, a nightly job copies each volume to R2 ([Volume backup](/apps/volume-backup/)). The proxy itself serves no metrics (Oh-My-CPA does, see Operations), and its config holds no provider API keys. The provider logins are OAuth logins added and renewed in Oh-My-CPA.
 
 ## Keys
 
@@ -140,7 +140,7 @@ From the LAN, this lists the models of the logins added:
 curl -s -H "Authorization: Bearer <api_key>" https://llms.${SECRET_DOMAIN}/v1/models
 ```
 
-The seed's `excluded-models` leaves the current Claude models in the list, and the older ones that Claude Code can [re-run a flagged message on](https://code.claude.com/docs/en/model-config#automatic-model-fallback): Opus 4.8, 5 and 5.5, Sonnet 5 and 5.5, and Fable 5.1. Anthropic documents those for its own API, and a re-run through this proxy is not tested. Claude Code's auto mode also uses Sonnet 5. A request for an excluded model gets a 400 (measured 2026-12-25 with Haiku 4.5).
+The seed's `excluded-models` leaves the current Claude models in the list, and the older ones that Claude Code can [re-run a flagged message on](https://code.claude.com/docs/en/model-config#automatic-model-fallback): Opus 4.8, 5 and 5.5, Sonnet 5 and 5.5, and Fable 5.1. Anthropic documents those for its own API, and a re-run through this proxy is not tested. Claude Code's auto mode also uses Sonnet 5. A request for an excluded model gets a 400 (measured 2026-12-25 with Haiku 4.5). A login's own list of disabled models replaces the shared one, so change both, then select **Refresh now** on the login's Models tab.
 
 Measured 2026-11-07: a one-word
 request to `claude-haiku-5-5` answered through both `/v1/messages` (Anthropic format) and
@@ -157,7 +157,7 @@ request to `claude-haiku-5-5` answered through both `/v1/messages` (Anthropic fo
     ```
 
 - Oh-My-CPA runs one replica (SQLite, one writer per volume), and every Deployment uses `Recreate`. The proxy broadcasts each usage record to every `SUBSCRIBE usage` client, while a pull-mode consumer sees nothing as long as anyone subscribes, so every client here subscribes (measured 2026-11-07 with two).
-- Oh-My-CPA (`llms/oh-my-cpa`, at `llms-mgmt.${SECRET_DOMAIN}`) is the console for logins, weights and settings. It replaced CPA-Manager-Plus, retired on 2026-12-20. Its sign-in password is the proxy's management key, which is also the bearer token for its MCP endpoint at `/api/mcp`. Its database is on its own claim, with credentials and raw usage payloads encrypted by the master key, and the in-console updater is off because it needs the Docker socket; Renovate moves the image. Measured in Docker on `wiziscool/oh-my-cpa:v0.3.24` (2026-11-07): uid 10001 on a read-only root, writes only under `/data`, `/api/healthz` answers in six seconds, and `subscribe` mode retries the proxy once a second while it is away.
+- Oh-My-CPA (`llms/oh-my-cpa`, at `llms-mgmt.${SECRET_DOMAIN}`) is the console for logins, weights and settings. Its sign-in password is the proxy's management key, which is also the bearer token for its MCP endpoint at `/api/mcp`. Its database is on its own claim, with credentials and raw usage payloads encrypted by the master key, and the in-console updater is off because it needs the Docker socket; Renovate moves the image. Measured in Docker on `wiziscool/oh-my-cpa:v0.3.24` (2026-11-07): uid 10001 on a read-only root, writes only under `/data`, `/api/healthz` answers in six seconds, and `subscribe` mode retries the proxy once a second while it is away.
 - Egress is open. The proxy dials the providers, and at start and every three hours it runs an antigravity version check and fetches the Grok CLI version from npm.
 - With `[observability]` on, Oh-My-CPA serves usage, spend, quota and login health to Prometheus on port 9464. That port has no sign-in, so it has no route and its NetworkPolicy admits only the Prometheus pods. Eight alerts watch it: console down, proxy unreachable, usage collection stopped, usage records lost, usage records that cannot be decoded, usage decoding stopped, a login over 90% of a quota window, and a failed quota refresh with no newer reading, which can mean an expired login.
 - NetworkPolicies admit the `network` namespace on each app's port, and the proxy also admits Oh-My-CPA's pods on 8317, plus the pods of each app that uses it: career-ops, Assay, Firecrawl, Hindsight and the open-cowork server (management API, model list and usage stream).
