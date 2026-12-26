@@ -59,7 +59,7 @@ The console is asked first, and the node resolvers follow it for when it does no
 
 The forward is a second `forward` in the main server block, before the catch-all `forward . /etc/resolv.conf`. It is not a server block of its own, because `autopath` resolves a pod's search path inside the main block, and a separate block would never be reached (source, the template comment in `coredns/app/helmrelease.yaml.j2`).
 
-With `[pocket_id]` set, a `hosts` entry also answers `auth.${SECRET_DOMAIN}`, and `cowork.${SECRET_DOMAIN}` when open-cowork is on, with the internal gateway's address, ahead of the forward.
+With `[pocket_id]` set, a `hosts` entry also answers `auth.${SECRET_DOMAIN}`, plus `cowork.${SECRET_DOMAIN}` with `[open_cowork]` and `llms.${SECRET_DOMAIN}` with `[lockkeep]`, with the internal gateway's address, ahead of the forward.
 
 Checked on 2026-10-04 against the 10 hostnames the cluster routed: the console gave the same answer as cluster DNS wherever cluster DNS had one, and answered the four internal-only names (measured, commit `99b035d`).
 

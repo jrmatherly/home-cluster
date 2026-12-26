@@ -8,7 +8,7 @@ paths:
 
 # Media (`[media]`)
 
-- **Shared storage.** The share mounts with `nolock` because Talos runs no `rpc.statd`, so every pod that mounts it runs on `media.node`.
+- **Shared storage.** Every pod that mounts the share runs on `media.node`: the NFS server is that worker's host, and the PersistentVolume's `nodeAffinity` enforces it. The `nolock` option does nothing on NFSv4.1 (`local_lock=none` in the pod's `/proc/mounts`, 2026-12-26), so locks go to the server.
 - **Configure hooks.** Only the Usenet server and the indexers are typed once into SABnzbd and Prowlarr; the hooks converge the rest. Reloader restarts a pod when `media-keys` changes, but the hook does not run again by itself, so after changing a key or the Plex token in the vault, raise `keys_revision`, run `just configure` and merge the pull request: the release is upgraded and the hook pushes the new keys into the apps.
 - **SABnzbd.** The hook sets `verify_xff_header` through `set_config`, which works on 5.1.3. 5.2.0 protects the key and refuses requests with `X-Forwarded-For` while it is off, so `.renovaterc.json5` holds SABnzbd below 5.2.0 and says what lifts the hold.
 - **Sonarr, Radarr and Prowlarr.** `/data/ext/tv` and `/data/ext/movies` are the media host's parity-protected USB tier, exported inside the same tree. No arr's Kustomization depends on another arr's, since `wait` is false on them and Ready would only mean applied; the hooks wait on each other instead.

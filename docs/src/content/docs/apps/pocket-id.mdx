@@ -5,7 +5,7 @@ sidebar:
   order: 9
 ---
 
-Pocket ID is the passkey OpenID Connect provider that every other app in the cluster signs in with. This page covers the first admin and passkey, the `cluster_admins` group, the recipe for registering another app as an OIDC client, the `public` flag, the settings to keep off, backups, and recovery. The deployment itself is in Git: the `[pocket_id]` section of `cluster.toml` and `kubernetes/apps/security/pocket-id/`.
+Pocket ID is the passkey OpenID Connect provider that every other app in the cluster signs in with. This page covers the first admin and passkey, the `cluster_admins` group, the recipe for registering another app as an OIDC client, the `public` flag, the application settings, backups, and recovery. The deployment itself is in Git: the `[pocket_id]` section of `cluster.toml` and `kubernetes/apps/security/pocket-id/`.
 
 Pocket ID is served at `https://auth.${SECRET_DOMAIN}` on the internal gateway, and also on the external gateway while `public = true`.
 
@@ -70,7 +70,7 @@ Every app's page refers to this recipe. The app's own page names the callback UR
 2. Name it after the app.
 3. Callback URL: the one the app's page names. One client can hold several; the [media](/apps/media/) client lists seven.
 4. Keep it a confidential client with a secret, not a public client. Turn PKCE on for the clients that send a challenge: Grafana (`use_pkce` in its template), [Actual Budget](/apps/actual-budget/) and PegaProx (their guides). Whether the other clients send one is not recorded in this repo; a client that does not will fail with PKCE required, so turn it off for that one.
-5. Scopes: `openid profile email`, plus `groups` when the app or a SecurityPolicy reads the group. Grafana, Hubble, the LocalAI WebUI, the media stack's SecurityPolicy, Network Optimizer, PegaProx and Kener do (repo, each app's template or `cluster.sample.toml`); Radar binds the group `oidc:cluster_admins`, and whether its chart requests `groups` by default is not recorded here, so include it.
+5. Scopes: `openid profile email`, plus `groups` when the app or a SecurityPolicy reads the group. Grafana, Hubble, the LocalAI WebUI, the media stack, career-ops, the Lockkeep console, Network Optimizer, PegaProx and Kener do (repo, each app's template or `cluster.sample.toml`); Radar binds the group `oidc:cluster_admins`, and whether its chart requests `groups` by default is not recorded here, so include it.
 6. Optional: under Allowed user groups, pick `cluster_admins` or a narrower group. Do this whenever the first sign-in becomes the app's owner, as in Actual Budget. A gateway SecurityPolicy that already checks the group needs no restriction.
 7. Save, and copy the client ID and the secret. Pocket ID shows the secret once.
 8. Put the client ID in the app's section of `cluster.toml` and the secret in the app's vault item, under the label the app's page names. Run `just configure`, commit, and merge the pull request.
@@ -102,9 +102,10 @@ The callback URLs in use (repo, `cluster.sample.toml` and the templates):
 
 `ALLOW_INSECURE_CALLBACK_URLS` is `"false"` (repo, `app/helmrelease.yaml.j2`), so use `https` callbacks (loopback `http://localhost` is accepted).
 
-## Settings to keep off
+## Application settings
 
-- "Allow users to edit their own account details", in the application settings. [AI Workspace](/apps/ai-workspace/) links a Pocket ID sign-in to the account with the same email, so a user who could change their own email to another member's address would sign in as that member (repo, `.claude/rules/apps/ai-workspace.md`). Turn it off before admitting anyone else.
+- **Session duration**: 12 hours. A login behind the gateway can end at its first hourly refresh after that.
+- Keep off "Allow users to edit their own account details". [AI Workspace](/apps/ai-workspace/) links a Pocket ID sign-in to the account with the same email, so a user who could change their own email to another member's address would sign in as that member (repo, `.claude/rules/apps/ai-workspace.md`). Turn it off before admitting anyone else.
 
 ## The `public` flag
 

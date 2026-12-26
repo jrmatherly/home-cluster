@@ -162,17 +162,6 @@ kubectl -n langfuse get deploy langfuse-web langfuse-worker -o jsonpath='{range 
 
 Every pod Running and Ready, and both Deployments print `false`.
 
-Measured on the first rollout, 2026-10-18: the chart's first install waits until its pods are
-ready, so a fix pushed to the HelmRelease while that install hangs is not applied until the
-HelmRelease's 15-minute timeout runs out. To skip the wait, patch the Deployments by hand with the
-same change. The pods then come up and the install finishes, and the HelmRelease already carries
-the change, so nothing drifts:
-
-```sh
-kubectl -n langfuse patch deployment langfuse-web --type merge -p '{"spec":{"template":{"spec":{"enableServiceLinks":false}}}}'
-kubectl -n langfuse patch deployment langfuse-worker --type merge -p '{"spec":{"template":{"spec":{"enableServiceLinks":false}}}}'
-```
-
 ## Updates
 
 Renovate offers the chart, the two Langfuse images (keep them on the same version) and the
