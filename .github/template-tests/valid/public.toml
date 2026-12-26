@@ -183,6 +183,9 @@ oidc_client_id = "fake-assay"
 public = true
 maps_map_id = "8e0a97af9386fef"
 
+[lockkeep]
+console_oidc_client_id = "fake-lockkeep"
+
 [trommel]
 enabled = true
 

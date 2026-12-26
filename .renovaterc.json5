@@ -180,6 +180,11 @@
       groupName: "AI KB",
     },
     {
+      description: "Lockkeep's gateway image is private and built by hand, so Renovate can't read it, and the console must match it. Both move together by hand, after a Backup of lockkeep-db, because a new console can migrate the database",
+      matchPackageNames: ["ghcr.io/jrmatherly/lockkeep-gateway", "ghcr.io/jrmatherly/lockkeep"],
+      enabled: false,
+    },
+    {
       description: "Network Optimizer previews are <semver>-preview<n>; read them as pre-releases, not a variant, so the stable release is offered",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/ozark-connect/network-optimizer"],
