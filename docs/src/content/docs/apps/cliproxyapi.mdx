@@ -140,7 +140,9 @@ From the LAN, this lists the models of the logins added:
 curl -s -H "Authorization: Bearer <api_key>" https://llms.${SECRET_DOMAIN}/v1/models
 ```
 
-The seed's `excluded-models` leaves the current Claude models in the list, Sonnet 5 for Claude Code's auto mode, and Opus 4.8, Opus 5 and Fable 5.1, where Claude Code [re-runs a message that a safety filter flagged](https://code.claude.com/docs/en/model-config#automatic-model-fallback). The proxy answers 400 for a model it excludes. Measured 2026-11-07: a one-word
+The seed's `excluded-models` leaves the current Claude models in the list, and the older ones that Claude Code can [re-run a flagged message on](https://code.claude.com/docs/en/model-config#automatic-model-fallback): Opus 4.8, 5 and 5.5, Sonnet 5 and 5.5, and Fable 5.1. Anthropic documents those for its own API, and a re-run through this proxy is not tested. Claude Code's auto mode also uses Sonnet 5. A request for an excluded model gets a 400 (measured 2026-12-25 with Haiku 4.5).
+
+Measured 2026-11-07: a one-word
 request to `claude-haiku-5-5` answered through both `/v1/messages` (Anthropic format) and
 `/v1/chat/completions` (OpenAI format).
 
