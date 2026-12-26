@@ -32,7 +32,7 @@ addresses, because this repository is public.
   Maintainerr), Actual Budget, Kener, Network Optimizer, PegaProx, Radar, Reactive Resume, AI
   Workspace (with a browserless pod), AI KB (with SearXNG for web search), Langfuse for AI KB's
   and Assay's traces, LocalAI on the GPU node (a chat and an embedding model), CLIProxyAPI, Firecrawl,
-  Hindsight, It's a Plan, Assay with Trommel, career-ops, Open CoWork with its member workspaces and a
+  Hindsight, Lockkeep, It's a Plan, Assay with Trommel, career-ops, Open CoWork with its member workspaces and a
   ToolHive MCP gateway and registry, the public site, and this documentation.
 
 Each app lives under `kubernetes/apps/<namespace>/<app>/`, rendered from its `.j2` source under
