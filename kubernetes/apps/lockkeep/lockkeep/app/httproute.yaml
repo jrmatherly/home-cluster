@@ -1,0 +1,76 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: lockkeep
+spec:
+  hostnames: ["lockkeep.${SECRET_DOMAIN}"]
+  parentRefs:
+    - name: envoy-internal
+      namespace: network
+      sectionName: https
+  rules:
+    # Only the gateway pods call these paths, inside the cluster.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /internal
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: lockkeep-not-found
+    - backendRefs:
+        - name: console
+          port: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: claude-gateway
+spec:
+  hostnames: ["claude-gateway.${SECRET_DOMAIN}"]
+  parentRefs:
+    - name: envoy-internal
+      namespace: network
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: gateway
+          port: 8080
+---
+# A repeated question to a model costs twice, and a repeated sign-in code fails, so this route
+# retries only what never reached the gateway, as cliproxyapi's does.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: claude-gateway
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: claude-gateway
+  # Merges into the gateway policy, keeping its compressors and tcpKeepalive; the
+  # triggers list is replaced, not appended.
+  mergeType: JSONMerge
+  retry:
+    numRetries: 2
+    retryOn:
+      triggers:
+        - connect-failure
+        - refused-stream
+        - reset-before-request
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: lockkeep-not-found
+spec:
+  directResponse:
+    statusCode: 404
+    contentType: application/json
+    body:
+      type: Inline
+      # Quoted, or YAML reads the JSON as a map.
+      inline: '{"error":"not_found"}'

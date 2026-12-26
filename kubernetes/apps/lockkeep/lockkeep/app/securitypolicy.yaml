@@ -1,0 +1,52 @@
+---
+# A second wall in front of the console, whose admins change what runs on people's computers.
+# Never on the route claude-gateway: Claude Code can't pass a browser login.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: lockkeep-console
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: lockkeep
+  oidc:
+    # Set explicitly so the policy does not depend on Pocket ID answering its
+    # discovery document when the gateway reconciles.
+    provider:
+      issuer: https://auth.${SECRET_DOMAIN}
+      authorizationEndpoint: https://auth.${SECRET_DOMAIN}/authorize
+      tokenEndpoint: https://auth.${SECRET_DOMAIN}/api/oidc/token
+    clientID: "d4fd3b2c-c22a-4944-932d-271f92d3b41f"
+    clientSecret:
+      name: lockkeep-oidc
+    redirectURL: https://lockkeep.${SECRET_DOMAIN}/oauth2/callback
+    # The console's own sign-out is /signout, so the two don't collide.
+    logoutPath: /logout
+    scopes: ["openid", "profile", "email", "groups"]
+    # A fixed name, so the JWT provider below can read the ID token.
+    cookieNames:
+      idToken: lockkeep-id-token
+  # Claim checks need a verified token from a JWT provider in the same policy.
+  jwt:
+    providers:
+      - name: pocket-id
+        issuer: https://auth.${SECRET_DOMAIN}
+        # Without this, an ID token Pocket ID minted for any other app passes as the cookie.
+        audiences: ["d4fd3b2c-c22a-4944-932d-271f92d3b41f"]
+        remoteJWKS:
+          uri: https://auth.${SECRET_DOMAIN}/.well-known/jwks.json
+        extractFrom:
+          cookies: ["lockkeep-id-token"]
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: lockkeep-admins
+        action: Allow
+        principal:
+          jwt:
+            provider: pocket-id
+            claims:
+              - name: groups
+                valueType: StringArray
+                values: ["lockkeep_admins"]
