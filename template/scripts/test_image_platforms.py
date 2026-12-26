@@ -24,6 +24,8 @@ def test_only_the_private_gateway_image_is_skipped(tmp_path: Path, image: str, c
     stubs = {
         "flate": f"echo '{json.dumps([image])}'",
         "docker": "echo denied; exit 1",
+        # supply.sh lists the base ref's namespaces; the Stop hook's copy of the repo has no .git.
+        "git": "exit 0",
         # macOS's mktemp ignores TMPDIR, and the sandbox refuses its default folder.
         "mktemp": f"echo '{tmp_path}/supply'",
     }
