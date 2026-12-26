@@ -45,12 +45,12 @@ Create the item `lockkeep` before you turn the section on ([External Secrets and
 | Field | Value |
 | --- | --- |
 | `SESSION_SECRET_KEY`, `CONTROL_PLANE_TOKEN`, `SETUP_TOKEN`, `GATEWAY_JWT_SECRET` | Run `openssl rand -hex 32` once for each |
-| `PROVIDER_PROXY_KEY` | A client key for the proxy, also from `openssl rand -hex 32` |
+| `PROVIDER_PROXY_KEY` | A client key for the proxy, made in Oh-My-CPA under the name `lockkeep` |
 | `CONSOLE_OIDC_CLIENT_SECRET` | The secret of the client "Lockkeep console" |
 | `OIDC_CLIENT_SECRET` | The secret of the client "Lockkeep gateway" |
 | `REGISTRY_TOKEN` | A classic GitHub token that has only `read:packages` |
 
-Add the `PROVIDER_PROXY_KEY` value as a client key named `lockkeep` in Oh-My-CPA. The key in Git only reaches a proxy that starts with an empty volume.
+Make that key in Oh-My-CPA first, and copy it from there. The key in Git only reaches a proxy that starts with an empty volume.
 
 ## Turn it on
 
