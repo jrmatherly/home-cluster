@@ -14,8 +14,8 @@ spec:
         - name: cliproxyapi
           port: 8317
 ---
-# A model call costs money each time it runs, so this route retries only what never reached
-# the proxy. The gateway policy's `reset` trigger replays a request that was already sent.
+# A model call spends quota or money each time it runs, so this route retries only what never
+# reached the proxy. The gateway policy's `reset` trigger replays a request that was already sent.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy
 metadata:
