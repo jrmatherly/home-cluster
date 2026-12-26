@@ -78,8 +78,8 @@ order, and the next app starts only when the current one is healthy.
    `references/apps.md` does not mention, add it there now so it lands in the same commit. That file is only as
    current as this step keeps it. Then reread the app's rule file, and the page under
    `docs/src/content/docs/apps/` and the guide in `private/` that cover it, where they exist, and correct what the
-   new version makes false. After merging a Renovate PR by hand, do the same in a follow-up pull request. Before
-   pinning any image, or merging a Renovate image PR by hand, run
+   new version makes false. After merging a Renovate PR by hand, reread them too, and open a follow-up pull
+   request if anything needs correcting. Before pinning any image, or merging a Renovate image PR by hand, run
    `crane digest --platform linux/amd64 <image>:<tag>`: every node is amd64, and an error there means the tag
    has no build the cluster can run. `redis:8.12.1-alpine` shipped without one, and its push took every Redis
    consumer down for nine minutes (2026-12-04).
