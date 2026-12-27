@@ -19,3 +19,32 @@ spec:
               Stored logs grew by {{ $value | humanize1024 }}B over 24 hours. Find the source with
               stats by (kubernetes.pod_namespace) count(); for Hubble flow lines, narrow the
               inventory filter or raise aggregationInterval in the Cilium values.
+        # Per collector, one on each node: a total would hide a single silent node.
+        - alert: LogCollectorSilent
+          expr: |-
+            sum by (pod) (
+              increase(vl_rows_ingested_total{job="observability/victoria-logs-collector", type="kubernetes_logs"}[30m])
+            ) == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: A log collector runs but reads no pod logs
+            description: >-
+              {{ $labels.pod }} has read no line for 30 minutes, so its node's pod logs are missing
+              in VictoriaLogs. Find the node with kubectl -n observability get pod
+              {{ $labels.pod }} -o wide.
+        - alert: LogLinesDropped
+          expr: |-
+            sum by (pod) (increase(vlagent_remotewrite_packets_dropped_total[15m])) > 0
+              or
+            sum by (pod) (increase(vm_persistentqueue_bytes_dropped_total{job="observability/victoria-logs-collector"}[15m])) > 0
+              or
+            sum by (pod) (increase(fluentbit_output_dropped_records_total[15m])) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Log lines were dropped before they reached VictoriaLogs
+            description: >-
+              {{ $labels.pod }} dropped log lines in the last 15 minutes. The reason is in
+              kubectl -n observability logs {{ $labels.pod }}.

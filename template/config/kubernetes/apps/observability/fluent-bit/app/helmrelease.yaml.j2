@@ -27,8 +27,10 @@ spec:
                 enabled: true
                 custom: true
                 spec:
+                  # Not /api/v1/health: it fails while VictoriaLogs is away, and the restarts
+                  # then threw away everything buffered here (2026-12-18, six in a row).
                   httpGet:
-                    path: /api/v1/health
+                    path: /
                     port: &port 2020
                   periodSeconds: 10
                   timeoutSeconds: 3
@@ -104,7 +106,8 @@ spec:
               http_server: on
               http_listen: 0.0.0.0
               http_port: 2020
-              health_check: on
+              # Seconds between retries at most; the default 2000 would sit out a short outage.
+              scheduler.cap: 30
             parsers:
               # The address arrives as tcp://<node address>:<ephemeral port>; with the port
               # in a stream field every reconnect would open a new stream.
@@ -125,6 +128,9 @@ spec:
                   # 5.2.2 closes a stream input idle for 600 s by default; Talos keeps one
                   # connection open and may send nothing for longer.
                   net.io_timeout: 0s
+                  # About an hour of these logs. Then the input pauses; without a cap the pod
+                  # runs out of memory and loses it all (Docker, 2026-12-27).
+                  mem_buf_limit: 48M
                   # The node tag is the sender's own claim; the address is the connection's.
                   source_address_key: source_address
                 - name: tcp
@@ -149,6 +155,8 @@ spec:
                   host: victoria-logs.observability.svc.cluster.local
                   port: 9428
                   uri: /insert/jsonline?_stream_fields=source,involvedObject.namespace&_msg_field=message&_time_field=date&extra_fields=source=kubernetes-events&ignore_fields=metadata.managedFields
+                  # The default is one retry, then the lines are dropped.
+                  retry_limit: no_limits
                   format: json_lines
                   json_date_key: date
                   json_date_format: iso8601
@@ -157,6 +165,7 @@ spec:
                   host: victoria-logs.observability.svc.cluster.local
                   port: 9428
                   uri: /insert/jsonline?_stream_fields=source,node,node_address,talos-service&_msg_field=msg&_time_field=talos-time&extra_fields=source=talos
+                  retry_limit: no_limits
                   format: json_lines
                   json_date_key: false
                 - name: http
@@ -164,6 +173,7 @@ spec:
                   host: victoria-logs.observability.svc.cluster.local
                   port: 9428
                   uri: /insert/jsonline?_stream_fields=source,node_address&_msg_field=msg&_time_field=talos-time&extra_fields=source=talos-kernel
+                  retry_limit: no_limits
                   format: json_lines
                   json_date_key: false
     persistence:
