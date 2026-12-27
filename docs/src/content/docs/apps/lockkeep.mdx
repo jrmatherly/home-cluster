@@ -7,7 +7,7 @@ sidebar:
 
 This guide takes Lockkeep from the templates in Git to a first answer in Claude Code. Lockkeep is a console that configures a Claude apps gateway, which people sign in to with Claude Code. The deployment is in Git: the `[lockkeep]` section of `cluster.toml` and `kubernetes/apps/lockkeep/`.
 
-## Status on 2026-12-26
+## Status on 2026-12-27
 
 | Step | State |
 | --- | --- |
@@ -15,7 +15,7 @@ This guide takes Lockkeep from the templates in Git to a first answer in Claude 
 | Sign-in, model calls, publish and rollback | Passed |
 | Start of Claude Code after a certificate renewal | Passed: it asks for `/login` |
 | Publish during a long answer | Passed outside the cluster, with a stand-in model: the answer is cut after 25 seconds, and Claude Code starts it again by itself |
-| Repair with the setup opened again | Passed on 2026-12-26, with both gateways on the new version 69 seconds after the start |
+| Repair with the setup opened again | Passed on 2026-12-26 with 0.1.0rc4, with both gateways on the new version 69 seconds after the start |
 | A session open across a renewal, restore | Not tested yet |
 
 This is a trial for one person. The console runs the release candidate 0.1.0rc5. The gateway image is still 0.1.0rc2, because its program did not change between them.
@@ -166,7 +166,7 @@ If a mistake in Lockkeep's sign-in or admin group locks everybody out, open the 
 
 1. In `template/config/kubernetes/apps/lockkeep/lockkeep/app/console.yaml.j2`, add `SETUP_REOPEN` to the console's `env`, with a value that it has not had before, such as today's date in quotes. Run `just configure`, and merge the pull request. Don't use `kubectl set env`: Flux takes such a change back.
 2. Wait until the console has restarted. Until then, the next page is a 404. Open `https://lockkeep.${SECRET_DOMAIN}/setup`, and enter the value of `SETUP_TOKEN`.
-3. The page **Repair the sign-in** opens. Select **Change** next to **Sign-in** or **People**, correct the mistake, and select **Save and continue** until you are back. Pocket ID shows as **Another provider**, which is normal, and you can leave it so. If you choose **Pocket ID** instead, the address and the client ID stay. A service with another address starts with an empty form. Then select **Start the gateway with these answers**.
+3. The page **Repair the sign-in** opens. Select **Change** next to **Sign-in** or **People**, correct the mistake, and select **Save and continue** until you are back. Pocket ID shows as **Another provider**, which is normal, and you can leave it so. If you choose **Pocket ID** instead, the address and the client ID stay. Most other services start with an empty form, so check the address and the client ID. Then select **Start the gateway with these answers**.
 4. Wait until **Sign in to finish** appears, which means that both gateways run the new version. That usually takes a minute or two, or 10 minutes when a gateway pod was replaced shortly before.
    - While the page can't confirm every replica yet, it keeps asking, and shows the button by itself. If none appears after 10 minutes, check that both gateway pods run.
    - If it says that the gateway couldn't start with the version, waiting doesn't help. Read the reason, correct the answer, and start again, or go back to an earlier version.
