@@ -97,7 +97,12 @@ Then:
        proxy: claude-haiku-4-5-20251001
    ```
 
-   The models, in this order: `claude-opus-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-sonnet-5-6`, `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-haiku-5-5`, `claude-haiku-4-5-20251001`, `claude-fable-5-2`, `claude-fable-5-1`, `claude-fable-5`. Claude Code asks for some of the older ones by itself, so leave none out. Save the draft, and publish it. **Served models** then lists exactly these. When the proxy gains or loses a model, change the list too.
+   The models, in this order: `claude-opus-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-sonnet-5-6`, `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-haiku-5-5`, `claude-haiku-4-5-20251001`, `claude-fable-5-2`, `claude-fable-5-1`, `claude-fable-5`. Claude Code asks for some of the older ones by itself, so leave none out. Each one needs a price in the proxy's `cpa-key-billing` plugin. Save the draft, and publish it. **Served models** then lists exactly these.
+
+   When the proxy gains or loses a model, change the list on **Model catalog** too:
+   - A new row lands last, and Claude Code can skip a newer model that is below an older one. If the model is the newest of its family, select **Make default** on it, and then on the newest Opus, so that Opus stays first.
+   - Before you remove a model that **Model pins** names, choose another one there.
+   - Each change makes a new draft. Publish the last one.
 
 The provider's name must be `proxy`, because Lockkeep derives the name of the key from it.
 
