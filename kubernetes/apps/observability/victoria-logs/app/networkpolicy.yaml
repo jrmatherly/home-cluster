@@ -1,6 +1,6 @@
 ---
-# The store has no authentication, so only this namespace (the collector, Grafana and
-# Prometheus) and the API server's pod proxy reach it, and it gets no gateway route.
+# The store has no authentication, so only this namespace (the collector, Fluent Bit, Grafana,
+# Prometheus and vmalert) and the API server's pod proxy reach it, and it gets no gateway route.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
