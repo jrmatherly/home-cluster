@@ -20,21 +20,22 @@ spec:
               Stored logs grew by {{ $value | humanize1024 }}B over 24 hours. Find the source with
               stats by (kubernetes.pod_namespace) count(); for Hubble flow lines, narrow the
               inventory filter or raise aggregationInterval in the Cilium values.
-        # Per collector, one on each node: a total would hide a single silent node.
-        - alert: LogCollectorSilent
+        # Per pod: the collectors run one on each node, and a total would hide a silent node.
+        - alert: LogShipperSilent
           expr: |-
             sum by (pod) (
               increase(vl_rows_ingested_total{job="observability/victoria-logs-collector", type="kubernetes_logs"}[30m])
             ) == 0
+              or
+            sum by (pod) (increase(fluentbit_output_proc_records_total{name="talos_services"}[30m])) == 0
           for: 15m
           labels:
             severity: warning
           annotations:
-            summary: A log collector runs but reads no pod logs
+            summary: A log shipper runs but ships no lines
             description: >-
-              {{ $labels.pod }} has read no line for 30 minutes, so its node's pod logs are missing
-              in VictoriaLogs. Find the node with kubectl -n observability get pod
-              {{ $labels.pod }} -o wide.
+              {{ $labels.pod }} has handled no line for 30 minutes. A victoria-logs-collector pod
+              ships the pod logs of its node, and fluent-bit the Talos logs of every node.
         - alert: LogLinesDropped
           expr: |-
             sum by (pod) (increase(vlagent_remotewrite_packets_dropped_total[15m])) > 0
@@ -47,6 +48,6 @@ spec:
           annotations:
             summary: Log lines were dropped before they reached VictoriaLogs
             description: >-
-              {{ $labels.pod }} dropped log lines in the last 15 minutes. The reason is in
-              kubectl -n observability logs {{ $labels.pod }}.
+              {{ $labels.pod }} dropped log lines in the last 15 minutes. The reason is in its own
+              log. A full buffer after a long VictoriaLogs outage is one.
 #% endif %#
