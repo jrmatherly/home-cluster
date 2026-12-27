@@ -1,0 +1,66 @@
+#% if observability_enabled and lockkeep_enabled %#
+---
+# Alerts on log lines: queries VictoriaLogs and sends to the cluster's Alertmanager.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vmalert
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: vmalert
+  interval: 1h
+  values:
+    serviceAccount:
+      create: false
+      name: default
+      automountToken: false
+    server:
+      fullnameOverride: vmalert
+      datasource:
+        url: http://victoria-logs.observability.svc.cluster.local:9428
+      notifier:
+        url: http://kube-prometheus-stack-alertmanager.observability.svc.cluster.local:9093
+      # Its page has no sign-in and nothing calls it. With no ingress rule, only the kubelet gets in.
+      networkPolicy:
+        enabled: true
+      podSecurityContext:
+        enabled: true
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      securityContext:
+        enabled: true
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities: { drop: ["ALL"] }
+      resources:
+        requests: { cpu: 10m, memory: 32Mi }
+        limits: { memory: 128Mi }
+      config:
+        alerts:
+          groups:
+            - name: lockkeep
+              type: vlogs
+              interval: 5m
+              rules:
+                # The proxy refuses a model it doesn't offer before it picks a login, so its
+                # console never shows these. Two failures and no success, so one bad request
+                # stays quiet.
+                - alert: LockkeepModelRefused
+                  expr: >-
+                    _time:1h {kubernetes.pod_namespace="lockkeep",kubernetes.container_name="gateway"}
+                    evt:inference
+                    | stats by (model) count() if (status:>=400) failed, count() if (status:<400) ok
+                    | filter failed:>=2 ok:0
+                    | fields model, failed
+                  labels:
+                    severity: warning
+                  annotations:
+                    summary: Every request for {{ $labels.model }} failed in the last hour
+                    description: >-
+                      Lockkeep's gateway got {{ $value }} errors for {{ $labels.model }} and no
+                      answer. Check that CLIProxyAPI still offers the model and that it is on
+                      Lockkeep's model list.
+#% endif %#

@@ -126,6 +126,13 @@ apps:
     wait: 60
     checks:
       - kubectl -n observability rollout status ds/victoria-logs-collector --timeout=10m
+  vmalert:
+    namespace: observability
+    kind: HelmRelease
+    name: vmalert
+    wait: 60
+    checks:
+      - kubectl -n observability rollout status deploy/vmalert --timeout=10m
   fluent-bit:
     namespace: observability
     kind: HelmRelease
