@@ -18,7 +18,7 @@ This guide takes Lockkeep from the templates in Git to a first answer in Claude 
 | Repair with the setup opened again | Passed on 2026-12-26, with both gateways on the new version 69 seconds after the start |
 | A session open across a renewal, restore | Not tested yet |
 
-This is a trial for one person. The console runs the release candidate 0.1.0rc4. The gateway image is still 0.1.0rc2, because its program did not change between them.
+This is a trial for one person. The console runs the release candidate 0.1.0rc5. The gateway image is still 0.1.0rc2, because its program did not change between them.
 
 ## What it is
 
@@ -166,9 +166,9 @@ If a mistake in Lockkeep's sign-in or admin group locks everybody out, open the 
 
 1. In `template/config/kubernetes/apps/lockkeep/lockkeep/app/console.yaml.j2`, add `SETUP_REOPEN` to the console's `env`, with a value that it has not had before, such as today's date in quotes. Run `just configure`, and merge the pull request. Don't use `kubectl set env`: Flux takes such a change back.
 2. Wait until the console has restarted. Until then, the next page is a 404. Open `https://lockkeep.${SECRET_DOMAIN}/setup`, and enter the value of `SETUP_TOKEN`.
-3. The page **Repair the sign-in** opens. Select **Change** next to **Sign-in** or **People**, correct the mistake, and select **Save and continue** until you are back. Pocket ID shows as **Another provider**, which is normal, and you can leave it so. If you choose another service, copy the address and the client ID first, because the form empties both. Then select **Start the gateway with these answers**.
+3. The page **Repair the sign-in** opens. Select **Change** next to **Sign-in** or **People**, correct the mistake, and select **Save and continue** until you are back. Pocket ID shows as **Another provider**, which is normal, and you can leave it so. If you choose **Pocket ID** instead, the address and the client ID stay. A service with another address starts with an empty form. Then select **Start the gateway with these answers**.
 4. Wait until **Sign in to finish** appears, which means that both gateways run the new version. That usually takes a minute or two, or 10 minutes when a gateway pod was replaced shortly before.
-   - If the page says that it can't confirm every replica yet, it no longer updates by itself. Select **Check again** now and then.
+   - While the page can't confirm every replica yet, it keeps asking, and shows the button by itself. If none appears after 10 minutes, check that both gateway pods run.
    - If it says that the gateway couldn't start with the version, waiting doesn't help. Read the reason, correct the answer, and start again, or go back to an earlier version.
 5. Select **Sign in to finish**, open the verification page in a second tab, and sign in there. Keep the first tab open, because it waits for the result. If you lose it, open `/setup` again and select **Sign in to finish** once more. When the gateway accepts you as an admin, the setup closes. Until then, it stays open to anybody with the setup code who can reach the page.
 
