@@ -198,5 +198,6 @@ def test_the_refused_model_alert_reads_the_gateways_log(public_docs, docs):
         if rule["alert"] == "LockkeepModelRefused"
     ]
     [container] = docs["Deployment", "gateway"]["spec"]["template"]["spec"]["containers"]
+    namespace = docs["Kustomization", "lockkeep"]["spec"]["targetNamespace"]
     name = container["name"]
-    assert f'{{kubernetes.pod_namespace="lockkeep",kubernetes.container_name="{name}"}}' in expr
+    assert f'{{kubernetes.pod_namespace="{namespace}",kubernetes.container_name="{name}"}}' in expr

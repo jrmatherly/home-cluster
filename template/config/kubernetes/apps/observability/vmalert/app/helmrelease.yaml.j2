@@ -15,15 +15,25 @@ spec:
       create: false
       name: default
       automountToken: false
+    serviceMonitor:
+      enabled: true
     server:
       fullnameOverride: vmalert
       datasource:
         url: http://victoria-logs.observability.svc.cluster.local:9428
       notifier:
         url: http://kube-prometheus-stack-alertmanager.observability.svc.cluster.local:9093
-      # Its page has no sign-in and nothing calls it. With no ingress rule, only the kubelet gets in.
+      # Its page has no sign-in, so only Prometheus and the kubelet get in.
       networkPolicy:
         enabled: true
+        ingress:
+          - from:
+              - podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: prometheus
+            ports:
+              - protocol: TCP
+                port: 8880
       podSecurityContext:
         enabled: true
         runAsNonRoot: true

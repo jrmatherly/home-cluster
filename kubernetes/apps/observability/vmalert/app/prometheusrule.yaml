@@ -1,0 +1,22 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: vmalert
+spec:
+  groups:
+    - name: vmalert
+      rules:
+        # vmalert stays Ready while its queries or sends fail. Three failures, so a restart of
+        # VictoriaLogs or Alertmanager stays quiet.
+        - alert: VmalertFailing
+          expr: >-
+            increase(vmalert_execution_errors_total[30m]) > 2
+            or increase(vmalert_alerts_send_errors_total[30m]) > 2
+          labels:
+            severity: warning
+          annotations:
+            summary: vmalert can't check the logs or can't send its alerts
+            description: >-
+              Alerts on log lines don't work until this is fixed. The reason is in
+              kubectl -n observability logs deploy/vmalert.
