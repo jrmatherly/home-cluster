@@ -26,8 +26,8 @@ spec:
                 enabled: true
                 custom: true
                 spec:
-                  # Not /api/v1/health: it fails while VictoriaLogs is away, and the restarts
-                  # then threw away everything buffered here (2026-12-18, six in a row).
+                  # Not /api/v1/health: it fails while VictoriaLogs is away, and then the kubelet
+                  # restarts a healthy pod (2026-12-18, six times in a row).
                   httpGet:
                     path: /
                     port: &port 2020
@@ -107,6 +107,9 @@ spec:
               http_port: 2020
               # Seconds between retries at most; the default 2000 would sit out a short outage.
               scheduler.cap: 30
+              # Each input buffers here while VictoriaLogs is away. In memory, a long outage ends
+              # in an OOM kill that loses it all, even at 256Mi (Docker, 2026-12-27).
+              storage.path: /data/buffer
             parsers:
               # The address arrives as tcp://<node address>:<ephemeral port>; with the port
               # in a stream field every reconnect would open a new stream.
@@ -120,6 +123,7 @@ spec:
                   # shortcut: the cursor is in an emptyDir, so a new pod may store the last
                   # hour's events a second time; give it a claim if duplicates matter.
                   db: /data/events.db
+                  storage.type: filesystem
                 - name: tcp
                   tag: talos.services
                   port: 5170
@@ -127,9 +131,7 @@ spec:
                   # 5.2.2 closes a stream input idle for 600 s by default; Talos keeps one
                   # connection open and may send nothing for longer.
                   net.io_timeout: 0s
-                  # About an hour of these logs. Then the input pauses; without a cap the pod
-                  # runs out of memory and loses it all (Docker, 2026-12-27).
-                  mem_buf_limit: 48M
+                  storage.type: filesystem
                   # The node tag is the sender's own claim; the address is the connection's.
                   source_address_key: source_address
                 - name: tcp
@@ -137,6 +139,7 @@ spec:
                   port: 5171
                   format: json
                   net.io_timeout: 0s
+                  storage.type: filesystem
                   source_address_key: source_address
               filters:
                 # A sender's own node_address must not stand in for the parsed one.
@@ -156,15 +159,20 @@ spec:
                   uri: /insert/jsonline?_stream_fields=source,involvedObject.namespace&_msg_field=message&_time_field=date&extra_fields=source=kubernetes-events&ignore_fields=metadata.managedFields
                   # The default is one retry, then the lines are dropped.
                   retry_limit: no_limits
+                  storage.total_limit_size: 100M
                   format: json_lines
                   json_date_key: date
                   json_date_format: iso8601
                 - name: http
+                  # The name label of this output's metrics, which LogShipperSilent reads.
+                  alias: talos_services
                   match: talos.services
                   host: victoria-logs.observability.svc.cluster.local
                   port: 9428
                   uri: /insert/jsonline?_stream_fields=source,node,node_address,talos-service&_msg_field=msg&_time_field=talos-time&extra_fields=source=talos
                   retry_limit: no_limits
+                  # Over half a day of these logs; then the oldest go, and LogLinesDropped fires.
+                  storage.total_limit_size: 1G
                   format: json_lines
                   json_date_key: false
                 - name: http
@@ -173,6 +181,7 @@ spec:
                   port: 9428
                   uri: /insert/jsonline?_stream_fields=source,node_address&_msg_field=msg&_time_field=talos-time&extra_fields=source=talos-kernel
                   retry_limit: no_limits
+                  storage.total_limit_size: 100M
                   format: json_lines
                   json_date_key: false
     persistence:
