@@ -182,3 +182,21 @@ def test_the_gateways_certificate_is_on_the_shared_listener(public_docs):
     # Each renewal signs everybody out, so not the wildcard's 160 hours.
     assert "duration" not in certificate
     assert "profile" not in named["ClusterIssuer", certificate["issuerRef"]["name"]]["acme"]
+
+
+def test_the_refused_model_alert_reads_the_gateways_log(public_docs, docs):
+    # The alert finds the log by these two names, so a rename would silence it without an error.
+    [alerts] = [
+        doc["spec"]["values"]["server"]["config"]["alerts"]
+        for doc in public_docs
+        if doc["kind"] == "HelmRelease" and doc["metadata"]["name"] == "vmalert"
+    ]
+    [expr] = [
+        rule["expr"]
+        for group in alerts["groups"]
+        for rule in group["rules"]
+        if rule["alert"] == "LockkeepModelRefused"
+    ]
+    [container] = docs["Deployment", "gateway"]["spec"]["template"]["spec"]["containers"]
+    name = container["name"]
+    assert f'{{kubernetes.pod_namespace="lockkeep",kubernetes.container_name="{name}"}}' in expr

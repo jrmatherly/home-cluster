@@ -151,7 +151,9 @@ Alertmanager, Prometheus, Grafana, InfluxDB and VictoriaLogs.
 readable. The store has no authentication and no route; Grafana reads it through its VictoriaLogs
 data source. `fluent-bit` stores every Kubernetes Event there too, since the API drops one after an
 hour, and has two inputs for the service and kernel logs Talos ships, which each node dials on
-loopback through a NodePort that a policy closes to everything but the nodes.
+loopback through a NodePort that a policy closes to everything but the nodes. With Lockkeep on,
+`vmalert` checks the stored logs every 5 minutes and tells Alertmanager when every request for one of
+its models fails.
 
 Grafana plugins come in two ways. The bundled data source plugins update through the chart's
 `shadowBundledPlugins: true` and `preinstall_auto_update`; never list them in `preinstall`,
@@ -238,6 +240,7 @@ section or field that renders it; "always" means it renders for every config.
 | `observability`     | `victoria-logs`          | `[observability]`                                      | none                                                        | VictoriaLogs, every pod's logs kept 30 days, read in Grafana           |
 | `observability`     | `victoria-logs-collector` | `[observability]`                                     | none                                                        | DaemonSet that ships each node's pod logs to VictoriaLogs              |
 | `observability`     | `fluent-bit`             | `[observability]`                                      | none                                                        | Kubernetes Events and Talos machine logs into VictoriaLogs             |
+| `observability`     | `vmalert`                | `[observability]` and `[lockkeep]`                     | none                                                        | Alerts on log lines in VictoriaLogs, sent to Alertmanager              |
 | `open-cowork`       | `open-cowork`            | `[open_cowork]` (`oidc_client_id` set)                 | both, admin portal internal                                 | Org server for the OpenWork desktop app and OpenCode, Pocket ID sign-in |
 | `pegaprox`          | `pegaprox`               | `[pegaprox]`                                           | internal                                                    | Web UI for Proxmox, SQLite on a `local-path` volume                    |
 | `radar`             | `radar`                  | `[radar]`                                              | internal                                                    | Kubernetes UI, acts as the signed-in user through impersonation        |
