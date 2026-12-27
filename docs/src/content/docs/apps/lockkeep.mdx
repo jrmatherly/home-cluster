@@ -88,6 +88,16 @@ Then:
 2. Select **Sign in to finish**, and then **Open verification page**. Check that both pages show the same code.
 3. Sign in with Pocket ID, and leave `groups` ticked. The setup stays open to anybody with the setup code until this sign-in has worked.
 4. On **Managed policy**, under **Model pins**, check that Haiku is `claude-haiku-5-5` and Fable is `claude-fable-5-2[1m]`. The setup fills both in. If you change one, save the draft and publish it. Without the pins, Claude Code uses the older Haiku 4.5 for its background work and Fable 5 for `/model fable`. A Claude Code that starts from the Claude desktop app does so in spite of the pins, so the proxy allows both models.
+5. Offer only the models that the proxy serves. Otherwise the gateway also offers older ones that the proxy excludes, and a request for one of those fails. On **Gateway config**, open the active version, copy its YAML without the `managed:` block, and paste it under **Import a gateway.yaml as a new draft**. Set `auto_include_builtin_models: false`, and give `models` one row like this for each model:
+
+   ```yaml
+   - id: claude-haiku-4-5-20251001
+     label: Haiku 4.5
+     upstream_model:
+       proxy: claude-haiku-4-5-20251001
+   ```
+
+   The models, in this order: `claude-opus-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-sonnet-5-6`, `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-haiku-5-5`, `claude-haiku-4-5-20251001`, `claude-fable-5-2`, `claude-fable-5-1`, `claude-fable-5`. Claude Code asks for some of the older ones by itself, so leave none out. Save the draft, and publish it. **Served models** then lists exactly these. When the proxy gains or loses a model, change the list too.
 
 The provider's name must be `proxy`, because Lockkeep derives the name of the key from it.
 
