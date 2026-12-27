@@ -41,7 +41,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: console
-          image: ghcr.io/jrmatherly/lockkeep:0.1.0rc5@sha256:0673d319cb42d0a75fa41f5e67b03d8567cf4989572077f475730ec7f62c5049
+          image: ghcr.io/jrmatherly/lockkeep:0.1.0@sha256:86b1269feb06702d006735d8b95953d356da90f36295140d670154f6880f9a89
           ports:
             - containerPort: 8080
           env:
