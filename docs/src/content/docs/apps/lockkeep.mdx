@@ -16,9 +16,10 @@ This guide takes Lockkeep from the templates in Git to a first answer in Claude 
 | Start of Claude Code after a certificate renewal | Passed: it asks for `/login` |
 | Publish during a long answer | Passed outside the cluster, with a stand-in model: the answer is cut after 25 seconds, and Claude Code starts it again by itself |
 | Repair with the setup opened again | Passed on 2026-12-26 with 0.1.0rc4, with both gateways on the new version 69 seconds after the start |
-| A session open across a renewal, restore | Not tested yet |
+| Database switchover and restore | Passed on 2026-12-29: the gateway was not ready for about 5 seconds, and the newest backup restored in two and a half minutes with the same rows |
+| A session open across a renewal | Not tested yet |
 
-This is a trial for one person. The console runs release 0.1.0. The gateway image is still 0.1.0rc2, because its program did not change between them.
+This is a trial for one person. The console and the gateway run release 0.1.1.
 
 ## What it is
 
