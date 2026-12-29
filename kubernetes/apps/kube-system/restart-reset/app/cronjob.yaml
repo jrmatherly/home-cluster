@@ -102,8 +102,9 @@ spec:
                 requests:
                   cpu: 10m
                   memory: 32Mi
+                # kubectl holds the whole list in memory: 7 MB of JSON took over 100 MiB (2026-12-29).
                 limits:
-                  memory: 128Mi
+                  memory: 256Mi
               volumeMounts:
                 - name: tmp
                   mountPath: /tmp
