@@ -21,7 +21,7 @@ Written from that incident; every number below was measured that day.
 | Counts still there two hours after the burst                                                           | `kube-system/restart-reset` runs hourly, only clears restarts older than an hour, and evicts one pod per owner a run, so an owner with several stale pods takes several hours. A pod of the owner was not Ready, a PodDisruptionBudget held it, or it never qualifies: a CloudNativePG primary (use `just kube switchover`, then delete the old primary), a one-replica Deployment no budget selects, or a StatefulSet, DaemonSet, Job or static pod | `kubectl -n kube-system get jobs`, then `logs job/<name>`                   |
 
 The leader-electing set is the fingerprint of an API outage: the four Flux controllers,
-flux-operator and Flux's four controllers, cert-manager and its cainjector, cilium-operator, envoy-gateway, cloudnative-pg,
+flux-operator, cert-manager and its cainjector, cilium-operator, envoy-gateway, cloudnative-pg,
 plugin-barman-cloud, External Secrets and its cert controller, the ToolHive operator and the NFS CSI
 driver (`kubectl get leases -A`, 2026-12-29; external-dns takes no lease). pocket-id and pegaprox join the list because their liveness probes fail while
 their database or the API is away. None of them is at fault.

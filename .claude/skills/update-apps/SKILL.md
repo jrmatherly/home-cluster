@@ -80,7 +80,7 @@ order, and the next app starts only when the current one is healthy.
    `docs/src/content/docs/apps/` and the guide in `private/` that cover it, where they exist, and correct what the
    new version makes false. After merging a Renovate PR by hand, reread them too, and open a follow-up pull
    request if anything needs correcting. The Image Platforms check proves a
-   linux/amd64 build for every image it renders. Only Lockkeep's private gateway image is skipped there, and
+   linux/amd64 build for every image the pull request adds. Only Lockkeep's private gateway image is skipped there, and
    it is built with `--platform linux/amd64`.
 6. **Render and validate.** Run `just configure`.
    Confirm `git status` lists only this app's template and rendered files, and the notes and docs step 5

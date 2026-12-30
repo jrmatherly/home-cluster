@@ -156,9 +156,10 @@ loopback through a NodePort that a policy closes to everything but the nodes. Wi
 its models fails.
 
 Grafana plugins come in two ways. The bundled data source plugins update through the chart's
-`shadowBundledPlugins: true` and `preinstall_auto_update`; never list them in `preinstall`,
-because the updater unloads a plugin before it fails to replace it in the read-only directory
-(this took the Prometheus and InfluxDB data sources down on 2026-10-06). Other plugins go in the
+`shadowBundledPlugins: true` and `preinstall_auto_update`. Keep the first on: without it the updater
+unloads a plugin before it fails to replace it in the read-only directory (this took the Prometheus
+and InfluxDB data sources down on 2026-10-06). Never list them in `preinstall`, because Grafana's
+default list already installs them. Other plugins go in the
 chart's `plugins` list. Infinity is always on. The GitHub data source (a GitHub App), the Sentry
 data source (an internal integration) and the LLM app (pointed at LocalAI when
 `nvidia_enabled`) are each gated by their own fields. See the Grafana plugins page.

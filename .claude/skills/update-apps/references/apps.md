@@ -430,7 +430,7 @@ A timeout is a failure. Go to the rollback step.
 ## Post-deploy checks
 
 Run the common checks for every app, then the app's own check. The subset that `scripts/auto-merge.sh` runs
-on its own is `auto-checks.yaml`, an opt-in list drawn from the apps whose checks are `kubectl get`, `wait`, `rollout status`, `logs`,
+on its own is `auto-checks.yaml`, an opt-in list drawn from the apps whose checks are `kubectl get`, `top`, `wait`, `rollout status`, `logs`,
 `flux get` or a `curl` through the internal gateway. Its header says
 which apps are left out and why.
 

@@ -154,7 +154,7 @@ as pinned by `gpu`), so AI Workspace's LocalAI models, AI KB's chat and embeddin
 stalls), Langfuse's LocalAI connection, Grafana's LLM panels and the matherlynet playground fail
 while it is down.
 Alertmanager, Kener's and Firecrawl's Redis and career-ops' publish service are pinned to gpu-1 too,
-so alerts, the status page, Firecrawl and the shared CVs are down with it.
+so alerts, Kener's checks, Firecrawl and the shared CVs stop with it.
 
 ```sh
 just talos status k8s-gpu-1
