@@ -12,6 +12,8 @@ data:
   qwen-3.5-4b.yaml: |
     name: qwen-3.5-4b
     backend: llama-cpp
+    # The vision file, which lets the model read images.
+    mmproj: qwen3.5-4b/mmproj-F16.gguf
     parameters:
       model: qwen3.5-4b/Qwen3.5-4B-Q4_K_M.gguf
       max_tokens: 4096
