@@ -168,7 +168,7 @@
       groupName: "Langfuse",
     },
     {
-      description: "AI KB's chart and four images are released together under one CalVer tag",
+      description: "AI KB's chart and four images are released together under one CalVer tag. Neither a new year nor a chart 0.x minor, which the preset moves to a major- branch, may split them",
       matchDatasources: ["docker"],
       matchPackageNames: [
         "ghcr.io/jrmatherly/ai-kb/charts/ai-kb",
@@ -178,6 +178,19 @@
         "ghcr.io/jrmatherly/ai-kb-docreader",
       ],
       groupName: "AI KB",
+      separateMajorMinor: false,
+      additionalBranchPrefix: "",
+    },
+    {
+      description: "A second AI KB release on one day adds a fourth part (v2026.12.29.1), which docker versioning never offers from a three-part tag or back (#470 moved only the chart). Each release is also tagged without the v; keep to the v form",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "ghcr.io/jrmatherly/ai-kb-app",
+        "ghcr.io/jrmatherly/ai-kb-ui",
+        "ghcr.io/jrmatherly/ai-kb-website",
+        "ghcr.io/jrmatherly/ai-kb-docreader",
+      ],
+      versioning: "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?$",
     },
     {
       description: "Lockkeep's gateway image is private and built by hand, so Renovate can't read it, and the console must match it. Both move together by hand, after a Backup of lockkeep-db, because a new console can migrate the database",
