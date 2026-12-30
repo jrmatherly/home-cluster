@@ -66,10 +66,10 @@ The two LocalAI images move with Renovate as one group; the model images are bum
 
 They are in the `localai-models` ConfigMap, mounted by subPath under `/models` (source, `configmap.yaml.j2`). A subPath mount never updates in place, so Reloader restarts the pod when the ConfigMap or the Secret changes (source, the `reloader.stakater.com/auto` annotation).
 
-- Slots: `context_size: 65536` with the options `parallel:4` and `kv_unified:false`, so four slots of 16384 tokens each. The KV cache costs 32 KiB per token on this model, because only 8 of its 32 layers hold one, so 2 GiB next to the 2.55 GiB weights (source, the ConfigMap comment). `nvidia-smi` showed 5059 MiB of 8192 used (measured). A request longer than a slot gets HTTP 400.
+- Slots: `context_size: 65536` with the options `parallel:4` and `kv_unified:false`, so four slots of 16384 tokens each. The KV cache costs 32 KiB per token on this model, because only 8 of its 32 layers hold one, so 2 GiB next to the 2.55 GiB weights (source, the ConfigMap comment). `nvidia-smi` showed 6703 MiB of 8192 used with both models and the vision file loaded (measured 2026-12-30). A request longer than a slot gets HTTP 400.
 - `max_tokens: 4096` is the answer length when a request sets none. AI Workspace sent none before v2026.10.12.2, so the first value, 200, cut every chat reply mid-sentence (measured 2026-10-12, commit `412d145`). Since that version it reads the model's context size from LocalAI's config route (source). 4096 leaves 12288 tokens of a slot for the prompt.
 - Thinking: `reasoning_effort: none` turns Qwen3.5's thinking off at the server. A request can turn it on. With thinking on, most completion tokens go to `reasoning_content` (measured in Docker).
-- Images: `mmproj` names the vision file `mmproj-F16.gguf`, which the chat model's image ships next to the model (source, the Dockerfile). A client sends an image to `/v1/chat/completions` as an `image_url` data URI. One A4 page at 150 dpi took 2239 prompt tokens (measured in Docker 2026-12-30), so a few pages fill a slot. AI KB registers the model a second time as its vision model (source, the `ai-kb-models` ConfigMap).
+- Images: `mmproj` names the vision file `mmproj-F16.gguf`, which the chat model's image ships next to the model (source, the Dockerfile). A client sends an image to `/v1/chat/completions` as an `image_url` data URI. An A4 page took 2082 prompt tokens at 150 and at 300 dpi, so about five pages fit in a slot next to the answer. Reading images raised the GPU memory to 6795 MiB, no higher with four pages at once than with one (measured 2026-12-30). AI KB registers the model a second time as its vision model (source, the `ai-kb-models` ConfigMap).
 - `cache_ram: 1024`. `LOCALAI_DISABLE_HARDWARE_DEFAULTS` keeps LocalAI's auto-tuner from overriding these values (source, `helmrelease.yaml.j2`).
 
 ## Check it
@@ -82,7 +82,7 @@ kubectl -n ai exec deploy/localai -- sh -c 'curl -s -o /dev/null -w "%{http_code
 ```
 
 - `/readyz` answers 200 once the model is loaded. `LOCALAI_LOAD_TO_MEMORY` preloads the model at start, so ready means loaded, not merely listening. The startup probe allows ten minutes (source, `helmrelease.yaml.j2`). `curl` is in the image (measured).
-- `nvidia-smi` runs from the device-plugin pod, because LocalAI's INFO log has no llama.cpp buffer lines to read the VRAM from (measured). Expect about 5 GiB of 8 used.
+- `nvidia-smi` runs from the device-plugin pod, because LocalAI's INFO log has no llama.cpp buffer lines to read the VRAM from (measured). Expect about 6.6 GiB of 8 used, or about 0.7 GiB less until the first embedding call loads that model.
 - `/v1/models` answers 401 without the key and 200 with it (measured).
 
 A warm restart takes 45 s from pod start to Ready (measured).
