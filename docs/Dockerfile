@@ -33,6 +33,7 @@ RUN --mount=type=bind,from=gitdir,target=/repo/.git \
     fi; \
     npm run build; \
     [ -f dist/index.html ] || { echo "No pages were built." >&2; exit 1; }; \
+    [ -f dist/pagefind/pagefind-entry.json ] || { echo "No search index: see the Pagefind warning above." >&2; exit 1; }; \
     npm run lint:docs; \
     npm run typecheck; \
     undated=$(find dist -name index.html -exec grep -L '<time datetime=' {} + || true); \
