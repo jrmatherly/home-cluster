@@ -21,7 +21,7 @@ spec:
           copy-ping:
             image: &image
               repository: ghcr.io/rajnandan1/kener
-              tag: 4.3.11@sha256:1547cab554bda8773d1ceeec6efad32cb50f7300805245c4323e6b5721b0573b
+              tag: 4.4.0@sha256:63dd7e8188de484ca3a47bb89d3485a83e02cc9575860f48f3876c2dfe12fa4b
             command: ["cp", "/usr/bin/ping", "/ping/ping"]
             securityContext: &securityContext
               allowPrivilegeEscalation: false
