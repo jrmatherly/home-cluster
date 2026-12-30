@@ -28,7 +28,7 @@ spec:
           wait-for-postgres:
             image: &apiImage
               repository: ghcr.io/firecrawl/firecrawl
-              tag: 2.11.990@sha256:80921372e00d7cf191d669be47c0f4f1e414b10a62bcc1d7b6243a60ba91aaad
+              tag: 2.11.993@sha256:91ee3e6e5703ac035da3dc5d7c7f4d92d6dd46c830cf8f82e042990caff32e6e
             command:
               - node
               - -e
