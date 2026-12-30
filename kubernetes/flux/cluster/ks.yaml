@@ -49,8 +49,9 @@ spec:
                 group: helm.toolkit.fluxcd.io
                 kind: HelmRelease
                 labelSelector: home-cluster.io/remediation notin (manual)
-            # Going back means a Git revert, so old ReplicaSets serve no purpose. One stays for an
-            # emergency `kubectl rollout undo`. A Deployment from a chart isn't reached.
+            # Going back means a Git revert, so one old ReplicaSet, the newest, is enough. It allows
+            # an emergency `kubectl rollout undo`, which Flux takes back. Never undo Lockkeep's
+            # console after a migration. Deployments from a chart or an operator aren't reached.
             - patch: |-
                 apiVersion: apps/v1
                 kind: Deployment
