@@ -24,6 +24,17 @@ data:
           provider: generic
           # One LocalAI slot, measured 2026-10-12.
           context_window: 16384
+      # The chat model again, as the vision model that reads scanned pages.
+      - id: builtin-localai-vision
+        type: VLLM
+        source: remote
+        is_default: true
+        name: qwen-3.5-4b
+        display_name: Qwen3.5-4B vision (LocalAI)
+        parameters:
+          base_url: http://localai.ai.svc.cluster.local:8080/v1
+          api_key: ${LOCALAI_API_KEY}
+          provider: generic
       - id: builtin-localai-embedding
         type: Embedding
         source: remote
