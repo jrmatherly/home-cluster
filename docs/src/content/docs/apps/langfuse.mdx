@@ -175,9 +175,7 @@ forward or restore both databases. ClickHouse must stay on a version Langfuse su
 `langfuse-worker` Deployments by name, so check those names on a chart bump.
 
 Before merging an update to either Langfuse image, back up both databases. A ClickHouse image
-update needs only the second backup, and a minute after `clickhouse-0` is Ready again,
-`kubectl -n langfuse rollout restart deploy/langfuse-web deploy/langfuse-worker`, because Langfuse
-reads the ClickHouse version only at start. It goes to the events bucket and asks for the pair
+update needs only the second backup, which goes to the events bucket and asks for the pair
 `RUSTFS_ACCESS_KEY` and `RUSTFS_SECRET_KEY` from the vault item `langfuse`:
 
 ```sh
@@ -194,6 +192,13 @@ unset key secret
 
 `kubectl -n langfuse get backups.postgresql.cnpg.io` must show the first as `completed`, and the
 second must print `BACKUP_CREATED`.
+
+After a ClickHouse image update, wait a minute once `clickhouse-0` is Ready, then restart Langfuse,
+because it reads the ClickHouse version only at start:
+
+```sh
+kubectl -n langfuse rollout restart deploy/langfuse-web deploy/langfuse-worker
+```
 
 ## If something breaks
 
