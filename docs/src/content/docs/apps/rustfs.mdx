@@ -58,9 +58,7 @@ With no consumer yet, the Job only checks that the server answers and signs in a
 consumers, its log ends with one `provisioned <app> in <bucket>` line each.
 
 The log carries no keys. `rc` prints the secret key when it creates or updates a service account, so
-the script sends that output to `/dev/null`. The first run on the cluster predates that change and
-printed both consumers' secret keys into the Job log. Those keys are the ones now in the vault and
-were not rotated, and the Job that the change recreated logs none.
+the script sends that output to `/dev/null`.
 
 ## Add a consumer
 

@@ -46,7 +46,7 @@ openssl rand -hex 24   # TENANT_API_KEY
 openssl rand -hex 24   # PROXY_API_KEY
 ```
 
-On the proxy route, also add `PROXY_API_KEY` as a client key in a CLIProxyAPI console. The key in Git only reaches a proxy that starts with an empty volume.
+On the proxy route, also add `PROXY_API_KEY` as a client key in Oh-My-CPA. The key in Git only reaches a proxy that starts with an empty volume.
 
 Then set `enabled = true`, run `just template secrets-check` and `just configure`, commit, and merge the pull request.
 
@@ -173,7 +173,7 @@ Turning it off deletes the database. Keep a copy first:
 
 1. Run the dump job and copy the dump out of `volumes/hindsight/`.
 2. Set `enabled = false` and remove `public`, `access_team` and `access_aud`, which the validator refuses without it. Run `just configure`, and delete the rendered folder with `git rm -r kubernetes/apps/hindsight`, because rendering never removes files. Commit, and merge the pull request. Flux then removes the server, the database and its volumes.
-3. Remove the client key in a CLIProxyAPI console. Delete the old dumps in the bucket by hand, because nothing prunes them any more. If it was public, delete its Access application and service token in Cloudflare.
+3. Remove the client key in Oh-My-CPA. Delete the old dumps in the bucket by hand, because nothing prunes them any more. If it was public, delete its Access application and service token in Cloudflare.
 
 ## Known limits
 

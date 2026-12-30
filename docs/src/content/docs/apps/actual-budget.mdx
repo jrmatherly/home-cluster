@@ -13,7 +13,7 @@ Each step names its source. "Docs" is `actualbudget.org/docs`, read on 2026-10-0
 
 ## What Actual holds
 
-Everything is on one `local-path` volume at `/data`, pinned to one node: `server-files/account.sqlite` (users, roles, sessions, the OpenID configuration including the client secret) and `user-files/` (the budget files as binary blobs; source, `load-config.js`). There is no server-side backup of that volume. Every signed-in browser holds the full budget in its own storage and re-uploads it when the server is empty, and Settings, Export Budget writes a zip you can keep elsewhere. If the node is rebuilt, sign in, open the budget in a browser that had it, and let it sync up. A restic or rclone CronJob to R2 is a later flag if that is not enough.
+Everything is on one `local-path` volume at `/data`, pinned to one node: `server-files/account.sqlite` (users, roles, sessions, the OpenID configuration including the client secret) and `user-files/` (the budget files as binary blobs; source, `load-config.js`). There is no server-side backup of that volume. Every signed-in browser holds the full budget in its own storage and re-uploads it when the server is empty, and Settings, Export Budget writes a zip you can keep elsewhere. If the node is rebuilt, sign in, open the budget in a browser that had it, and let it sync up. The nightly [volume backups](/apps/volume-backup/) do not cover it.
 
 ## How the login is locked down
 

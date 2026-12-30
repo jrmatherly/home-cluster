@@ -8,7 +8,7 @@
 # Ready wait. dir is the app directory under kubernetes/apps/<namespace>/ that a PR may touch, when it
 # is not the app's own key (browserless and clickhouse live in another app's directory).
 # checks run with bash -c after that; CLUSTER_DOMAIN is exported. Only commands the
-# runner's RBAC allows: kubectl get, wait, rollout status, logs, flux get, and curl through the
+# runner's RBAC allows: kubectl get, top, wait, rollout status, logs, flux get, and curl through the
 # internal gateway. No kubectl exec, no kubectl run.
 #
 # Left out on purpose, among others (apps.md says why): the eight bootstrap charts (cilium, coredns, spegel,

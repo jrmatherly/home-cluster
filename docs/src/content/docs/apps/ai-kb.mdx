@@ -9,7 +9,7 @@ The steps outside the repo that `[ai_kb]` in `cluster.toml` needs, in order. The
 
 AI KB is served at `https://ai-kb.${SECRET_DOMAIN}` on both gateways. It has its own login, so the route carries no gateway `SecurityPolicy`. "Measured" below was run on the first deploy, 2026-10-17, against chart 0.3.0 and product v2026.10.17.1. Chart 0.4.1 with product v2026.10.18 went live on
 2026-10-18 with files on RustFS, traces to Langfuse, Neo4j connected, registration in `invite_only`
-mode and the egress fence. Chart 0.5.11 with product v2026.12.29 since 2026-12-29.
+mode and the egress fence.
 
 ## What the app holds
 
@@ -151,4 +151,4 @@ internet host answered, and a LAN address was blocked.
 
 ## Updates
 
-The chart is pinned by `OCIRepository` tag and the four images by `tag@sha256:digest`; Renovate follows both. The pg_search extension image is a CNPG `image.reference`, which no built-in Renovate manager reads, so `.renovaterc.json5` carries a `customManagers` regex rule for it; Docker versioning keeps it on `-18-trixie` tags. When the catalog image moves to a new Postgres major or Debian release, move the extension image with it in the same change.
+The chart is pinned by `OCIRepository` tag and the four images by `tag@sha256:digest`; Renovate follows both. The pg_search extension image is a CNPG `image.reference`, which no built-in Renovate manager reads, so `.renovaterc.json5` carries a `customManagers` regex rule for it; Docker versioning keeps it on `-18-trixie` tags. When the catalog image moves to a new Postgres major or Debian release, move the extension image with it in the same change. A new extension image can also need `ALTER EXTENSION pg_search UPDATE` run by hand: the steps are in `.claude/skills/update-apps/references/apps.md`.

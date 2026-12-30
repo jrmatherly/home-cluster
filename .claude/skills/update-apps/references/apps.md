@@ -58,7 +58,7 @@ The chart column is what the template pins. The releases column is where the not
 | ai-kb                        | ai-kb                | `ghcr.io/jrmatherly/ai-kb/charts/ai-kb` (own chart, `OCIRepository` tag)                                        | <https://github.com/jrmatherly/ai-kb/releases>                    |
 | ai-kb (images)               | ai-kb                | `ghcr.io/jrmatherly/ai-kb-{app,ui,website,docreader}` (one CalVer tag, pinned by digest)                        | <https://github.com/jrmatherly/ai-kb/releases>                    |
 | ai-kb extension (image)      | ai-kb                | `docker.io/paradedb/paradedb-extension` (a `customManagers` rule reads this `image.reference`)                  | <https://github.com/paradedb/paradedb/releases>                   |
-| neo4j (image)                | ai-kb                | `neo4j` (the ai-kb chart's default tag, `2026.09.0`; not pinned here, moves with the chart)                     | <https://github.com/neo4j/neo4j/releases>                         |
+| neo4j (image)                | ai-kb                | `neo4j` (the ai-kb chart's default tag; not pinned here, moves with the chart)                                  | <https://github.com/neo4j/neo4j/releases>                         |
 | searxng                      | ai-kb                | `ghcr.io/bjw-s-labs/helm/app-template`                                                                          | <https://github.com/bjw-s-labs/helm-charts/releases>              |
 | searxng (image)              | ai-kb                | `ghcr.io/searxng/searxng` (`<y>.<m>.<d>-<commit>` tags, a regex-versioning rule; by digest)                     | <https://github.com/searxng/searxng/commits/master>               |
 | firecrawl                    | firecrawl            | `ghcr.io/bjw-s-labs/helm/app-template`                                                                          | <https://github.com/bjw-s-labs/helm-charts/releases>              |
@@ -101,7 +101,7 @@ The chart column is what the template pins. The releases column is where the not
 | career-ops, publish (images) | career-ops           | `ghcr.io/jrmatherly/career-ops-server` and `-publish` (`latest` by digest; `quay.io/curl/curl` in the scan job) | <https://github.com/jrmatherly/career-ops>                        |
 | assay (images)               | assay                | `ghcr.io/jrmatherly/assay-web`, `-migrate` and `-docs` (one version, each by digest)                            | <https://github.com/jrmatherly/assay/releases>                    |
 | trommel (images)             | trommel              | `ghcr.io/jrmatherly/trommel-api` and `-mcp` (one version, each by digest)                                       | <https://github.com/jrmatherly/trommel/releases>                  |
-| lockkeep (images)            | lockkeep             | `ghcr.io/jrmatherly/lockkeep` and the private `-gateway` (one version, each by digest, moved by hand)           | <https://github.com/jrmatherly/Lockkeep/releases>                 |
+| lockkeep (images)            | lockkeep             | `ghcr.io/jrmatherly/lockkeep` and the private `-gateway` (each by digest, moved by hand)                        | <https://github.com/jrmatherly/Lockkeep/releases>                 |
 | cliproxyapi (image)          | llms                 | `eceasy/cli-proxy-api` (by digest)                                                                              | <https://github.com/router-for-me/CLIProxyAPI/releases>           |
 | oh-my-cpa (image)            | llms                 | `ghcr.io/jrmatherly/oh-my-cpa` (Jason's fork)                                                                   | <https://github.com/jrmatherly/oh-my-cpa/releases>                |
 | etcd-snapshot (image)        | kube-system          | `ghcr.io/siderolabs/talosctl` (tracks `talosVersion`, moves with a Talos upgrade)                               | <https://github.com/siderolabs/talos/releases>                    |
@@ -132,17 +132,17 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   verify each digest with `crane`.
 - **trommel api and mcp** likewise move together (`.claude/rules/apps/trommel.md`), with the same digest check.
 - **lockkeep console and gateway** move together, by hand: Renovate ignores both. The gateway image is private
-  and has to be built and pushed first, on Jason's go. It can stay at its version when only comments and guides
-  changed under Lockkeep's `gateway/` between the two tags. Take a Backup of `lockkeep-db` before the merge, because
-  a new console can migrate the database and an older one must not start on it (`.claude/rules/apps/lockkeep.md`).
+  and has to be built and pushed first, on Jason's go. Follow the Update
+  bullet of `.claude/rules/apps/lockkeep.md`: Backup first, and when the gateway may stay behind.
 - **cloudflare-tunnel** has two pins: the `app-template` chart and the `cloudflared` image. They are independent.
   Update them in separate commits so a failure points at one of them. Tier 1: patch, for the `cloudflared`
   image.
 - **langfuse web and worker** share a version and a schema, which the web pod migrates on start. Update both
   images in one commit; the chart is independent and pins neither. Its HelmRelease carries
   `home-cluster.io/remediation: manual`, because an older image should refuse a ClickHouse migration it does
-  not ship (`.claude/rules/apps/langfuse.md`). Tier 1: never, for these two
-  images, because `auto-merge.sh` takes no backup and reverts on a failed check. Before the merge, back up
+  not ship (`.claude/rules/apps/langfuse.md`). Tier 1: never for a new
+  version, because `auto-merge.sh` takes no backup and reverts on a failed check. Renovate still merges a
+  same-tag digest rebuild. Before the merge, back up
   Postgres (`kubectl cnpg backup langfuse-db -n langfuse --method plugin --plugin-name
   barman-cloud.cloudnative-pg.io`) and ClickHouse (the next bullet), and never roll back with `flux`. The ai-kb HelmRelease names the chart's web
   Service (`langfuse-web`) in `LANGFUSE_HOST`, and the HelmRelease's `postRenderers` patches find the
@@ -222,15 +222,12 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   Renovate's patch allowlist, but no `0.x` version automerges, so it waits for a merge until 1.0.
 - **nvidia-device-plugin** renders only when a node lists the `nvidia` kernel module. The driver itself comes
   from the Talos extension, not from this chart.
-- **local-path-provisioner** backs every PersistentVolume in the cluster. A volume is a directory under
-  `/var/mnt/local-path` on one node (the Talos user volume in `talos/all/72-volumes.yaml`), so a pod using it is
-  pinned to that node and the volume has no size limit. Before updating, read the notes for a change to the path
+- **local-path-provisioner** backs every PersistentVolume in the cluster. Before updating, read the notes for a change to the path
   layout or the helper pod: either could orphan existing volumes.
 - **cloudnative-pg** is the Postgres operator, and its chart ships the CNPG CRDs. An operator update restarts the
   pods of every Postgres cluster it manages, one cluster at a time with a switchover, so update it when a short
   database interruption is acceptable. Read the upgrade notes for the target version first.
-- **plugin-barman-cloud** takes the Postgres backups and archives WAL. It must run in the operator's namespace,
-  and it talks to the operator over mutual TLS with certificates from cert-manager. It needs operator 1.30 or
+- **plugin-barman-cloud** takes the Postgres backups and archives WAL. It needs operator 1.30 or
   newer, and its notes name any higher minimum: check that before updating either one. The chart also sets the
   sidecar image that runs in every backed-up Postgres pod, so a new plugin version rolls every backed-up
   Cluster at once (cloudnative-pg/plugin-barman-cloud#1151), and the one-instance `ai-kb-db` goes down while
@@ -268,8 +265,8 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   changes nothing in the database. The Proxmox hosts write to it over the internal gateway.
 - **pocket-id** is the identity provider, so a broken update locks every login that goes through it. Use the plain
   tag, which is the distroless image (user 65532). open-cowork's Pocket ID API client
-  must follow any API path change. It migrates its database on start, and any downgrade means restoring
-  `pocket-id-db` from its backup (`.claude/rules/apps/pocket-id.md`). Read the notes for a migration before
+  must follow any API path change. It migrates its database on start, and a rollback does not undo that
+  (`.claude/rules/apps/pocket-id.md` says which versions need a restore). Read the notes for a migration before
   updating, and take an
   on-demand backup first (`kubectl cnpg backup pocket-id-db -n security --method plugin --plugin-name
   barman-cloud.cloudnative-pg.io`, then `kubectl -n security get backup`). Its
@@ -311,7 +308,7 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   `customManagers` rule, and Docker versioning keeps it on `-18-trixie` tags. The app's migrations run
   `ALTER EXTENSION pg_search UPDATE`, so the extensions must stay owned by the `app` role (the Cluster's
   initdb SQL does that on a fresh install). A failed migration fails the app pod instead of serving on a
-  half-migrated schema (`AIKB_MIGRATE_FAIL_FAST`, the chart's default at 0.5.10), and a good one logs
+  half-migrated schema (`AIKB_MIGRATE_FAIL_FAST`, the chart's default), and a good one logs
   `Database migrated from version N to M`. A bump of the
   `paradedb-extension` image alone restarts the one Postgres pod (plan for minutes: the 180 s smart shutdown
   waits on open connections, and AI KB reconnects on its own), and the app's migrations only target the pg_search versions they pin, so when the new image is past that, run the catalog step by hand:
@@ -372,8 +369,7 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   a database a newer one has opened. Before the merge, run the dump by hand
   (`kubectl -n hindsight create job --from=cronjob/hindsight-db-dump hindsight-db-dump-manual`) and read the release
   notes for a changed default embedding model, which would need every memory re-embedded. A failed upgrade does not
-  roll back; the fix is forward or a restore of that dump. The nightly job deletes it after 60 hours, so copy it out
-  of `volumes/hindsight/` if the release needs a longer trial.
+  roll back; the fix is forward or a restore of that dump.
 - **reactive-resume (image)**: upstream asks for a database backup
   before each upgrade; the daily one runs at 04:00 UTC, and `kubectl -n reactive-resume get backup` shows it.
   Startup runs the migrations before the app listens; the log says "Database migrations completed".
@@ -388,7 +384,6 @@ The charts under `charts-mirror` are copies of the upstream chart, so the upstre
   (`POST /api/v3/command`) and `kubectl cp` the zip from `/config/Backups/manual` to `private/backups/sonarr/`.
   A failed upgrade stays on the new image: fix forward, or go back to the old tag only together with a restore of
   that zip (not rehearsed). No nightly job copies Sonarr's `/config`, so without the zip there is no way back.
-  Radarr 6 and Prowlarr 2 started clean on databases their new majors migrated (measured).
   Tier 1: never, and `auto-merge.sh` never merges them either.
 - **recyclarr** runs as the v9 server (Deployment, schedule in `settings.yml`, the hook Job's remote CLI). A
   major move needs the Docker probe: sync with the old pin on a volume, start the new server on it, sync, diff
@@ -436,9 +431,8 @@ A timeout is a failure. Go to the rollback step.
 
 Run the common checks for every app, then the app's own check. The subset that `scripts/auto-merge.sh` runs
 on its own is `auto-checks.yaml`, an opt-in list drawn from the apps whose checks are `kubectl get`, `wait`, `rollout status`, `logs`,
-`flux get` or a `curl` through the internal gateway. An app whose check is a sign-in, an exec, a dig or a UI
-step is not in it and is only ever merged by hand, as are the eight bootstrap charts, whose drift check reads
-Helm release Secrets, and cloudnative-pg, which restarts every database.
+`flux get` or a `curl` through the internal gateway. Its header says
+which apps are left out and why.
 
 Common:
 
