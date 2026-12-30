@@ -31,11 +31,6 @@
     "typescript": "6.0.3"
   },
   "overrides": {
-    "@napi-rs/wasm-runtime": {
-      "@emnapi/core": "2.0.0-beta.3",
-      "@emnapi/runtime": "2.0.0-beta.3"
-    },
-    "cross-spawn": "^7.1.2",
     "css-what": "^8.1.0",
     "domutils": "^4.1.0"
   },
