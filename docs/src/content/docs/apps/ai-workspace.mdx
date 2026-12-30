@@ -24,7 +24,7 @@ A new client, named `AI Workspace`, for the app's own sign-in:
 - Confidential client (not public), PKCE allowed
 - Scopes: `openid email profile`
 
-Copy the client ID and the secret; Pocket ID shows the secret once. The gateway-era client with the `/oauth2/callback` URL is unused after this change; delete it once the new sign-in works.
+Copy the client ID and the secret; Pocket ID shows the secret once.
 
 Before admitting anyone else, turn off Pocket ID's "allow users to edit their own account details" in its application settings. The app trusts the email Pocket ID holds and links a sign-in to the account with the same email, so a user who could change their own email to another member's address would sign in as that member (source, `docs/deploy-authentication.md`, Who may sign in).
 

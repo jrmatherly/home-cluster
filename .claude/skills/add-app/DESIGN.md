@@ -6,20 +6,7 @@ Adding an app to this repo is about 15 decisions in a fixed order (the layout in
 
 ## Data shape
 
-`AppSpec`, read from a small TOML file the agent writes from the owner's request, validated by pydantic (`extra="forbid"`, as `template/scripts/validate.py` does):
-
-| Field       | Type                                    | Meaning                                                                                                                          |
-| ----------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `namespace` | DNS-1123 label, at most 63 chars        | an existing or new namespace under `template/config/kubernetes/apps/`                                                            |
-| `name`      | DNS-1123 label, at most 63 chars        | the app folder, Flux Kustomization, HelmRelease and OCIRepository name                                                           |
-| `chart`     | `"app-template"` or `"oci:<ref>:<tag>"` | app-template pins `oci://ghcr.io/bjw-s-labs/helm/app-template` at the tag the repo already uses; any other chart its own OCI ref |
-| `gate`      | computed-field name or `null`           | the `#% if <gate> %#` that wraps the namespace kustomization line, for example `kener_enabled`; `null` renders unconditionally   |
-| `secret`    | `null` or vault item name               | adds an ExternalSecret stub reading that item                                                                                    |
-| `route`     | `null`, `"internal"` or `"external"`    | adds an HTTPRoute stub on that gateway and an ingress NetworkPolicy admitting the `network` namespace                            |
-| `postgres`  | bool                                    | prints the CNPG component steps (hand step, see below)                                                                           |
-| `state`     | `null`, `"cache"` or `"sole-copy"`      | `sole-copy` adds `forceRename` and `retain: true` to the persistence block and prints the `Retain` PV patch                      |
-
-Refused (exit 2, reason on stderr): a name or namespace that is not a DNS-1123 label, or that YAML reads as a bool, null or number; a name over 27 characters with a `secret`; an app folder that already exists (the reason names the path); a `gate` that is not a computed field in `template/scripts/validate.py`.
+`AppSpec` in `scripts/add_app.py`, read from a small TOML file the agent writes from the owner's request, is validated by pydantic (`extra="forbid"`, as `template/scripts/validate.py` does). `SKILL.md` describes each field and what the script refuses.
 
 ## What the script writes, and what it prints
 

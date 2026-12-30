@@ -66,7 +66,7 @@ Known limits, where it misses rather than over-refuses: paths reaching `xargs` o
 
 ## How to change or test it
 
-The module is `.claude/skills/cluster-guard/hooks/register.ts`. The constants at the top (`DIRS` for the rendered directories, `NODE_OPS`, `SECRET_NAMES`, `SECRET_FILES`, `SECRET_DIR`, `SECRET_PATHS`), the command-name `switch` in `writtenWords` that finds the files a command writes, `isReader` for the commands that may open a secrets file and `textWords` for the words that are text are the whole configuration. Two hooks follow, one for Edit and Write, one for Bash, each judging before `await next(e)` and ending in a `.catch` that refuses when the hook itself failed before `next` was called. The tests are `tests/guard.test.ts`.
+The module is `.claude/skills/cluster-guard/hooks/register.ts`. The constants at the top (`DIRS` for the rendered directories, `NODE_OPS`, `SECRET_NAMES`, `SECRET_FILES`, `SECRET_DIR`, `SECRET_PATHS`), the command-name `switch` in `writtenWords` that finds the files a command writes, `isReader` for the commands that may open a secrets file, `textWords` for the words that are text, and `printsSecretData` and `printsOpSecret` for Secret and 1Password reads are the whole configuration. Two hooks follow, one for Edit and Write, one for Bash, each judging before `await next(e)` and ending in a `.catch` that refuses when the hook itself failed before `next` was called. The tests are `tests/guard.test.ts`.
 
 Rules the engine's validator enforces, all measured in the dotfiles probe of 2026-10-09: one named function per event, string-literal event names, `$` calls spelled `$.noun.method(...)` at the call site. No loops over event names, no hook factories.
 
@@ -87,7 +87,7 @@ The Bash sandbox denies writes under `.claude/skills` and to the two settings fi
 
 ## What else the research decided
 
-The full spec is the 2026-10-10 Claude Code mods spec under `docs/superpowers/specs/`. The dotfiles repo's research of 2026-10-08 and 2026-10-09 (its own `docs/superpowers/specs/`) measured the engine and settled that fixed-command gating belongs in permission rules or classic hooks, and a mod earns its place when it draws or needs in-process state.
+The full spec is the 2026-10-10 Claude Code mods spec under `docs/superpowers/specs/completed/`. The dotfiles repo's research of 2026-10-08 and 2026-10-09 (its own `docs/superpowers/specs/`) measured the engine and settled that fixed-command gating belongs in permission rules or classic hooks, and a mod earns its place when it draws or needs in-process state.
 
 Rejected for this repo, with the reason:
 

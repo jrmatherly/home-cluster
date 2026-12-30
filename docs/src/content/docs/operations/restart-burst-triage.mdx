@@ -21,22 +21,20 @@ Written from that incident; every number below was measured that day.
 | Counts still there two hours after the burst                                                           | `kube-system/restart-reset` runs hourly, only clears restarts older than an hour, and evicts one pod per owner a run, so an owner with several stale pods takes several hours. A pod of the owner was not Ready, a PodDisruptionBudget held it, or it never qualifies: a CloudNativePG primary (use `just kube switchover`, then delete the old primary), a one-replica Deployment no budget selects, or a StatefulSet, DaemonSet, Job or static pod | `kubectl -n kube-system get jobs`, then `logs job/<name>`                   |
 
 The leader-electing set is the fingerprint of an API outage: the four Flux controllers,
-flux-operator, cert-manager, cilium-operator, envoy-gateway, cloudnative-pg, plugin-barman-cloud
-and the NFS CSI driver (`kubectl get leases -A`, 2026-10-23; external-dns takes no lease). pocket-id and pegaprox join the list because their liveness probes fail while
+flux-operator and Flux's four controllers, cert-manager and its cainjector, cilium-operator, envoy-gateway, cloudnative-pg,
+plugin-barman-cloud, External Secrets and its cert controller, the ToolHive operator and the NFS CSI
+driver (`kubectl get leases -A`, 2026-12-29; external-dns takes no lease). pocket-id and pegaprox join the list because their liveness probes fail while
 their database or the API is away. None of them is at fault.
 
 ## Read the event from Prometheus
 
-The pods you deleted are gone, but kube-state-metrics kept their series. The queries run from the
-ai-workspace pod, which has `node` and no egress policy; Grafana's container has no shell and
-LocalAI's pod has no egress.
+The pods you deleted are gone, but kube-state-metrics kept their series. The queries go
+through the API server, because Prometheus's network policy admits only its own namespace, Radar and
+the API server.
 
 ```sh
-kubectl -n ai-workspace exec deploy/ai-workspace -c app -- sh -c 'node -e "
-const P=\"http://kube-prometheus-stack-prometheus.observability.svc:9090/api/v1/\";
-(async()=>{const j=await (await fetch(P+\"query?query=\"+encodeURIComponent(process.argv[1]))).json();
-for(const s of j.data.result)console.log(JSON.stringify(s.metric),s.value[1])})()" \
-"sum by (namespace,pod,container) (increase(kube_pod_container_status_restarts_total[24h])) > 0"'
+kubectl get --raw "/api/v1/namespaces/observability/services/kube-prometheus-stack-prometheus:9090/proxy/api/v1/query?query=$(jq -rn --arg q \
+  'sum by (namespace,pod,container) (increase(kube_pod_container_status_restarts_total[24h])) > 0' '$q|@uri')"
 ```
 
 Then, with `query_range` (`start`, `end`, `step=60`) over the hour that query points at:

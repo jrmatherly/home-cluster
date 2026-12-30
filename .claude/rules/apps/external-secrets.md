@@ -20,7 +20,7 @@ Every deployment secret lives in one 1Password vault, and External Secrets Opera
 - Connect starts from two Secrets that `just bootstrap apps` creates with `op inject` over `bootstrap/onepassword.yaml` (references only). Two ExternalSecrets with `creationPolicy: Orphan` refresh them from item `1password` without owning them (measured 2026-11-22: synced, `ownerReferences` empty). So a wrong field in that item takes Connect down on the next refresh, and only the bootstrap recipe restores it.
 - `NetworkPolicy/onepassword-connect` admits only the ESO controller (`app.kubernetes.io/name: external-secrets`, same namespace) on 8080. Nothing else in the cluster calls Connect; the bootstrap recipe's `op inject` talks to 1Password.com from the Mac. A new in-cluster caller needs a rule there. Egress is not fenced.
 - Connect runs one replica on an `emptyDir`, so a recreated pod needs 1Password.com reachable before any Secret can be created or refreshed.
-- ESO's docs open the Connect provider page with a deprecation notice that points to the SDK provider, and the owner chose Connect knowing this (stated in the plan, not re-read). `deletionPolicy` never fires for this provider (ESO issue 6569, stated in the plan), so do not rely on it.
+- ESO's docs open the Connect provider page with a deprecation notice that points to the SDK provider, and the owner chose Connect knowing this. `deletionPolicy` never fires for this provider (ESO issue 6569), so do not rely on it.
 
 ## Items and fields
 
@@ -47,7 +47,3 @@ Every deployment secret lives in one 1Password vault, and External Secrets Opera
 - Two changes need more, because a Job has to run again. After a media key or the Plex token changes, raise `media.keys_revision`: the media HelmReleases are upgraded and their configure hooks push the new keys into the apps. After a RustFS consumer's pair changes, raise `rustfs.keys_revision`: the provisioning Job is recreated. Both then need `just configure` and a merged pull request.
 - Some values are read once by the app and need a step inside it: the app rule files say which (`cliproxyapi`, `langfuse`, `ai-kb`'s Neo4j, `pocket-id`).
 - After a merge, a Kustomization with `dependsOn` reports `dependency ... is not ready` until its dependency reconciles the new revision. It clears by itself within about two minutes.
-
-## What Claude does not run
-
-A `just` recipe that calls `op`, `just template secrets-check` included, is the owner's to run.

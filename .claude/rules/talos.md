@@ -20,4 +20,4 @@ paths:
     - Use strategic merge patches, not RFC 6902 `op`/`path` patches.
 - topf rejects unknown keys (`unknown keys found during decoding`). Check field names against the v1.15 reference with the `siderolabs-docs` MCP. Don't use the v1.12 links in the generic `siderolabs` skill.
 - `resume <node> no-wait` and `uncordon <node> no-wait` have not run for real; without them a chained resume stalled until its 10-minute timeout (measured 2026-11-01). A drain that fails after opening a one-instance CloudNativePG cluster's maintenance window leaves it open until `resume` or `just talos end-maintenance <node>` runs.
-- Every topf call goes through `just talos topf <args>`, which fetches the secrets bundle. topf writes a new bundle when the file is missing, so never run bare `topf` in `talos/` against the running cluster. `just talos diff` exits 2 when it finds changes.
+- `just talos diff` exits 2 when it finds changes.
