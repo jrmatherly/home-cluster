@@ -332,8 +332,8 @@ schematic_id = ""
 # =============================================================================
 #    Volume backups. Nightly copies of some app volumes go to one bucket at the
 #    endpoint of [postgres.backup], which must be set, and are kept 7 days:
-#    PegaProx, Network Optimizer, AI KB's RustFS files, career-ops and its
-#    publish service, CLIProxyAPI, Oh-My-CPA, Bazarr, Maintainerr, Seerr and
+#    Network Optimizer, AI KB's RustFS files, career-ops and its publish
+#    service, CLIProxyAPI, Oh-My-CPA, Bazarr, Maintainerr, Seerr and
 #    Tautulli. No other volume is copied. The bucket also takes the database
 #    dumps of Assay (the newest only) and Hindsight (3 nights). A copy can hold
 #    usable credentials, so this bucket and key pair are separate from the
@@ -661,33 +661,6 @@ schematic_id = ""
 # OPTIONAL.
 
 # oidc_client_id = ""
-
-# =============================================================================
-#    PegaProx, a web UI for managing Proxmox, served at
-#    https://pegaprox.<domain.name> on the internal gateway. The vault item
-#    `pegaprox` holds DB_KEY, the master key that encrypts PegaProx's database
-#    and the Proxmox credentials stored in it: 32 bytes as urlsafe base64 or as
-#    64 hex characters. Never change it once set: the database becomes
-#    unreadable.
-#
-#    The first visitor creates the admin account, so sign in right after the
-#    first deploy. Proxmox hosts, users and the Pocket ID sign-in are set up in
-#    the app's own UI and stored in its database, not here.
-# =============================================================================
-[pegaprox]
-
-# Deploys PegaProx.
-# OPTIONAL. Default: false
-
-# enabled = false
-
-# Prometheus scrapes PegaProx's /api/metrics with the API token in the vault
-# field METRICS_TOKEN. Create it in PegaProx under Settings, API Tokens, signed
-# in as an admin account and with the admin role: the endpoint rejects a token
-# of any other role. Needs enabled and [observability].
-# OPTIONAL. Default: false
-
-# metrics = false
 
 # =============================================================================
 #    Actual Budget, a budgeting app, at https://budget.<domain.name> on the

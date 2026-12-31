@@ -29,7 +29,7 @@ Every other secret is in the 1Password vault, not in a file: each app's keys, th
 - `just bootstrap apps` applies the Secrets that 1Password Connect starts from, and the domain, with `op inject`. It needs the `op` CLI signed in and internet access to 1Password, and stops without them.
 - The app Secrets are not in Git or in a file. They come back from the vault once External Secrets Operator and the Connect server are up, and an app's pods wait until then.
 
-A value lost from the vault is recreated at its service, except a key that encrypts stored data, such as PegaProx's `DB_KEY`: what it encrypted stays unreadable.
+A value lost from the vault is recreated at its service, except a key that encrypts stored data, such as Pocket ID's `ENCRYPTION_KEY`: what it encrypted stays unreadable.
 
 A full rebuild runs in this order:
 
@@ -111,7 +111,6 @@ A `local-path` volume lives on one node. CloudNativePG instances re-sync from a 
 
 | Volume | What is lost |
 | --- | --- |
-| `pegaprox/pegaprox` | Its database and keys. Restorable from a nightly copy, which also needs `DB_KEY` |
 | `network-optimizer/network-optimizer` | Settings, audit history and keys. Restorable from a nightly copy |
 | `rustfs/rustfs-data` | AI KB's files, restorable from a nightly copy, and Langfuse's events, which are not |
 | `langfuse/data-clickhouse-0` | Traces |

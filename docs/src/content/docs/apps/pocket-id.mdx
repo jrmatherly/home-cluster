@@ -57,7 +57,7 @@ These read the group from the token's `groups` claim (repo, each file named):
 - The career-ops SecurityPolicy admits only `cluster_admins` (`career-ops/career-ops/app/securitypolicy.yaml.j2`).
 - Grafana gives `cluster_admins` the Grafana server admin role and refuses everyone else (`observability/kube-prometheus-stack/app/helmrelease.yaml.j2`).
 - The LocalAI WebUI SecurityPolicy admits only `cluster_admins` (`ai/localai/app/securitypolicy.yaml.j2`).
-- [PegaProx](/apps/pegaprox/), Network Optimizer and Kener map the group to their admin role in their own UI.
+- Network Optimizer and Kener map the group to their admin role in their own UI.
 - Langfuse has no group check of its own; its client is restricted to `cluster_admins` in Pocket ID.
 
 The name is written into those files, so renaming the group breaks all of them.
@@ -69,8 +69,8 @@ Every app's page refers to this recipe. The app's own page names the callback UR
 1. Open `https://auth.${SECRET_DOMAIN}`, Admin, OIDC Clients, Add.
 2. Name it after the app.
 3. Callback URL: the one the app's page names. One client can hold several; the [media](/apps/media/) client lists seven.
-4. Keep it a confidential client with a secret, not a public client. Turn PKCE on for the clients that send a challenge: Grafana (`use_pkce` in its template), [Actual Budget](/apps/actual-budget/) and PegaProx (their guides). Whether the other clients send one is not recorded in this repo; a client that does not will fail with PKCE required, so turn it off for that one.
-5. Scopes: `openid profile email`, plus `groups` when the app or a SecurityPolicy reads the group. Grafana, Hubble, the LocalAI WebUI, the media stack, career-ops, the Lockkeep console, Network Optimizer, PegaProx and Kener do (repo, each app's template or `cluster.sample.toml`); Radar binds the group `oidc:cluster_admins`, and whether its chart requests `groups` by default is not recorded here, so include it.
+4. Keep it a confidential client with a secret, not a public client. Turn PKCE on for the clients that send a challenge: Grafana (`use_pkce` in its template) and [Actual Budget](/apps/actual-budget/) (its guide). Whether the other clients send one is not recorded in this repo; a client that does not will fail with PKCE required, so turn it off for that one.
+5. Scopes: `openid profile email`, plus `groups` when the app or a SecurityPolicy reads the group. Grafana, Hubble, the LocalAI WebUI, the media stack, career-ops, the Lockkeep console, Network Optimizer and Kener do (repo, each app's template or `cluster.sample.toml`); Radar binds the group `oidc:cluster_admins`, and whether its chart requests `groups` by default is not recorded here, so include it.
 6. Optional: under Allowed user groups, pick `cluster_admins` or a narrower group. Do this whenever the first sign-in becomes the app's owner, as in Actual Budget. A gateway SecurityPolicy that already checks the group needs no restriction.
 7. Save, and copy the client ID and the secret. Pocket ID shows the secret once.
 8. Put the client ID in the app's section of `cluster.toml` and the secret in the app's vault item, under the label the app's page names. Run `just configure`, commit, and merge the pull request.
@@ -89,7 +89,6 @@ The callback URLs in use (repo, `cluster.sample.toml` and the templates):
 | Network Optimizer | `https://optimizer.${SECRET_DOMAIN}/signin-oidc/pocket-id` |
 | Actual Budget | `https://budget.${SECRET_DOMAIN}/openid/callback` |
 | AI Workspace | `https://ai.${SECRET_DOMAIN}/api/auth/callback/oidc`, logout callback `https://ai.${SECRET_DOMAIN}/signin` |
-| PegaProx | `https://pegaprox.${SECRET_DOMAIN}/oidc/callback` |
 | AI KB | `https://ai-kb.${SECRET_DOMAIN}/api/v1/auth/oidc/callback` |
 | Langfuse | `https://langfuse.${SECRET_DOMAIN}/api/auth/callback/custom` (restricted to `cluster_admins`) |
 | Open CoWork | `https://cowork.${SECRET_DOMAIN}/api/auth/callback/pocket-id` and `https://cowork-admin.${SECRET_DOMAIN}/api/auth/callback/pocket-id` (restricted to `cowork_users`) |

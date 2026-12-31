@@ -11,7 +11,7 @@ Every change goes through a branch and a pull request. Flux deploys it once that
 
 - Secrets: [External Secrets and 1Password](/apps/external-secrets/), the vault every app's secrets come from. The app pages name their vault items and fields, except Assay's, whose list is in the `[assay]` block of `cluster.sample.toml`.
 - Sign-in and identity: [Pocket ID](/apps/pocket-id/), the passkey provider every other sign-in rests on.
-- Cluster tools: [Radar](/apps/radar/), [Hubble](/apps/hubble/), [PegaProx](/apps/pegaprox/), [Network Optimizer](/apps/network-optimizer/), [UniFi DNS](/apps/unifi-dns/).
+- Cluster tools: [Radar](/apps/radar/), [Hubble](/apps/hubble/), [Network Optimizer](/apps/network-optimizer/), [UniFi DNS](/apps/unifi-dns/).
 - Storage: [RustFS](/apps/rustfs/), the in-cluster S3 store that apps keep files in, and [volume backups](/apps/volume-backup/), the nightly copies of the volumes that hold an app's only state.
 - Observability: [Grafana plugins](/apps/grafana-plugins/), which also covers Grafana's own Pocket ID sign-in, the Proxmox host scrape and the Alertmanager heartbeat.
 - Household apps: [Actual Budget](/apps/actual-budget/), [Reactive Resume](/apps/reactive-resume/), [Kener](/apps/kener/), the [media stack](/apps/media/) and [Maintainerr](/apps/maintainerr/).

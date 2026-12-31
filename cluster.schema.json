@@ -969,23 +969,6 @@
       "title": "OpenCowork",
       "type": "object"
     },
-    "PegaProx": {
-      "additionalProperties": false,
-      "properties": {
-        "enabled": {
-          "default": false,
-          "title": "Enabled",
-          "type": "boolean"
-        },
-        "metrics": {
-          "default": false,
-          "title": "Metrics",
-          "type": "boolean"
-        }
-      },
-      "title": "PegaProx",
-      "type": "object"
-    },
     "PocketId": {
       "additionalProperties": false,
       "properties": {
@@ -1406,13 +1389,6 @@
       "default": {
         "enabled": false,
         "oidc_client_id": ""
-      }
-    },
-    "pegaprox": {
-      "$ref": "#/$defs/PegaProx",
-      "default": {
-        "enabled": false,
-        "metrics": false
       }
     },
     "actual_budget": {

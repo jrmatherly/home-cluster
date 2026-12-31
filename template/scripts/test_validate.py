@@ -630,28 +630,6 @@ def test_network_optimizer_oidc_requires_the_app():
         _load_raw(raw)
 
 
-PEGAPROX_METRICS = OBSERVABILITY | {"pegaprox.enabled": True, "pegaprox.metrics": True}
-
-
-def test_pegaprox_flags():
-    assert not _load_raw(config_from("private.toml")).pegaprox_enabled
-    on = _load_raw(config_from("private.toml", **{"pegaprox.enabled": True}))
-    assert (on.pegaprox_enabled, on.pegaprox_metrics) == (True, False)
-    assert _load_raw(config_from("private.toml", **PEGAPROX_METRICS)).pegaprox_metrics is True
-
-
-def test_pegaprox_metrics_requires_observability():
-    raw = config_from("private.toml", **{"pegaprox.enabled": True, "pegaprox.metrics": True})
-    with pytest.raises(ConfigError, match=r"pegaprox\.metrics requires observability"):
-        _load_raw(raw)
-
-
-def test_pegaprox_metrics_requires_pegaprox():
-    raw = config_from("private.toml", **PEGAPROX_METRICS | {"pegaprox.enabled": None})
-    with pytest.raises(ConfigError, match=r"metrics requires enabled"):
-        _load_raw(raw)
-
-
 ACTUAL_BUDGET = POCKET_ID | {"actual_budget.oidc_client_id": "fake"}
 
 

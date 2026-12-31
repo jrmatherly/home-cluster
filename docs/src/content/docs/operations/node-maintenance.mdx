@@ -22,7 +22,7 @@ Every control plane is 5 GB, worker-4 is 16 GB.
 
 What is pinned to a node and cannot move: anything with a `kubernetes.io/hostname` nodeSelector
 (the media stack on worker-4), anything on a `local-path` volume, which is a directory on one node
-(Prometheus and Network Optimizer on worker-1; Grafana, InfluxDB, PegaProx and Actual Budget on
+(Prometheus and Network Optimizer on worker-1; Grafana, InfluxDB and Actual Budget on
 worker-3; Alertmanager on gpu-1; RustFS on the node in `rustfs.node`; Langfuse's
 ClickHouse, AI KB's data-files and Neo4j volumes, the Redis volumes and every Postgres instance
 wherever they landed), and LocalAI, which needs the GPU only gpu-1 has. `just talos status <node>`
@@ -222,7 +222,7 @@ Then resume the three workers at the same time, each in its own terminal, and ru
 ```sh
 just talos resume k8s-worker-1         # Prometheus, VictoriaLogs, Network Optimizer, RustFS, CLIProxyAPI, career-ops, AI KB's Redis
 just talos resume k8s-worker-2
-just talos resume k8s-worker-3         # Grafana, InfluxDB, PegaProx, Actual Budget, Postgres instances
+just talos resume k8s-worker-3         # Grafana, InfluxDB, Actual Budget, Postgres instances
 just talos health
 ```
 

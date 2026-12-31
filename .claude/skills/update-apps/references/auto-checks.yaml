@@ -13,7 +13,7 @@
 #
 # Left out on purpose, among others: the eight bootstrap charts (cilium, coredns, spegel,
 # cert-manager, external-secrets, onepassword-connect, flux-operator, flux-instance), whose drift check reads Helm release Secrets;
-# cloudnative-pg, which restarts every database; pocket-id, radar, pegaprox, network-optimizer,
+# cloudnative-pg, which restarts every database; pocket-id, radar, network-optimizer,
 # searxng, k8s-gateway, localai, the media apps and docs, whose check is a sign-in, an exec, a dig
 # or a UI step; langfuse, whose migrations a revert cannot undo; cliproxyapi, bumped by hand; arc-controller and home-cluster-runners, because the
 # merge would restart the runner the script runs on; the redis component, which is not one app

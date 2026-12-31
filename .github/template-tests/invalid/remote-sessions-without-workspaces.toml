@@ -108,10 +108,6 @@ smtp = true
 enabled = true
 oidc_client_id = "fake-network-optimizer"
 
-[pegaprox]
-enabled = true
-metrics = true
-
 [actual_budget]
 oidc_client_id = "fake-actual-budget"
 public = true
