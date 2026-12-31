@@ -29,7 +29,7 @@ spec:
           wait-for-postgres:
             image: &apiImage
               repository: ghcr.io/firecrawl/firecrawl
-              tag: 2.11.995@sha256:8079ed3dcf5bbb4742f63d1e416a53b3a12a5ea596004f050f26f6fb13a8eba9
+              tag: 2.11.1000@sha256:689382f0d0b218e398928647e190baf29b86b227ed42ff2023ee08cfa5b13fc4
             command:
               - node
               - -e
@@ -204,7 +204,7 @@ spec:
           app:
             image:
               repository: ghcr.io/firecrawl/nuq-postgres
-              tag: latest@sha256:c2e33ff3b8d462800132cb4d9d00ea0069fb046784a85b471293931386b35fc5
+              tag: latest@sha256:0ffb5652a94d54149a4bb2b1947b54b46aa5ec392f6516169df970a7fd65ff88
             # The image's nuq.sql keeps 4GB of WAL allocated and lets it reach 16GB, more
             # than the volume holds. The command line overrides postgresql.auto.conf.
             args: ["-c", "min_wal_size=256MB", "-c", "max_wal_size=2GB"]
