@@ -25,7 +25,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: ghcr.io/firecrawl/firecrawl-mcp-server:v3.47.0@sha256:804c05006318ba6f59a23a13dbe4586fc9a96d6fcaa6f9938e9db2642c25e4a5
+          image: ghcr.io/firecrawl/firecrawl-mcp-server:v3.47.0@sha256:141cbab64daec3dd0c1f3cb3242b3ddd97875759d0278cbe47dbd473611682de
           env:
             - name: HTTP_STREAMABLE_SERVER
               value: "true"
