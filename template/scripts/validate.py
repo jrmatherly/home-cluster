@@ -360,18 +360,6 @@ class NetworkOptimizer(Model):
         return self
 
 
-class PegaProx(Model):
-    enabled: bool = False
-    # Prometheus scrapes /api/metrics with the API token in the vault.
-    metrics: bool = False
-
-    @model_validator(mode="after")
-    def check(self) -> Self:
-        if self.metrics and not self.enabled:
-            raise ValueError("metrics requires enabled: PegaProx only runs when it is enabled")
-        return self
-
-
 class ActualBudget(Model):
     # The OIDC client created for Actual Budget in the Pocket ID admin UI.
     oidc_client_id: str = Field(default="", pattern=r"^[A-Za-z0-9._~-]*$")
@@ -740,7 +728,6 @@ class Config(Model):
     reactive_resume: ReactiveResume = ReactiveResume()
     kener: Kener = Kener()
     network_optimizer: NetworkOptimizer = NetworkOptimizer()
-    pegaprox: PegaProx = PegaProx()
     actual_budget: ActualBudget = ActualBudget()
     media: Media = Media()
     ai_workspace: AiWorkspace = AiWorkspace()
@@ -893,18 +880,6 @@ class Config(Model):
     @property
     def network_optimizer_oidc(self) -> bool:
         return self.network_optimizer.oidc_client_id != ""
-
-    # Gates PegaProx.
-    @computed_field
-    @property
-    def pegaprox_enabled(self) -> bool:
-        return self.pegaprox.enabled
-
-    # Adds the Prometheus scrape and the Grafana dashboard for PegaProx.
-    @computed_field
-    @property
-    def pegaprox_metrics(self) -> bool:
-        return self.pegaprox.metrics
 
     # Gates Actual Budget. The client is created in Pocket ID first, so its ID
     # being set means the login it is served behind already exists.
@@ -1489,10 +1464,6 @@ class Config(Model):
             raise ValueError(
                 "network_optimizer.oidc_client_id requires pocket_id: "
                 "Pocket ID is the OIDC provider Network Optimizer signs in with"
-            )
-        if self.pegaprox_metrics and not self.observability_enabled:
-            raise ValueError(
-                "pegaprox.metrics requires observability: it is scraped by its Prometheus"
             )
         if self.matherlynet.playground and not self.nvidia_enabled:
             raise ValueError(

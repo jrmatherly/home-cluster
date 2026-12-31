@@ -204,14 +204,14 @@ for flux_kind in hr ks; do
 done
 
 case_start never-automerged
-pr_fixture 92 pegaprox 1.4.0 1.4.1 "$oid_a" OPEN
+pr_fixture 92 sonarr 1.4.0 1.4.1 "$oid_a" OPEN
 touch "$FIX/on-main-$oid_a"
-echo "[$(verdict 92 pegaprox 1.4.0 1.4.1 "$oid_a" safe)]" >"$FIX/verdicts.json"
+echo "[$(verdict 92 sonarr 1.4.0 1.4.1 "$oid_a" safe)]" >"$FIX/verdicts.json"
 status=$(run "$FIX/verdicts.json")
-assert "pegaprox is commented, not merged" "logged 'gh pr comment 92' && ! logged 'gh pr merge'"
-assert "pegaprox comment opens with the marker" "grep -q -- '--body <!-- update-apps verdict -->' '$LOG'"
-assert "pegaprox is reported as commented" "grep -q '^#92 pegaprox 1.4.0 -> 1.4.1: commented' '$FIX/out'"
-assert "pegaprox exits 0" "[[ $status == 0 ]]"
+assert "sonarr is commented, not merged" "logged 'gh pr comment 92' && ! logged 'gh pr merge'"
+assert "sonarr comment opens with the marker" "grep -q -- '--body <!-- update-apps verdict -->' '$LOG'"
+assert "sonarr is reported as commented" "grep -q '^#92 sonarr 1.4.0 -> 1.4.1: commented' '$FIX/out'"
+assert "sonarr exits 0" "[[ $status == 0 ]]"
 
 case_start second-pr-same-app
 pr_fixture 69 kener 4.1.8 4.1.9 "$oid_a" OPEN
@@ -373,20 +373,20 @@ assert "an unknown verdict is refused before gh runs" "[[ $status == 2 ]] && [[ 
 
 case_start dry-run
 pr_fixture 69 kener 4.1.8 4.1.9 "$oid_a" OPEN
-pr_fixture 92 pegaprox 1.4.0 1.4.1 "$oid_b" OPEN
+pr_fixture 92 sonarr 1.4.0 1.4.1 "$oid_b" OPEN
 touch "$FIX/on-main-$oid_a" "$FIX/on-main-$oid_b"
-echo "[$(verdict 69 kener 4.1.8 4.1.9 "$oid_a" safe),$(verdict 92 pegaprox 1.4.0 1.4.1 "$oid_b" safe)]" >"$FIX/verdicts.json"
+echo "[$(verdict 69 kener 4.1.8 4.1.9 "$oid_a" safe),$(verdict 92 sonarr 1.4.0 1.4.1 "$oid_b" safe)]" >"$FIX/verdicts.json"
 status=$(run "$FIX/verdicts.json" --dry-run)
 assert "dry run merges and comments nothing" "! logged 'gh pr merge' && ! logged 'gh pr comment' && ! logged 'git pull'"
-assert "dry run names the action per PR" "grep -q '^#69 kener 4.1.8 -> 4.1.9: would merge' '$FIX/out' && grep -q '^#92 pegaprox 1.4.0 -> 1.4.1: would comment' '$FIX/out'"
+assert "dry run names the action per PR" "grep -q '^#69 kener 4.1.8 -> 4.1.9: would merge' '$FIX/out' && grep -q '^#92 sonarr 1.4.0 -> 1.4.1: would comment' '$FIX/out'"
 assert "dry run exits 0" "[[ $status == 0 ]]"
 
 case_start rerun
 pr_fixture 69 kener 4.1.8 4.1.9 "$oid_a" MERGED
-pr_fixture 92 pegaprox 1.4.0 1.4.1 "$oid_b" OPEN
+pr_fixture 92 sonarr 1.4.0 1.4.1 "$oid_b" OPEN
 touch "$FIX/on-main-$oid_a" "$FIX/on-main-$oid_b"
 sed -i.bak 's/"comments":\[\]/"comments":[{"body":"<!-- update-apps verdict -->\\nnever automerged"}]/' "$FIX/pr-92.json"
-echo "[$(verdict 69 kener 4.1.8 4.1.9 "$oid_a" safe),$(verdict 92 pegaprox 1.4.0 1.4.1 "$oid_b" safe)]" >"$FIX/verdicts.json"
+echo "[$(verdict 69 kener 4.1.8 4.1.9 "$oid_a" safe),$(verdict 92 sonarr 1.4.0 1.4.1 "$oid_b" safe)]" >"$FIX/verdicts.json"
 status=$(run "$FIX/verdicts.json")
 assert "a rerun merges and comments nothing" "! logged 'gh pr merge' && ! logged 'gh pr comment' && ! logged 'git revert'"
 assert "a rerun reports the earlier merge" "grep -q '^#69 kener 4.1.8 -> 4.1.9: merged earlier' '$FIX/out'"

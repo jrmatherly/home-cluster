@@ -6,7 +6,7 @@ sidebar:
 ---
 
 The steps outside the repo that `[volume_backup]` in `cluster.toml` needs, in order. The jobs are in
-Git. Each night they copy these volumes to one R2 bucket and keep 7 days: PegaProx, Network
+Git. Each night they copy these volumes to one R2 bucket and keep 7 days: Network
 Optimizer, AI KB's RustFS files, career-ops and its publish service, CLIProxyAPI and
 Oh-My-CPA, and Bazarr, Maintainerr, Seerr and Tautulli. Two database dumps share the bucket: Assay's, of
 which only the newest is kept, and [Hindsight's](/apps/hindsight/), kept 3 nights because each is over 600 MB.
@@ -14,8 +14,7 @@ which only the newest is kept, and [Hindsight's](/apps/hindsight/), kept 3 night
 ## What it needs first
 
 - `[postgres.backup]`, because the jobs use its endpoint.
-- `cluster.toml` kept somewhere off the admin machine. PegaProx's `DB_KEY` is in the
-  1Password vault, item `pegaprox`. Without `DB_KEY` the PegaProx backup is unreadable.
+- `cluster.toml` kept somewhere off the admin machine.
 
 ## The bucket and token
 
@@ -35,7 +34,7 @@ commit the rendered files, and merge the pull request.
 
 ## First run
 
-Once per CronJob. It is `volume-backup` in `pegaprox`, `network-optimizer`, `rustfs` and
+Once per CronJob. It is `volume-backup` in `network-optimizer`, `rustfs` and
 `career-ops`, and `<app>-volume-backup` for the rest: `publish` in `career-ops`, `cliproxyapi`
 and `oh-my-cpa` in `llms`, and `bazarr`, `maintainerr`, `seerr` and `tautulli` in
 `media`. The two database dumps are `assay-db-dump` in `assay` and `hindsight-db-dump` in
@@ -50,12 +49,10 @@ Expect an object under `volumes/<namespace>/` in the bucket.
 
 ## Prove a restore
 
-A restored PegaProx without its key files returns health 200 and cannot read a single stored
+An app restored without its key files can return health 200 and still not read a single stored
 credential, so health proves nothing. Download the newest tar and run it with no network, because a
-restored app acts on the real Proxmox and UniFi. For PegaProx, open the database with the app's own
-code and the live `DB_KEY`, and read the stored clusters: a wrong key raises an error. For Network
-Optimizer, check `integrity_check`, the app's health, and that the hash of `.credential_key` matches
-the live one. Delete the tars afterwards.
+restored app acts on the real UniFi. For Network Optimizer, check `integrity_check`, the app's
+health, and that the hash of `.credential_key` matches the live one. Delete the tars afterwards.
 
 ## Restore into the cluster
 

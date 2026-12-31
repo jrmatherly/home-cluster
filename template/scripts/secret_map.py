@@ -97,8 +97,6 @@ _FIELDS: list[tuple[str, str, str | None]] = [
     ("kener.mail_from", "kener_smtp", MAIL_FROM),
     ("network_optimizer.app_password", "network_optimizer_enabled", DIGIT_PASSWORD),
     ("network_optimizer.oidc_client_secret", "network_optimizer_oidc", SECRET),
-    ("pegaprox.db_key", "pegaprox_enabled", r'^([A-Za-z0-9_-]{43}=|[0-9a-fA-F]{64})?$'),
-    ("pegaprox.metrics_token", "pegaprox_metrics", SECRET),
     ("actual_budget.oidc_client_secret", "actual_budget_enabled", SECRET),
     ("media.sonarr_api_key", "media_enabled", API_KEY),
     ("media.radarr_api_key", "media_enabled", API_KEY),

@@ -29,7 +29,7 @@ addresses, because this repository is public.
 - **Observability:** kube-prometheus-stack with Grafana and Alertmanager, InfluxDB for
   Network Optimizer's time series, VictoriaLogs for logs, Hubble.
 - **Apps:** a media stack (Sonarr, Radarr, Prowlarr, SABnzbd, Recyclarr, Bazarr, Tautulli, Seerr,
-  Maintainerr), Actual Budget, Kener, Network Optimizer, PegaProx, Radar, Reactive Resume, AI
+  Maintainerr), Actual Budget, Kener, Network Optimizer, Radar, Reactive Resume, AI
   Workspace (with a browserless pod), AI KB (with SearXNG for web search), Langfuse for AI KB's
   and Assay's traces, LocalAI on the GPU node (a chat and an embedding model), CLIProxyAPI, Firecrawl,
   Hindsight, Lockkeep, It's a Plan, Assay with Trommel, career-ops, Open CoWork with its member workspaces and a

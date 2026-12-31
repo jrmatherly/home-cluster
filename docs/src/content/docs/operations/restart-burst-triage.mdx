@@ -23,8 +23,8 @@ Written from that incident; every number below was measured that day.
 The leader-electing set is the fingerprint of an API outage: the four Flux controllers,
 flux-operator, cert-manager and its cainjector, cilium-operator, envoy-gateway, cloudnative-pg,
 plugin-barman-cloud, External Secrets and its cert controller, the ToolHive operator and the NFS CSI
-driver (`kubectl get leases -A`, 2026-12-29; external-dns takes no lease). pocket-id and pegaprox join the list because their liveness probes fail while
-their database or the API is away. None of them is at fault.
+driver (`kubectl get leases -A`, 2026-12-29; external-dns takes no lease). pocket-id joins the list because its liveness probe fails while
+its database is away. None of them is at fault.
 
 ## Read the event from Prometheus
 

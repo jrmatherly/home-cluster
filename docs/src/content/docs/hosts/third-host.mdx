@@ -50,7 +50,7 @@ Follow the install, repository and check sections of the Proxmox hosts page with
 
 1. Target disk: `zfs (RAID0)` on the 250 GB NVMe alone, ashift 12. Set every other disk to `-- do not use --`.
 2. Hostname `<media host name>.<domain>`, static address `<media host address>/22` (the next address after the GPU host and the non-GPU host; pick another if it is taken), gateway `<gateway address>`, DNS `<resolver address>`, the resolver the other two hosts use. Reserve the address in UniFi for the I219-V's MAC first.
-3. After the restart: disable `pve-enterprise`, add No-Subscription, `apt update && apt full-upgrade`, `apt install intel-microcode nfs-kernel-server sudo`, restart. `smartmontools` and `ethtool` ship with Proxmox; `sudo` is for the PegaProx account in step 7.
+3. After the restart: disable `pve-enterprise`, add No-Subscription, `apt update && apt full-upgrade`, `apt install intel-microcode nfs-kernel-server`, restart. `smartmontools` and `ethtool` ship with Proxmox.
 4. The I219-V offload fix. The settings are stanza lines in `/etc/network/interfaces`, which the `sed` below adds; never paste the stanza into a shell. ifupdown2 3.3.0 applies them itself on every boot, and only calls `ethtool` for a value that differs from the running one, so `tso-offload off` is harmless on this driver, which reports TSO fixed off. The NIC is `nic0`, measured with `ls /sys/class/net/vmbr0/brif/`.
 
     ```sh
@@ -75,18 +75,6 @@ Follow the install, repository and check sections of the Proxmox hosts page with
     ```
 
 6. Install the workstation's key, as on the other hosts: `ssh-copy-id root@<media host address>`.
-7. The PegaProx account, the Option B block from [the PegaProx page](/apps/pegaprox/), with the same password as on the other two hosts. Then add the host in PegaProx under Settings, Clusters, Add Cluster, named after the host at add time (the metrics label comes from the add-time name), user `<proxmox service account>@pam`.
-
-    ```sh
-    useradd -m <proxmox service account>
-    passwd <proxmox service account>
-    echo "<proxmox service account> ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/<proxmox service account>
-    chmod 0440 /etc/sudoers.d/<proxmox service account>
-    pveum useradd <proxmox service account>@pam -comment "PegaProx Service Account"
-    pveum aclmod / -user <proxmox service account>@pam -role Administrator
-    visudo -c
-    su - <proxmox service account> -c 'sudo -n true' && echo ok
-    ```
 
 Check.
 
@@ -98,7 +86,6 @@ ethtool -k nic0 | grep -E '^(rx|tx)-checksumming|^generic-(segmentation|receive)
 cat /etc/modprobe.d/zfs.conf            # the value chosen in step 5
 cat /sys/module/zfs/parameters/zfs_arc_max                            # the same value
 zpool status rpool                      # ONLINE, the NVMe alone
-id <proxmox service account> && pveum user list   # the account and its @pam user exist
 ```
 
 ## Phase 4: the media pool

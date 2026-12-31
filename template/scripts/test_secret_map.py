@@ -170,7 +170,6 @@ def test_pattern_rules_are_enforced():
         ("etcd-backup", "SECRET_KEY", "a/b"),
         ("volume-backup", "SECRET_KEY", "a@b"),
         ("langfuse", "ENCRYPTION_KEY", "z" * 64),
-        ("pegaprox", "DB_KEY", "tooshort"),
         ("reactive-resume", "AUTH_SECRET", "x" * 31),
         ("rustfs", "SECRET_KEY", "s" * 31),
         ("redis", "PASSWORD", "x" * 23 + "@"),
