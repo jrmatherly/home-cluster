@@ -1,6 +1,6 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  extends: ["github>home-operations/renovate-presets#12.0.0"],
+  extends: ["github>home-operations/renovate-presets#12.1.0"],
   // No schedule and no minimumReleaseAge anywhere: Jason wants updates applied as soon as they
   // are published (2026-12-20, security). Lock file maintenance runs on Renovate's weekly default.
   // The docs image builds with node:26-alpine's npm 11. npm 12 defaults allow-remote to none and
