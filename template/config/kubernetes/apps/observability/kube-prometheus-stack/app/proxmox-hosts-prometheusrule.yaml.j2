@@ -32,4 +32,21 @@ spec:
             description: >-
               Prometheus cannot scrape node-exporter on Proxmox host {{ $labels.instance }}, so
               its ZFS pools are not being watched.
+        # A timer on each host writes the gauge every minute. The second half catches a timer that
+        # stopped, because the exporter goes on serving the last value. 15 minutes outlast an
+        # update's reboot and a test of the 10-minute rollback.
+        - alert: ProxmoxFirewallOff
+          expr: |
+            proxmox_firewall_on{job="proxmox-hosts"} == 0
+            or on (instance)
+            time() - node_textfile_mtime_seconds{job="proxmox-hosts", file=~".*/proxmox-firewall[.]prom"} > 600
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: The firewall on {{ $labels.instance }} is off or not being checked
+            description: >-
+              Proxmox host {{ $labels.instance }} doesn't drop unwanted traffic, or its check has
+              stopped for 10 minutes, so the admin ports may be open to pods and lab machines. See
+              "The host firewall" on the "Node and host maintenance" page.
 #% endif %#
