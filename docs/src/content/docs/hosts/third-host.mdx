@@ -106,10 +106,10 @@ zpool status rpool                      # ONLINE, the NVMe alone
 
     `build-tank.sh` in the private scripts directory runs the same commands after printing each member's SMART self-test state, as a dry run unless `CONFIRM=yes` is set; run it with `EXCLUDE=<failed member serial> MEMBERS=4`.
 
-2. Export it to the node network as uid 1000.
+2. Export it to `k8s-worker-4` as uid 1000. Every pod that mounts the share runs there. Until 2027-01-01 it went to the whole node network.
 
     ```sh
-    echo '/srv/media <node network CIDR>(rw,sync,no_subtree_check,fsid=100,all_squash,anonuid=1000,anongid=1000)' >> /etc/exports
+    echo '/srv/media <worker-4 address>(rw,sync,no_subtree_check,fsid=100,all_squash,anonuid=1000,anongid=1000)' >> /etc/exports
     exportfs -ra && systemctl enable --now nfs-server
     ```
 
@@ -306,6 +306,6 @@ Check: `snapraid status` reports no errors and six disks; `df -h /srv/media/ext`
 
 - Pool build fails on a member: `smartctl -a` that disk; drop it with `EXCLUDE` and rebuild. With a second member gone, three-wide RAIDZ2 is 4 TB and a bought disk becomes the better answer.
 - Plex shows no `(hw)`: `pct exec 200 -- ls -l /dev/dri` must show `renderD128` with the render group; check the gid in `200.conf` against `getent group render` inside the container.
-- NFS mount refused from a pod: `exportfs -v` on the host and `showmount -e <media host address>` from the workstation; the export must list the node network.
+- NFS mount refused from a pod: `exportfs -v` on the host and `showmount -e <media host address>` from the workstation; the export must list `<worker-4 address>`, and the host firewall must allow it on TCP 2049. `showmount` needs the firewall off.
 - The VM never reaches maintenance mode: UniFi reservation missing, or the MAC in `mkvm` differs from `cluster.toml`.
 - Rollback of the node: `just talos drain k8s-worker-4`, `talosctl -n <worker-4 address> reset --graceful`, `kubectl delete node k8s-worker-4`, remove the block and the BGP neighbor line, `just configure`, and merge the pull request.
