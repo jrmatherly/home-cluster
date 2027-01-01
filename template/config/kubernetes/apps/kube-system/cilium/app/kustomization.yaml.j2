@@ -5,6 +5,9 @@ resources:
   - ./helmrelease.yaml
   - ./ocirepository.yaml
   - ./networks.yaml
+  #% if (observability_enabled and observability.proxmox_hosts) or cilium.bgp.router_addr or unifi_dns_addr %#
+  - ./infrastructure-deny.yaml
+  #% endif %#
   #% if hubble_enabled %#
   - ./hubble-externalsecret.yaml
   - ./hubble-httproute.yaml

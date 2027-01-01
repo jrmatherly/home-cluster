@@ -1,0 +1,57 @@
+#% set router_addrs = [cilium.bgp.router_addr, unifi_dns_addr] | map("string") | select | unique | list %#
+#% if observability_enabled and observability.proxmox_hosts %#
+---
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: deny-proxmox-hosts
+spec:
+  endpointSelector:
+    matchExpressions:
+      # Exempt here because no allow rule overrides a deny: Prometheus scrapes the hosts.
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: NotIn
+        values: ["observability"]
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  egressDeny:
+    - toCIDR:
+        #% for host in observability.proxmox_hosts %#
+        - #{ host }#/32
+        #% endfor %#
+#% endif %#
+#% if router_addrs %#
+---
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: deny-router
+spec:
+  endpointSelector:
+    matchExpressions:
+      # Exempt here because no allow rule overrides a deny: unifi-dns and network-optimizer
+      # sign in to the console.
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: NotIn
+        values: ["network", "network-optimizer"]
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  egressDeny:
+    - toCIDR:
+        #% for addr in router_addrs %#
+        - #{ addr }#/32
+        #% endfor %#
+      # Only the admin ports: cluster DNS forwards to the router.
+      toPorts:
+        - ports:
+            - port: "22"
+              protocol: TCP
+            - port: "80"
+              protocol: TCP
+            - port: "443"
+              protocol: TCP
+            - port: "8443"
+              protocol: TCP
+#% endif %#

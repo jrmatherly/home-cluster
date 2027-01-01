@@ -1,0 +1,51 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: deny-proxmox-hosts
+spec:
+  endpointSelector:
+    matchExpressions:
+      # Exempt here because no allow rule overrides a deny: Prometheus scrapes the hosts.
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: NotIn
+        values: ["observability"]
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  egressDeny:
+    - toCIDR:
+        - 192.168.23.201/32
+        - 192.168.23.202/32
+        - 192.168.23.203/32
+---
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: deny-router
+spec:
+  endpointSelector:
+    matchExpressions:
+      # Exempt here because no allow rule overrides a deny: unifi-dns and network-optimizer
+      # sign in to the console.
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: NotIn
+        values: ["network", "network-optimizer"]
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  egressDeny:
+    - toCIDR:
+        - 192.168.23.254/32
+        - 192.168.1.254/32
+      # Only the admin ports: cluster DNS forwards to the router.
+      toPorts:
+        - ports:
+            - port: "22"
+              protocol: TCP
+            - port: "80"
+              protocol: TCP
+            - port: "443"
+              protocol: TCP
+            - port: "8443"
+              protocol: TCP
