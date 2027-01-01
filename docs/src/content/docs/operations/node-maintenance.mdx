@@ -109,6 +109,23 @@ For a Talos or Kubernetes version upgrade, the `talos-upgrade` Claude skill (`.c
 7. For the non-GPU host: accept the Postgres downtime (see “Reboot the non-GPU host”) or do it when nobody needs the
    cluster.
 
+## Update rhythm
+
+Since 2027-01-01: once a month, all three hosts, one at a time, with `just talos health` passing between them. Within a week for an advisory that a guest or the network can use. Order: the media host, the GPU host, the non-GPU host.
+
+On each host, as part of its reboot runbook:
+
+1. Before anything stops: `apt-get update`, then `apt-get -s dist-upgrade`. Read what it installs and removes. `proxmox-boot-tool kernel list` shows the running kernel, and nothing pinned.
+2. `apt-get -y --download-only dist-upgrade`. On 2027-01-01 the download took 30 seconds on one host and over 7 minutes on another, and that time would otherwise be outage.
+3. Stop the nodes, then `apt full-upgrade`, then the kernel list again: the old kernel is still there. `grub-probe: error: unknown filesystem` in the output did no harm on any host.
+4. Reboot. The host is away for 1 to 1.5 minutes.
+5. Afterwards `uname -r` shows the new kernel, and `apt-get -s dist-upgrade | grep -c '^Inst'` prints 0.
+
+After the last host, look for two leftovers of the move (seen 2027-01-01):
+
+- Flux items that stay "Reconciliation in progress" while others wait on them were cut off when the controller moved. `flux reconcile ks <name> -n <namespace>` on each clears it.
+- Apps that need Pocket ID or a database on the non-GPU host crash until it is back (Langfuse, the Lockkeep gateway). Replace those pods to clear the restart counters, and delete a failed `career-ops-scan-tick` Job.
+
 ## Runbooks
 
 ### Reboot the media host (cp-3, worker-4 and Plex)
@@ -191,7 +208,11 @@ eviction, which deletes their pods with a normal grace period and bypasses the p
 Deleting a primary while its replica is up makes CloudNativePG fail over to the replica rather
 than switch over, and replication is asynchronous, so a write in flight at that instant can be
 lost; then the second drain deletes those new primaries too. Acceptable for a short reboot of a
-home cluster, and not a clean switchover:
+home cluster, and not a clean switchover.
+
+A cleaner way, used 2027-01-01: first `just kube switchover` for every cluster whose primary is on worker-3 and whose replica is on another host. Then `just talos stop-node k8s-worker-2` instead of the two worker-2 lines below: it switches its primaries over, those of the four clusters to worker-3. Only worker-3 then needs the forced drain.
+
+A Windows test machine (VM 100) also runs here. It ignored `qm shutdown` twice, so shut it down inside Windows before worker-3 stops, and run `qm start 100` after the reboot, because it does not start by itself.
 
 ```sh
 just talos health
@@ -207,7 +228,7 @@ just talos stop-node k8s-cp-1          # the three cordoned workers are ignored;
 On the non-GPU host:
 
 ```sh
-for v in 121 132 133 134; do qm status $v; done   # all stopped
+for v in 100 121 132 133 134; do qm status $v; done   # all stopped
 reboot
 ```
 
