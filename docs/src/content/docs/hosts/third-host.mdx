@@ -132,7 +132,7 @@ Check.
 ```sh
 zpool status tank                       # raidz2-0 ONLINE, four disks, no errors
 zfs get compression,atime,recordsize tank/media
-exportfs -v                             # /srv/media to the node network with all_squash
+exportfs -v                             # /srv/media to <worker-4 address> only, with all_squash
 showmount -e localhost
 zpool scrub tank && sleep 60 && zpool status tank   # scrub runs clean on the empty pool
 ```
@@ -306,6 +306,6 @@ Check: `snapraid status` reports no errors and six disks; `df -h /srv/media/ext`
 
 - Pool build fails on a member: `smartctl -a` that disk; drop it with `EXCLUDE` and rebuild. With a second member gone, three-wide RAIDZ2 is 4 TB and a bought disk becomes the better answer.
 - Plex shows no `(hw)`: `pct exec 200 -- ls -l /dev/dri` must show `renderD128` with the render group; check the gid in `200.conf` against `getent group render` inside the container.
-- NFS mount refused from a pod: `exportfs -v` on the host and `showmount -e <media host address>` from the workstation; the export must list `<worker-4 address>`, and the host firewall must allow it on TCP 2049. `showmount` needs the firewall off.
+- NFS mount refused from a pod: `exportfs -v` on the host must list `<worker-4 address>`, and the host firewall must allow it on TCP 2049.
 - The VM never reaches maintenance mode: UniFi reservation missing, or the MAC in `mkvm` differs from `cluster.toml`.
 - Rollback of the node: `just talos drain k8s-worker-4`, `talosctl -n <worker-4 address> reset --graceful`, `kubectl delete node k8s-worker-4`, remove the block and the BGP neighbor line, `just configure`, and merge the pull request.

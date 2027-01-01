@@ -136,7 +136,7 @@ On since 2026-10-31: all three hosts `up`, and `ZfsPoolNotOnline` fired for the 
 What it renders (source, `kube-prometheus-stack/app/`):
 
 - `proxmox-hosts-scrapeconfig.yaml`, a `ScrapeConfig` with the job `proxmox-hosts`, every 60 seconds, one target per address at port 9100. The HelmRelease sets `scrapeConfigSelectorNilUsesHelmValues: false`, so Prometheus picks it up with no label.
-- `proxmox-hosts-prometheusrule.yaml`, the `proxmox-hosts` rule group. `ZfsPoolNotOnline` is critical and fires when `node_zfs_zpool_state{job="proxmox-hosts", state!="online"} == 1` holds for 2 minutes. `ProxmoxHostExporterDown` is a warning and fires when `up{job="proxmox-hosts"} == 0` holds for 10 minutes. `ProxmoxFirewallOff` is a warning and fires when a host's `proxmox_firewall_on` is 0, or was last written over 10 minutes ago, and that holds for 15 minutes. A host that never reported the gauge raises nothing.
+- `proxmox-hosts-prometheusrule.yaml`, the `proxmox-hosts` rule group. `ZfsPoolNotOnline` is critical and fires when `node_zfs_zpool_state{job="proxmox-hosts", state!="online"} == 1` holds for 2 minutes. `ProxmoxHostExporterDown` is a warning and fires when `up{job="proxmox-hosts"} == 0` holds for 10 minutes. `ProxmoxFirewallOff` is a warning and fires when a host that answers has, for 15 minutes, not reported `proxmox_firewall_on` as 1 in a file written in the last 10 minutes. So it also fires for a host without the gauge, such as a rebuilt one.
 
 The zfs collector of node-exporter exposes `node_zfs_zpool_state` as a 1 or 0 gauge per pool and state, with the labels `zpool` and `state` (measured 2026-10-31).
 

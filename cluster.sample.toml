@@ -435,10 +435,12 @@ schematic_id = ""
 # sentry_url = "https://sentry.io"
 
 # Addresses of the Proxmox hosts. Prometheus scrapes node-exporter on port 9100
-# of each, and Alertmanager alerts when a ZFS pool on one is not online (a
-# page needs discord). Each host needs Debian's prometheus-node-exporter
-# package installed, and port 9100 reachable from every node address, because
-# Cilium masquerades pod traffic that leaves the cluster. Needs enabled.
+# of each, and Alertmanager alerts when a ZFS pool on one is not online, or
+# when one does not report that its firewall is on (a page needs discord).
+# Each host needs Debian's prometheus-node-exporter package installed, a timer
+# that writes proxmox_firewall_on for its textfile collector, and port 9100
+# reachable from every node address, because Cilium masquerades pod traffic
+# that leaves the cluster. Needs enabled.
 # OPTIONAL. Example: ["10.10.10.2", "10.10.10.3"]
 
 # proxmox_hosts = []
