@@ -16,7 +16,7 @@
     "@fontsource-variable/inter": "^6.0.0",
     "@fontsource-variable/jetbrains-mono": "^6.0.0",
     "@iconify-json/ph": "^1.2.0",
-    "astro": "7.5.5",
+    "astro": "7.5.8",
     "astro-og-canvas": "^0.13.0",
     "canvaskit-wasm": "^0.42.0",
     "clsx": "^2.1.1",
