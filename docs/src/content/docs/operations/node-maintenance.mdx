@@ -117,10 +117,11 @@ On each host, as part of its reboot runbook:
 
 1. Before anything stops: `apt-get update`, then `apt-get -s dist-upgrade`. Read what it installs and removes. `uname -r` shows the running kernel, and `proxmox-boot-tool kernel list` shows nothing pinned.
 2. `apt-get -y --download-only dist-upgrade`. On 2027-01-01 the download took 30 seconds on one host and over 7 minutes on another, and that time would otherwise be outage.
-3. Stop the nodes and see them stopped with `qm status`. Then `apt full-upgrade`, and the kernel list again: it shows the new kernel and still an older one. `grub-probe: error: unknown filesystem` in the output did no harm on any host.
-4. Directly before the reboot, arm the firewall's rollback with `on`, and after the host is back, `confirm` it (“The host firewall”). Without the `confirm` the firewall goes off 10 minutes after the boot.
+3. Stop the nodes and see them stopped with `qm status`. Arm the firewall's rollback with `on` (“The host firewall”), because the upgrade can change the firewall too. Then `apt full-upgrade`, and the kernel list again: it shows the new kernel and still an older one. `grub-probe: error: unknown filesystem` in the output did no harm on any host.
+4. Directly before the reboot, run `on` again, so that the rollback is armed for the boot.
 5. Reboot. On 2027-01-01 each host was away for 1 to 1.5 minutes. Allow up to five before you go to its screen.
-6. Afterwards `uname -r` shows the new kernel, and `apt-get -s dist-upgrade | grep -c '^Inst'` prints 0.
+6. As soon as SSH answers, `confirm`, before any `resume`. Without it the firewall goes off 10 minutes after the boot.
+7. Afterwards `uname -r` shows the new kernel, and `apt-get -s dist-upgrade | grep -c '^Inst'` prints 0.
 
 After each host, look for two leftovers of the drains (seen 2027-01-01). The first makes `just talos health` fail, so clear it before the next host:
 
@@ -146,9 +147,10 @@ ssh root@<media host address> bash -s -- status < host-firewall.sh
 | `status` | Shows the option, the loaded rules, the admin networks and the rollback. |
 
 - Locked out before the `confirm`: wait. The firewall goes off 10 minutes after `on`, or 10 minutes after the next boot. Seen on the media host on 2027-01-01; the case with a reboot only in a container.
+- Locked out after the `confirm`: nothing switches it off by itself. Run `/usr/local/sbin/fw-off` at the host's own screen. That is why an update or a rule change always arms the rollback first.
 - To change a rule: `off`, edit the script, `rules`, `on`, then `confirm` over a new connection.
 - Never set `nftables: 0` as a way back. Proxmox's older firewall then takes over and can drop guest traffic ([Proxmox bug 8268](https://bugzilla.proxmox.com/show_bug.cgi?id=8268)). Use `off`.
-- `ProxmoxFirewallOff` fires: the firewall was off for 15 minutes, or its check stopped ([Proxmox hosts and ZFS](/apps/grafana-plugins/#proxmox-hosts-and-zfs)). Run `status`. With the option off, a `confirm` was probably missed: `on`, then `confirm`. With the option on and no rules loaded, `journalctl -u proxmox-firewall` shows why. With both fine, check `systemctl status fw-metric.timer`.
+- `ProxmoxFirewallOff` fires: the host has not reported a firewall that is on, for 15 minutes or, when only the check stopped, about 25 ([Proxmox hosts and ZFS](/apps/grafana-plugins/#proxmox-hosts-and-zfs)). Run `status`. With the option off, a `confirm` was probably missed: `on`, then `confirm`. With the option on and no rules loaded, look at the `service` line: `disabled` means the rollback could not set the option (`journalctl -t fw-off`), so run `on`, then `confirm`. Otherwise `journalctl -u proxmox-firewall` shows why. With everything fine there, check `systemctl status fw-metric.timer`. On a rebuilt host, run `node-exporter.sh apply`, then `rules`, `on` and `confirm`.
 
 ## Runbooks
 
@@ -172,7 +174,8 @@ reboot
 ```
 
 Wait for the host (1 to 1.5 minutes on 2027-01-01, allow up to five; `ssh` answers again). VM 123, VM 135 and LXC 200
-autostart. Control plane first on the way back so etcd is at three members before the worker's
+autostart. After a monthly update, `confirm` the firewall first: the `resume` commands can outlast its 10 minutes.
+Control plane first on the way back so etcd is at three members before the worker's
 pods start:
 
 ```sh
@@ -205,7 +208,7 @@ just talos stop-node k8s-gpu-1
 just talos stop-node k8s-cp-2          # gpu-1 is cordoned and NotReady by now, which the preflight accepts
 ```
 
-On the GPU host: `qm status 131; qm status 122` both stopped, then, if this is the monthly update, `apt full-upgrade` and arm the firewall's rollback (“Update rhythm”), then `reboot`. After it is back:
+On the GPU host: `qm status 131; qm status 122` both stopped, then, if this is the monthly update, `apt full-upgrade` and arm the firewall's rollback (“Update rhythm”), then `reboot`. After a monthly update, `confirm` the firewall first: the `resume` commands can outlast its 10 minutes. Then:
 
 ```sh
 just talos resume k8s-cp-2             # waits for etcd on this node
@@ -263,7 +266,7 @@ for v in 100 121 132 133 134; do qm status $v; done   # all stopped
 reboot
 ```
 
-After the host is back (1 to 1.5 minutes on 2027-01-01, allow up to five; the control plane needs a minute more to rejoin etcd), start the Windows machine on it with `qm start 100`, because it does not start by itself. Then:
+After the host is back (1 to 1.5 minutes on 2027-01-01, allow up to five; the control plane needs a minute more to rejoin etcd), `confirm` the firewall if this was a monthly update, because the `resume` commands can outlast its 10 minutes. Start the Windows machine on it with `qm start 100`, because it does not start by itself. Then:
 
 ```sh
 just talos resume k8s-cp-1             # waits for etcd on this node
