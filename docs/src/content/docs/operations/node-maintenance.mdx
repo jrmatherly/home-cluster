@@ -13,7 +13,7 @@ and took the whole cluster down for three minutes.
 
 | Host             | Address                  | Guests                                                                                 | What a reboot costs                                                                                                                                            |
 | --- | --- | --- | --- |
-| The non-GPU host | `<non-GPU host address>` | VM 121 `k8s-cp-1`, VM 132 `k8s-worker-1`, VM 133 `k8s-worker-2`, VM 134 `k8s-worker-3` | The three workers' local volumes wait. A Postgres cluster with both instances on worker-2 and worker-3 is down, and so is `ai-kb-db` when its one instance is here (check as in "Reboot the non-GPU host"). Quorum holds. |
+| The non-GPU host | `<non-GPU host address>` | VM 121 `k8s-cp-1`, VM 132 `k8s-worker-1`, VM 133 `k8s-worker-2`, VM 134 `k8s-worker-3`, VM 100 (Windows test machine) | The three workers' local volumes wait. A Postgres cluster with both instances on worker-2 and worker-3 is down, and so is `ai-kb-db` when its one instance is here (check as in "Reboot the non-GPU host"). Quorum holds. |
 | The GPU host     | `<GPU host address>`     | VM 122 `k8s-cp-2`, VM 131 `k8s-gpu-1`                                                  | LocalAI (GPU), Alertmanager, Kener's and Firecrawl's Redis and career-ops' publish service wait, all pinned to gpu-1. Quorum holds.                                                                              |
 | The media host   | `<media host address>`   | VM 123 `k8s-cp-3`, VM 135 `k8s-worker-4`, LXC 200 Plex                                 | The media stack (pinned by nodeSelector) and Plex wait. Quorum holds.                                                                                          |
 
@@ -115,15 +115,15 @@ Since 2027-01-01: once a month, all three hosts, one at a time, with `just talos
 
 On each host, as part of its reboot runbook:
 
-1. Before anything stops: `apt-get update`, then `apt-get -s dist-upgrade`. Read what it installs and removes. `proxmox-boot-tool kernel list` shows the running kernel, and nothing pinned.
+1. Before anything stops: `apt-get update`, then `apt-get -s dist-upgrade`. Read what it installs and removes. `uname -r` shows the running kernel, and `proxmox-boot-tool kernel list` shows nothing pinned.
 2. `apt-get -y --download-only dist-upgrade`. On 2027-01-01 the download took 30 seconds on one host and over 7 minutes on another, and that time would otherwise be outage.
-3. Stop the nodes, then `apt full-upgrade`, then the kernel list again: the old kernel is still there. `grub-probe: error: unknown filesystem` in the output did no harm on any host.
-4. Reboot. The host is away for 1 to 1.5 minutes.
+3. Stop the nodes and see them stopped with `qm status`. Then `apt full-upgrade`, and the kernel list again: it shows the new kernel and still an older one. `grub-probe: error: unknown filesystem` in the output did no harm on any host.
+4. Reboot. On 2027-01-01 each host was away for 1 to 1.5 minutes. Allow up to five before you go to its screen.
 5. Afterwards `uname -r` shows the new kernel, and `apt-get -s dist-upgrade | grep -c '^Inst'` prints 0.
 
-After the last host, look for two leftovers of the move (seen 2027-01-01):
+After each host, look for two leftovers of the drains (seen 2027-01-01). The first makes `just talos health` fail, so clear it before the next host:
 
-- Flux items that stay "Reconciliation in progress" while others wait on them were cut off when the controller moved. `flux reconcile ks <name> -n <namespace>` on each clears it.
+- Flux items that stay "Reconciliation in progress" while others wait on them were cut off when the controller moved. `flux reconcile ks <name> -n <namespace>` on each clears it (`hr` for a HelmRelease).
 - Apps that need Pocket ID or a database on the non-GPU host crash until it is back (Langfuse, the Lockkeep gateway). Replace those pods to clear the restart counters, and delete a failed `career-ops-scan-tick` Job.
 
 ## Runbooks
@@ -143,10 +143,11 @@ On the media host:
 ```sh
 pct shutdown 200 --timeout 60
 qm status 123; qm status 135; pct status 200          # all stopped
+# monthly update: `apt full-upgrade` here, see "Update rhythm"
 reboot
 ```
 
-Wait for the host (about three to four minutes; `ssh` answers again). VM 123, VM 135 and LXC 200
+Wait for the host (1 to 1.5 minutes on 2027-01-01, allow up to five; `ssh` answers again). VM 123, VM 135 and LXC 200
 autostart. Control plane first on the way back so etcd is at three members before the worker's
 pods start:
 
@@ -180,7 +181,7 @@ just talos stop-node k8s-gpu-1
 just talos stop-node k8s-cp-2          # gpu-1 is cordoned and NotReady by now, which the preflight accepts
 ```
 
-On the GPU host: `qm status 131; qm status 122` both stopped, then `reboot`. After it is back:
+On the GPU host: `qm status 131; qm status 122` both stopped, then `apt full-upgrade` if this is the monthly update (“Update rhythm”), then `reboot`. After it is back:
 
 ```sh
 just talos resume k8s-cp-2             # waits for etcd on this node
@@ -195,44 +196,50 @@ Control plane first on the way back so etcd is at three members before the worke
 Quorum holds (cp-2 and cp-3 stay up), so the API keeps answering throughout. Before 2026-10-10 this
 host also ran cp-2 and every reboot lost quorum; “One control plane per host” below records the move.
 
-Postgres on this host, read 2026-12-24: four clusters (matherlynet, pocket-id, radar,
+Postgres on this host, read 2027-01-01: four clusters (matherlynet, pocket-id, radar,
 reactive-resume) have both instances on worker-2 and worker-3, the same four as on 2026-10-10, and
 `ai-kb-db` has its one instance on worker-3. Check the placement again before this reboot, with
 `kubectl get pods -A -l cnpg.io/cluster -o wide`, because `just kube primaries` leaves the replicas
-out. These clusters are down for the reboot whatever you do, and `just talos drain` on those two
-nodes would only move primaries between two nodes that are both about to stop (the second drain then
-fails with "No Ready replica on another node to promote"). The other clusters keep serving from
-gpu-1 or worker-4. The data is safe: the instances restart on their
-volumes when the nodes return and the apps reconnect. So worker-2 and worker-3 are drained without
-eviction, which deletes their pods with a normal grace period and bypasses the primary budgets.
-Deleting a primary while its replica is up makes CloudNativePG fail over to the replica rather
-than switch over, and replication is asynchronous, so a write in flight at that instant can be
-lost; then the second drain deletes those new primaries too. Acceptable for a short reboot of a
-home cluster, and not a clean switchover.
+out. These clusters are down for the reboot whatever you do. The other clusters keep serving from
+gpu-1 or worker-4. The data is safe: the instances restart on their volumes when the nodes return
+and the apps reconnect.
 
-A cleaner way, used 2027-01-01: first `just kube switchover` for every cluster whose primary is on worker-3 and whose replica is on another host. Then `just talos stop-node k8s-worker-2` instead of the two worker-2 lines below: it switches its primaries over, those of the four clusters to worker-3. Only worker-3 then needs the forced drain.
+The switchovers and the single forced drain below were used on 2027-01-01; the operator check was
+added after it. `stop-node` on worker-2 moves the four clusters' primaries
+to worker-3 with a clean switchover. Worker-3 then holds the last instance of each, and a normal
+drain would stop with "No Ready replica on another node to promote". So only worker-3 is drained
+without eviction, which deletes its pods with a normal grace period and bypasses the primary
+budgets.
 
-A Windows test machine (VM 100) also runs here. It ignored `qm shutdown` twice, so shut it down inside Windows before worker-3 stops, and run `qm start 100` after the reboot, because it does not start by itself.
+A Windows test machine (VM 100) also runs here. It ignored `qm shutdown` twice on 2027-01-01, so shut it down inside Windows.
 
 ```sh
 just talos health
 kubectl get pods -A -l cnpg.io/cluster -o wide   # confirm the placement above still holds
+just kube switchover <cluster> <namespace>       # for each primary on worker-3 whose replica is on another host
 just talos stop-node k8s-worker-1      # Prometheus, VictoriaLogs, Network Optimizer, RustFS, CLIProxyAPI, career-ops and AI KB's Redis go Pending
-kubectl drain k8s-worker-2 --ignore-daemonsets --delete-emptydir-data --disable-eviction --timeout=5m
-talosctl -n <worker-2 address> shutdown
+kubectl -n cnpg-system get pods        # the operator must be Ready again: the next switchovers need it
+just talos stop-node k8s-worker-2      # the four clusters' primaries move to worker-3
+# shut VM 100 down inside Windows now
 kubectl drain k8s-worker-3 --ignore-daemonsets --delete-emptydir-data --disable-eviction --timeout=5m
 talosctl -n <worker-3 address> shutdown
 just talos stop-node k8s-cp-1          # the three cordoned workers are ignored; cp-2 and cp-3 are checked
 ```
 
+If `stop-node k8s-worker-2` stops with "No Ready replica on another node to promote", that cluster's
+other instance is already down. Take worker-2 down like worker-3 instead: the same `kubectl drain`
+line, then `talosctl -n <worker-2 address> shutdown`. If a replica is still up at that point, CloudNativePG fails
+over to it, and a write in flight can be lost.
+
 On the non-GPU host:
 
 ```sh
 for v in 100 121 132 133 134; do qm status $v; done   # all stopped
+# monthly update: `apt full-upgrade` here, see "Update rhythm"
 reboot
 ```
 
-After the host is back (five minutes; the control plane needs a minute to rejoin etcd):
+After the host is back (1 to 1.5 minutes on 2027-01-01, allow up to five; the control plane needs a minute more to rejoin etcd), start the Windows machine on it with `qm start 100`, because it does not start by itself. Then:
 
 ```sh
 just talos resume k8s-cp-1             # waits for etcd on this node
@@ -251,7 +258,7 @@ Only the last `health` counts. `resume` does not run it, but it does wait up to 
 
 ### Reboot all three hosts
 
-One at a time, in any order, and `just talos health` must pass between hosts: the media host,
+One at a time, in this order, and `just talos health` must pass between hosts: the media host,
 the GPU host, the non-GPU host.
 
 <Aside type="caution" title="Never two hosts down together">
@@ -369,7 +376,7 @@ the history.
   recipes would want keys and a prompt. The map plus three host commands cover it. If this
   becomes weekly, add `proxmox_host` and `vmid` to the node schema and generate “The map” from it.
 - Moving a control plane with a `just` recipe. “One control plane per host” is the procedure by hand.
-- A no-eviction mode for `just talos drain`. “Reboot the non-GPU host” needs it twice, by hand. If non-GPU host reboots
+- A no-eviction mode for `just talos drain`. “Reboot the non-GPU host” needs it once, by hand. If non-GPU host reboots
   become routine, add an `eviction='on'` argument rather than keep typing the `kubectl drain` line.
 - Spreading each Postgres cluster across hosts. CloudNativePG's anti-affinity is per node, and the
   scheduler has no idea which VM shares a host, so on 2026-10-10 four clusters sat entirely on the non-GPU
