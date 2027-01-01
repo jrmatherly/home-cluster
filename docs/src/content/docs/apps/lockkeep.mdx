@@ -7,7 +7,7 @@ sidebar:
 
 This guide takes Lockkeep from the templates in Git to a first answer in Claude Code. Lockkeep is a console that configures a Claude apps gateway, which people sign in to with Claude Code. The deployment is in Git: the `[lockkeep]` section of `cluster.toml` and `kubernetes/apps/lockkeep/`.
 
-## Status on 2026-12-30
+## Status on 2026-12-31
 
 | Step | State |
 | --- | --- |
@@ -19,7 +19,7 @@ This guide takes Lockkeep from the templates in Git to a first answer in Claude 
 | Database switchover and restore | Passed on 2026-12-29: the gateway was not ready for about 5 seconds, and the newest backup restored into a second cluster in two and a half minutes, with the same number of rows in every table |
 | A session open across a renewal | Not tested yet |
 
-This is a trial for one person. The console runs release candidate 0.2.0rc1 and the gateway 0.1.1, because nothing in the gateway has changed since.
+This is a trial for one person. The console runs release candidate 0.2.0rc2 and the gateway 0.1.1, because nothing in the gateway has changed since.
 
 ## What it is
 
@@ -203,9 +203,11 @@ kubectl get backups -n lockkeep
 
 Then move both images to the same release in one pull request. If only comments and guides changed under `gateway/` in Lockkeep, the gateway image can stay. A new console or gateway can change the database, so never start an older console on a changed one.
 
-To go back from 0.2.0rc1 or 0.1.2, pin the older console image. To go back from 0.1.1, pin both older images. None of these releases changed the database.
+To go back from 0.2.0rc2, 0.2.0rc1 or 0.1.2, pin the older console image. To go back from 0.1.1, pin both older images. None of these releases changed the database.
 
-0.1.2 doesn't know the setting **Where these settings apply** and ignores it without a word. If you changed it in 0.2.0rc1, on **Managed policy** under **Gateway lane**, choose **Terminal and editors** again and publish before you go back.
+0.2.0rc2 added settings to **Managed policy**: `disableAutoMode`, `allowManagedPermissionRulesOnly`, `disableSideloadFlags`, `cleanupPeriodDays` and `sandbox`. 0.2.0rc1 refuses them as unknown. If you used one, publish a version without it before you go back.
+
+0.1.2 doesn't know the setting **Where these settings apply** and ignores it without a word. If you changed it, on **Managed policy** under **Gateway lane**, choose **Terminal and editors** again and publish before you go back.
 
 After a release that did change it, restore the database as it was before the update, and pin both older images. Use [these steps](/operations/disaster-recovery/#lost-a-database), and add a `recoveryTarget` with a `targetTime` between the backup and the update under `bootstrap.recovery`. Without it, the restore also replays what the new release changed. This has not been rehearsed: the restore test on 2026-12-29 used the newest backup, without a `targetTime`.
 
