@@ -196,20 +196,22 @@ def test_the_gateways_certificate_is_on_the_shared_listener(public_docs):
     assert "profile" not in named["ClusterIssuer", certificate["issuerRef"]["name"]]["acme"]
 
 
-def test_the_refused_model_alert_reads_the_gateways_log(public_docs, docs):
-    # The alert finds the log by these two names, so a rename would silence it without an error.
+def test_the_alerts_read_the_gateways_log(public_docs, docs):
+    # The alerts find the log by these two names, so a rename would silence it without an error.
     [alerts] = [
         doc["spec"]["values"]["server"]["config"]["alerts"]
         for doc in public_docs
         if doc["kind"] == "HelmRelease" and doc["metadata"]["name"] == "vmalert"
     ]
-    [expr] = [
-        rule["expr"]
+    exprs = {
+        rule["alert"]: rule["expr"]
         for group in alerts["groups"]
         for rule in group["rules"]
-        if rule["alert"] == "LockkeepModelRefused"
-    ]
+        if rule["alert"].startswith("Lockkeep")
+    }
+    assert set(exprs) == {"LockkeepModelRefused", "LockkeepSpendBlocked"}
     [container] = docs["Deployment", "gateway"]["spec"]["template"]["spec"]["containers"]
     namespace = docs["Kustomization", "lockkeep"]["spec"]["targetNamespace"]
     name = container["name"]
-    assert f'{{kubernetes.pod_namespace="{namespace}",kubernetes.container_name="{name}"}}' in expr
+    stream = f'{{kubernetes.pod_namespace="{namespace}",kubernetes.container_name="{name}"}}'
+    assert all(stream in expr for expr in exprs.values())

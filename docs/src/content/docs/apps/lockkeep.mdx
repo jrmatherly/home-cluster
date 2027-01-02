@@ -179,7 +179,7 @@ kubectl rollout restart deployment/gateway -n lockkeep
 
 A new `CPA_GATEWAY_TOKEN` goes into the settings of the proxy's `gateway-identity` plugin too. Wait until the Secret has it, change the plugin, and restart the gateway right after. The proxy doesn't accept the token of a gateway pod that still has the other value.
 
-One pod restarts after the other, so the gateway keeps answering. An answer that is still running about 30 seconds after its pod was told to stop is cut.
+One pod restarts after the other, so the gateway keeps answering. An answer that is still running about 30 seconds after its pod was told to stop is cut. Within the hour, Flux removes the mark that the restart command left, and both pods restart a second time.
 
 While no gateway pod is `1/1`, a restart can't finish. Stop and start the gateway instead:
 

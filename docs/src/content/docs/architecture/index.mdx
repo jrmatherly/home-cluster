@@ -153,7 +153,7 @@ data source. `fluent-bit` stores every Kubernetes Event there too, since the API
 hour, and has two inputs for the service and kernel logs Talos ships, which each node dials on
 loopback through a NodePort that a policy closes to everything but the nodes. With Lockkeep on,
 `vmalert` checks the stored logs every 5 minutes and tells Alertmanager when every request for one of
-its models fails.
+its models fails or a spend limit refuses a request.
 
 Grafana plugins come in two ways. The bundled data source plugins update through the chart's
 `shadowBundledPlugins: true` and `preinstall_auto_update`. Keep the first on: without it the updater
