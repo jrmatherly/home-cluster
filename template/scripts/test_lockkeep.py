@@ -166,6 +166,7 @@ def test_the_proxy_seed_knows_the_gateway_by_its_token_only(docs):
         re.sub(r"(?m)^\s*\{\{-.*\}\}$", "", proxy["target"]["template"]["data"]["config.yaml"])
     )
     plugins = seed["plugins"]
+    assert plugins["enabled"] is True
     assert plugins["configs"]["gateway-identity"] == {
         "enabled": True,
         "secret": "{{ .CPA_GATEWAY_TOKEN }}",

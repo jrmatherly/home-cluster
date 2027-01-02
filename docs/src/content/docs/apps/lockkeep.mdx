@@ -7,7 +7,7 @@ sidebar:
 
 This guide takes Lockkeep from the templates in Git to a first answer in Claude Code. Lockkeep is a console that configures a Claude apps gateway, which people sign in to with Claude Code. The deployment is in Git: the `[lockkeep]` section of `cluster.toml` and `kubernetes/apps/lockkeep/`.
 
-## Status on 2026-12-31
+## Status on 2027-01-01
 
 | Step | State |
 | --- | --- |
@@ -35,7 +35,7 @@ Whoever controls the console can change what runs on people's computers. Keep th
 
 ## Prepare Pocket ID
 
-1. Create the group `lockkeep_admins`. Tick "Email address is verified" for each member.
+1. Create the group `lockkeep_admins`. Tick "Email address is verified" for each member. Before a second person uses the gateway, turn off "Allow users to edit their own account details", because the email decides whose usage is whose.
 2. Create two confidential OIDC clients, both restricted to that group:
 
 | Client | Callback URL | Where its ID goes |
@@ -58,14 +58,14 @@ Create the item `lockkeep` before you turn the section on ([External Secrets and
 
 ## Let the gateway into the proxy
 
-The proxy refuses the gateway until this plugin runs. In Oh-My-CPA, which must be newer than 1.14.0 and needs its [Pocket ID sign-in](/apps/cliproxyapi/):
+The proxy refuses the gateway until this plugin runs. This step needs `[cliproxyapi]` already running with `ohmycpa = true`. In Oh-My-CPA, which must be newer than 1.14.0 and needs its [Pocket ID sign-in](/apps/cliproxyapi/):
 
 1. On **Plugin Management**, **Settings**, add the source that ends in `cpa-gateway-identity/main/registry.json`, and save. Its full address is under `store-sources` in `template/config/kubernetes/apps/llms/cliproxyapi/app/externalsecret.yaml.j2`. A proxy that started with `[lockkeep]` on has it already.
-2. In the **Plugin Store**, install **Gateway identity**.
+2. In the **Plugin Store**, install **Gateway identity**. Type `gateway-identity` to confirm, because the plugin comes from a third-party source.
 3. Open the plugin's settings, enter the value of `CPA_GATEWAY_TOKEN` as `secret`, and save. Git fills it in only on a proxy that starts with an empty volume.
 4. Restart the proxy with `kubectl rollout restart deployment/cliproxyapi -n llms`.
 
-Each call then carries the person's email and sign-in ID to the proxy. The proxy doesn't pass them on to Anthropic, but its error logs show the email, and every plugin in the proxy can read both and the token.
+After the setup below, each call carries the person's email and sign-in ID to the proxy. The proxy doesn't pass them on to Anthropic, but its error logs show the email, and every plugin in the proxy can read both and the token.
 
 ## Turn it on
 
@@ -136,6 +136,12 @@ kubectl logs -n lockkeep -l app.kubernetes.io/controller=gateway --tail=-1 | gre
 
 The first must never print `200`: without a session it is a redirect to Pocket ID, and in a signed-in browser the page is a 404. The second prints `200`. The last shows your computer's own address as `client_ip` once you have signed in.
 
+Then send one message from Claude Code, and sign in to Oh-My-CPA with Pocket ID. That sign-in needs the group `ohmycpa_admins`, and it links your calls to you, earlier ones included. Until somebody has signed in there, their calls show a mask in place of the name. Open the request in **Request Records**, and look at **Access path** under **Raw fields**:
+
+- `plugin:gateway-identity:gateway` is right.
+- `config-inline` means that `PROVIDER_PROXY_KEY` is a client key in the proxy. Delete it there.
+- If there is no such request, the proxy refused it. Check that the plugin runs, that the token is the same on both sides, and that the active version has the lines of step 5.
+
 ## Use it from Claude Code
 
 Give the gateway a profile of its own. Its policy allows only managed MCP servers, and Claude Code exits at its start while the gateway can't be reached, so it doesn't belong in the everyday settings. In a new folder `~/.claude-lockkeep`, write `settings.json`:
@@ -199,7 +205,7 @@ If a mistake in Lockkeep's sign-in or admin group locks everybody out, open the 
 These pages can't correct everything:
 
 - **The client secret** has no field here, and the gateway keeps the one that it has. If it is wrong, [change `OIDC_CLIENT_SECRET`](#change-a-key) before step 3.
-- **The gateway's address and `access_control`** need an earlier version. On the same page, under **Go back to an earlier version**, choose the last one from before the mistake. Everything in the config goes back to it, also model providers and policies. Then go on with step 4.
+- **The gateway's address and `access_control`** need an earlier version. On the same page, under **Go back to an earlier version**, choose the last one from before the mistake. Everything in the config goes back to it, also model providers and policies. The proxy refuses a version that doesn't send the token, so first read the end of [Update it and go back](#update-it-and-go-back). Then go on with step 4.
 
 If only the login in front of the console is broken, do step 1, and then go around that login. Leave this command running:
 
@@ -234,7 +240,7 @@ To go back from 0.2.0, 0.2.0rc2, 0.2.0rc1 or 0.1.2, pin the older console image.
 
 After a release that did change it, restore the database as it was before the update, and pin both older images. Use [these steps](/operations/disaster-recovery/#lost-a-database), and add a `recoveryTarget` with a `targetTime` between the backup and the update under `bootstrap.recovery`. Without it, the restore also replays what the new release changed. This has not been rehearsed: the restore test on 2026-12-29 used the newest backup, without a `targetTime`.
 
-A version of the gateway's config without `forward_user_identity` and the `x-gateway-token` header gets 401 from the proxy. Before you go back to such a version, add the value of `PROVIDER_PROXY_KEY` as a client key in Oh-My-CPA. Calls then count for that key.
+A version of the gateway's config without `forward_user_identity` and the `x-gateway-token` header gets 401 from the proxy. Before you go back to such a version, add the value of `PROVIDER_PROXY_KEY` as a client key in Oh-My-CPA. Calls then count for that key, so delete it again when you return to a version that sends the token.
 
 ## Turn it off
 

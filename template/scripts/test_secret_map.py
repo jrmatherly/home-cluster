@@ -224,6 +224,7 @@ def test_each_env_key_is_a_field():
         ("langfuse", "RUSTFS_ACCESS_KEY", "rustfs", "ACCESS_KEY"),
         ("langfuse", "RUSTFS_ACCESS_KEY", "ai-kb", "RUSTFS_ACCESS_KEY"),
         ("itsaplan", "RUSTFS_ACCESS_KEY", "langfuse", "RUSTFS_ACCESS_KEY"),
+        ("lockkeep", "PROVIDER_PROXY_KEY", "cliproxyapi", "API_KEY"),
     ],
 )
 def test_separate_accounts_must_not_share_a_value(item, label, other_item, other_label):

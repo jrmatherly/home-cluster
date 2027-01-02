@@ -51,7 +51,7 @@ spec:
           # gateway's workload listener (:10444), never the public address.
           #% if lockkeep_enabled %#
           # The model proxy's name is here because it leads elsewhere on the internet, and
-          # Lockkeep's gateway must not send its key there when the UniFi console is down.
+          # Lockkeep's gateway must not send its token there when the UniFi console is down.
           #% endif %#
           - name: hosts
             configBlock: |-
