@@ -2,10 +2,10 @@
 
 import pytest
 
-NAMESPACE = "k8s:io.kubernetes.pod.namespace"
+# The `network` namespace also holds the tunnel and the gateways, so the router exempts apps.
 EXEMPT = {
-    "deny-proxmox-hosts": {"observability"},
-    "deny-router": {"network", "network-optimizer"},
+    "deny-proxmox-hosts": ("k8s:io.kubernetes.pod.namespace", {"observability"}),
+    "deny-router": ("k8s:app.kubernetes.io/instance", {"unifi-dns", "network-optimizer"}),
 }
 
 
@@ -19,10 +19,11 @@ def policies(public_docs):
 
 
 @pytest.mark.parametrize("name", sorted(EXEMPT))
-def test_only_the_named_namespaces_are_exempt(policies, name):
+def test_only_the_named_workloads_are_exempt(policies, name):
+    key, exempt = EXEMPT[name]
     [rule] = policies[name]["endpointSelector"]["matchExpressions"]
-    assert (rule["key"], rule["operator"]) == (NAMESPACE, "NotIn")
-    assert set(rule["values"]) == EXEMPT[name]
+    assert (rule["key"], rule["operator"]) == (key, "NotIn")
+    assert set(rule["values"]) == exempt
 
 
 @pytest.mark.parametrize("name", sorted(EXEMPT))
