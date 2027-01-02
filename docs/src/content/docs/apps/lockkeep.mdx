@@ -61,7 +61,7 @@ Create the item `lockkeep` before you turn the section on ([External Secrets and
 The proxy refuses the gateway until this plugin runs. This step needs `[cliproxyapi]` already running with `ohmycpa = true`. In Oh-My-CPA, which must be newer than 1.14.0 and needs its [Pocket ID sign-in](/apps/cliproxyapi/):
 
 1. On **Plugin Management**, **Settings**, add the source that ends in `cpa-gateway-identity/main/registry.json`, and save. Its full address is under `store-sources` in `template/config/kubernetes/apps/llms/cliproxyapi/app/externalsecret.yaml.j2`. A proxy that started with `[lockkeep]` on has it already.
-2. In the **Plugin Store**, install **Gateway identity**. Type `gateway-identity` to confirm, because the plugin comes from a third-party source.
+2. In the **Plugin Store**, install **Gateway identity**. Before Oh-My-CPA 1.17.0, type `gateway-identity` to confirm.
 3. Open the plugin's settings, enter the value of `CPA_GATEWAY_TOKEN` as `secret`, and save. Git fills it in only on a proxy that starts with an empty volume.
 4. Restart the proxy with `kubectl rollout restart deployment/cliproxyapi -n llms`.
 
