@@ -203,15 +203,20 @@ def test_the_alerts_read_the_gateways_log(public_docs, docs):
         for doc in public_docs
         if doc["kind"] == "HelmRelease" and doc["metadata"]["name"] == "vmalert"
     ]
-    exprs = {
-        rule["alert"]: rule["expr"]
+    rules = {
+        rule["alert"]: rule
         for group in alerts["groups"]
         for rule in group["rules"]
         if rule["alert"].startswith("Lockkeep")
     }
-    assert set(exprs) == {"LockkeepModelRefused", "LockkeepSpendBlocked"}
+    assert set(rules) == {"LockkeepModelRefused", "LockkeepSpendBlocked"}
     [container] = docs["Deployment", "gateway"]["spec"]["template"]["spec"]["containers"]
     namespace = docs["Kustomization", "lockkeep"]["spec"]["targetNamespace"]
     name = container["name"]
     stream = f'{{kubernetes.pod_namespace="{namespace}",kubernetes.container_name="{name}"}}'
-    assert all(stream in expr for expr in exprs.values())
+    for rule in rules.values():
+        assert stream in rule["expr"]
+        # vmalert prints a label that the query doesn't return as an empty text.
+        [grouped] = re.findall(r"stats by \((.+?)\)", rule["expr"])
+        printed = re.findall(r"\$labels\.(\w+)", str(rule["annotations"]))
+        assert set(printed) <= set(grouped.split(", "))
