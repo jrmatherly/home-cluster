@@ -147,11 +147,13 @@ kubectl get certificate claude-gateway -n network -o jsonpath='{.status.renewalT
 
 ## Change a key
 
-Change the field in the vault item. For `PROVIDER_PROXY_KEY`, make the new key in Oh-My-CPA first, or every model call fails. Once the `gateway-identity` plugin checks `CPA_GATEWAY_TOKEN`, change it in the plugin's settings at the same time. The Secret follows within an hour. The console restarts by itself, and the gateway doesn't:
+Change the field in the vault item. For `PROVIDER_PROXY_KEY`, make the new key in Oh-My-CPA first, or every model call fails. The Secret follows within an hour. The console restarts by itself, and the gateway doesn't:
 
 ```sh
 kubectl rollout restart deployment/gateway -n lockkeep
 ```
+
+Once the proxy's `gateway-identity` plugin checks `CPA_GATEWAY_TOKEN`, a new value goes into the plugin's settings too. Wait until the Secret has it, change the plugin, and restart the gateway right after. The proxy doesn't accept the token of a gateway pod that still has the other value.
 
 One pod restarts after the other, so the gateway keeps answering. An answer that is still running about 30 seconds after its pod was told to stop is cut.
 

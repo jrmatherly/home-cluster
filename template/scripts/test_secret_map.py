@@ -190,6 +190,7 @@ def test_pattern_rules_are_enforced():
         ("matherlynet", "MAIL_FROM", "a$b@example.com"),
         ("cliproxyapi", "OHMYCPA_MASTER_KEY", "x" * 64),
         ("lockkeep", "CPA_GATEWAY_TOKEN", "x" * 31),
+        ("lockkeep", "CPA_GATEWAY_TOKEN", "x" * 31 + "-"),
         ("assay", "BETTER_AUTH_SECRET", "x" * 31),
         ("assay", "BYOK_ENCRYPTION_KEY", "x" * 31),
         ("assay", "SMTP_SECURE", "1"),

@@ -1105,8 +1105,9 @@ schematic_id = ""
 # ID, create the group ohmycpa_admins and a confidential client restricted to
 # it, with the callback URL
 # https://llms-mgmt.<domain.name>/api/auth/oidc/callback. Members sign in as
-# Admin. Put the client's secret in the vault field OHMYCPA_OIDC_CLIENT_SECRET
-# before setting this. Needs ohmycpa and [pocket_id].
+# Admin and can read every client key. Put the client's secret in the vault
+# field OHMYCPA_OIDC_CLIENT_SECRET before setting this. Needs ohmycpa and
+# [pocket_id].
 # OPTIONAL.
 
 # ohmycpa_oidc_client_id = ""
@@ -1357,9 +1358,9 @@ schematic_id = ""
 #    OIDC_CLIENT_SECRET, the secrets of the console's and the gateway's client,
 #    PROVIDER_PROXY_KEY, a [cliproxyapi] client key of its own, made in
 #    Oh-My-CPA, CPA_GATEWAY_TOKEN, another random value of at least 32 letters
-#    and digits, which the proxy's gateway-identity plugin checks, and
-#    REGISTRY_TOKEN, a GitHub token that may only read packages, which pulls the
-#    private gateway image.
+#    and digits, which the proxy's gateway-identity plugin checks once it is
+#    installed, and REGISTRY_TOKEN, a GitHub token that may only read packages,
+#    which pulls the private gateway image.
 # =============================================================================
 [lockkeep]
 
