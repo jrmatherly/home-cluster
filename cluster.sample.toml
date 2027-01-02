@@ -98,7 +98,7 @@ internal = ""
 # IP for `k8s_gateway`, which serves DNS for cluster-managed hostnames.
 # Point your home DNS server's conditional forwarder for domain.name
 # at this IP to enable split-DNS resolution from your LAN. Nothing uses the
-# IP when [unifi] is set, because the console then answers for these names.
+# IP when [unifi] is set: the console then answers for the internal names.
 # REQUIRED.
 dns = ""
 

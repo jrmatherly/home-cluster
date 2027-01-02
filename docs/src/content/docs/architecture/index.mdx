@@ -80,8 +80,9 @@ have PodDisruptionBudgets, so a drain cannot take all of them at once.
 Every namespace enforces a pod security level except `kube-system`, `kube-public`, `kube-node-lease`
 and `cilium-secrets`. Most enforce `restricted`, and `observability` and `storage` enforce `privileged`.
 
-DNS has three parts. Without `[unifi]`, `k8s_gateway` answers for cluster hostnames at `gateways.dns`,
-for a conditional forwarder on the home DNS server; with it, the UniFi console answers instead. `cloudflare-dns` (ExternalDNS) publishes the
+DNS has three parts. Without `[unifi]`, `k8s_gateway` answers for cluster hostnames at
+`gateways.dns`, for a conditional forwarder on the home DNS server. With it, `k8s_gateway` is not
+deployed, and the console answers for the internal names. `cloudflare-dns` (ExternalDNS) publishes the
 `envoy-external` routes to Cloudflare, and cert-manager issues a Let's Encrypt wildcard through
 DNS-01; with `dns.provider = "none"` an in-cluster self-signed CA issues it instead. `unifi-dns`,
 gated by `[unifi]`, is a second ExternalDNS that writes the `envoy-internal` names and the
