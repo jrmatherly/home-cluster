@@ -19,7 +19,7 @@ This guide takes Lockkeep from the templates in Git to a first answer in Claude 
 | Database switchover and restore | Passed on 2026-12-29: the gateway was not ready for about 5 seconds, and the newest backup restored into a second cluster in two and a half minutes, with the same number of rows in every table |
 | A session open across a renewal | Not tested yet |
 
-This is a trial for one person. The console runs release candidate 0.2.0rc2 and the gateway 0.1.1, because nothing in the gateway has changed since.
+This is a trial for one person. The console runs 0.2.0 and the gateway 0.1.1, because nothing in the gateway has changed since.
 
 ## What it is
 
@@ -203,7 +203,9 @@ kubectl get backups -n lockkeep
 
 Then move both images to the same release in one pull request. If only comments and guides changed under `gateway/` in Lockkeep, the gateway image can stay. A new console or gateway can change the database, so never start an older console on a changed one.
 
-To go back from 0.2.0rc2, 0.2.0rc1 or 0.1.2, pin the older console image. To go back from 0.1.1, pin both older images. None of these releases changed the database.
+To go back from 0.2.0, 0.2.0rc2, 0.2.0rc1 or 0.1.2, pin the older console image. To go back from 0.1.1, pin both older images. None of these releases changed the database.
+
+0.2.0 accepts `allowedOrganizationUuids` in `claudeAiImport`, and 0.2.0rc2 refuses it. If you used it, publish a version without it before you go back.
 
 0.2.0rc2 added settings to **Managed policy**: `disableAutoMode`, `allowManagedPermissionRulesOnly`, `disableSideloadFlags`, `cleanupPeriodDays` and `sandbox`. 0.2.0rc1 refuses them as unknown. If you used one, publish a version without it before you go back.
 
