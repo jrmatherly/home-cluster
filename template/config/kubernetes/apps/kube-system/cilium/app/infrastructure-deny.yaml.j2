@@ -31,7 +31,7 @@ spec:
   endpointSelector:
     matchExpressions:
       # Exempt here because no allow rule overrides a deny: unifi-dns and network-optimizer
-      # sign in to the console. By app, because unifi-dns shares its namespace with the tunnel
+      # call the console's API. By app, because unifi-dns shares its namespace with the tunnel
       # and the gateways.
       - key: k8s:app.kubernetes.io/instance
         operator: NotIn

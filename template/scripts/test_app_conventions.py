@@ -7,6 +7,8 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
+from conftest import render
 
 APPS = Path(__file__).resolve().parents[1] / "config/kubernetes/apps"
 # Dot-folders are the sandbox's empty .claude/.cc-writes, never an app (templates.md).
@@ -64,6 +66,22 @@ def test_every_manifest_is_listed(kustomization: Path):
     # Flux skips an unlisted file without an error, and a policy in it protects nothing.
     files = {p.name.removesuffix(".j2") for p in kustomization.parent.glob("*.yaml.j2")}
     assert files - {"kustomization.yaml"} <= {e.removeprefix("./") for e in listed(kustomization)}
+
+
+# The two fixtures take different branches of the gates that a manifest and its kustomization share.
+@pytest.mark.parametrize("fixture", ["public", "media-without-plex"])
+def test_every_rendered_manifest_is_listed(fixture: str, tmp_path: Path):
+    unlisted = []
+    for path in render(fixture, tmp_path).rglob("kustomization.yaml"):
+        doc = yaml.safe_load(path.read_text())
+        entries = doc.get("resources", []) + doc.get("components", [])
+        names = {e.removeprefix("./") for e in entries} | {path.name}
+        unlisted += [
+            str(f.relative_to(tmp_path))
+            for f in path.parent.glob("*.yaml")
+            if f.name not in names and f.read_text().strip()
+        ]
+    assert not unlisted
 
 
 @pytest.mark.parametrize("app", APP_DIRS, ids=rel)

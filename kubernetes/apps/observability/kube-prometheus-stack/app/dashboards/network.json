@@ -86,7 +86,7 @@
     {
       "type": "stat",
       "title": "Policy-denied drops (1h)",
-      "description": "Flows Cilium dropped because no network policy allowed them. Anything above zero is a blocked connection.",
+      "description": "Flows Cilium dropped because no network policy allowed them or a deny rule matched. Anything above zero is a blocked connection.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -100,7 +100,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(hubble_drop_total{reason=\"POLICY_DENIED\"}[1h])) or vector(0)",
+          "expr": "sum(increase(hubble_drop_total{reason=~\"POLICY_DENIED|POLICY_DENY\"}[1h])) or vector(0)",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -431,7 +431,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (source_namespace, source_workload) (rate(hubble_drop_total{reason=\"POLICY_DENIED\",source_namespace=~\"$namespace\"}[$__rate_interval])) > 0",
+          "expr": "sum by (source_namespace, source_workload) (rate(hubble_drop_total{reason=~\"POLICY_DENIED|POLICY_DENY\",source_namespace=~\"$namespace\"}[$__rate_interval])) > 0",
           "legendFormat": "{{source_namespace}}/{{source_workload}}",
           "datasource": {
             "type": "prometheus",
@@ -479,7 +479,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "topk(20, sum by (source_namespace, source_workload, destination_namespace, destination_workload, protocol) (increase(hubble_drop_total{reason=\"POLICY_DENIED\",source_namespace=~\"$namespace\"}[$__range]))) > 0",
+          "expr": "topk(20, sum by (source_namespace, source_workload, destination_namespace, destination_workload, protocol) (increase(hubble_drop_total{reason=~\"POLICY_DENIED|POLICY_DENY\",source_namespace=~\"$namespace\"}[$__range]))) > 0",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -1870,7 +1870,7 @@
             "uid": "${logs}"
           },
           "queryType": "instant",
-          "expr": "kubernetes.container_name:cilium-agent flow.verdict:DROPPED flow.drop_reason_desc:POLICY_DENIED | sort by (_time) desc | limit 200 | fields _time, flow.traffic_direction, flow.source.namespace, flow.source.workloads, flow.destination.namespace, flow.destination.workloads, flow.IP.destination, flow.l4.TCP.destination_port, flow.l4.UDP.destination_port, kubernetes.pod_node_name"
+          "expr": "kubernetes.container_name:cilium-agent flow.verdict:DROPPED flow.drop_reason_desc:in(POLICY_DENIED, POLICY_DENY) | sort by (_time) desc | limit 200 | fields _time, flow.traffic_direction, flow.source.namespace, flow.source.workloads, flow.destination.namespace, flow.destination.workloads, flow.IP.destination, flow.l4.TCP.destination_port, flow.l4.UDP.destination_port, kubernetes.pod_node_name"
         }
       ],
       "fieldConfig": {
