@@ -125,8 +125,8 @@ created by hand in Pocket ID. Its ID goes in `cluster.toml` and its secret in th
 three ways.
 
 - Their own OIDC: Grafana, Radar, Reactive Resume, Actual Budget, Network Optimizer, AI
-  Workspace, AI KB, Langfuse, Assay, Open CoWork, the ToolHive Registry and career-ops' publish
-  service take the client from `cluster.toml`. Kener, It's a Plan and Lockkeep's gateway are
+  Workspace, AI KB, Langfuse, Assay, Open CoWork, the ToolHive Registry, Oh-My-CPA
+  (beside its management key) and career-ops' publish service take the client from `cluster.toml`. Kener, It's a Plan and Lockkeep's gateway are
   set up in their own UI; Kener keeps the client in its database. Radar binds the Pocket ID group `cluster_admins` to `cluster-admin`.
 - An Envoy Gateway `SecurityPolicy` on the route, for apps with no login of their own: Hubble UI,
   the LocalAI WebUI (when its OIDC pair is set), the career-ops dashboard and the media stack (one shared policy selects every route labelled `media.sign-in: pocket-id`).
