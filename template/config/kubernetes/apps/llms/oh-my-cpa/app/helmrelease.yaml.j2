@@ -24,6 +24,14 @@ spec:
             env:
               OMCPA_CPA_BASE_URL: http://cliproxyapi.llms.svc.cluster.local:8317
               OMCPA_PUBLIC_URL: https://llms-mgmt.${SECRET_DOMAIN}
+              #% if cliproxyapi.ohmycpa_oidc_client_id %#
+              # A missing or malformed value turns this sign-in off, and the log names the variable.
+              OMCPA_OIDC_ISSUER: https://auth.${SECRET_DOMAIN}
+              OMCPA_OIDC_CLIENT_ID: "#{ cliproxyapi.ohmycpa_oidc_client_id }#"
+              # Pocket ID sends the groups only when the scope asks for them.
+              OMCPA_OIDC_SCOPES: openid profile email groups
+              OMCPA_OIDC_ADMIN_GROUPS: ohmycpa_admins
+              #% endif %#
               # The gateway forwards the client address.
               OMCPA_TRUSTED_PROXY_CIDRS: "#{ kubernetes.pod_cidr }#"
               # open-cowork subscribes to the usage queue too, and the proxy broadcasts only to

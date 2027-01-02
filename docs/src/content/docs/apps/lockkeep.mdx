@@ -50,6 +50,7 @@ Create the item `lockkeep` before you turn the section on ([External Secrets and
 | --- | --- |
 | `SESSION_SECRET_KEY`, `CONTROL_PLANE_TOKEN`, `SETUP_TOKEN`, `GATEWAY_JWT_SECRET` | Run `openssl rand -hex 32` once for each |
 | `PROVIDER_PROXY_KEY` | A client key for the proxy, made in Oh-My-CPA under the name `lockkeep` |
+| `CPA_GATEWAY_TOKEN` | Run `openssl rand -hex 32`. The gateway can send it to the proxy, where the `gateway-identity` plugin checks it |
 | `CONSOLE_OIDC_CLIENT_SECRET` | The secret of the client "Lockkeep console" |
 | `OIDC_CLIENT_SECRET` | The secret of the client "Lockkeep gateway" |
 | `REGISTRY_TOKEN` | A classic GitHub token that has only `read:packages` |
@@ -146,7 +147,7 @@ kubectl get certificate claude-gateway -n network -o jsonpath='{.status.renewalT
 
 ## Change a key
 
-Change the field in the vault item. For `PROVIDER_PROXY_KEY`, make the new key in Oh-My-CPA first, or every model call fails. The Secret follows within an hour. The console restarts by itself, and the gateway doesn't:
+Change the field in the vault item. For `PROVIDER_PROXY_KEY`, make the new key in Oh-My-CPA first, or every model call fails. Once the `gateway-identity` plugin checks `CPA_GATEWAY_TOKEN`, change it in the plugin's settings at the same time. The Secret follows within an hour. The console restarts by itself, and the gateway doesn't:
 
 ```sh
 kubectl rollout restart deployment/gateway -n lockkeep

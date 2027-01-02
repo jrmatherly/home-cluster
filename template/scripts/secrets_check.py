@@ -39,6 +39,11 @@ _DISTINCT: list[tuple[Key, Key]] = [
     (("lockkeep", "GATEWAY_JWT_SECRET"), ("lockkeep", "SESSION_SECRET_KEY")),
     (("lockkeep", "GATEWAY_JWT_SECRET"), ("lockkeep", "CONTROL_PLANE_TOKEN")),
     (("lockkeep", "GATEWAY_JWT_SECRET"), ("lockkeep", "SETUP_TOKEN")),
+    # The proxy keeps this one in plain text in its config.
+    (("lockkeep", "CPA_GATEWAY_TOKEN"), ("lockkeep", "SESSION_SECRET_KEY")),
+    (("lockkeep", "CPA_GATEWAY_TOKEN"), ("lockkeep", "CONTROL_PLANE_TOKEN")),
+    (("lockkeep", "CPA_GATEWAY_TOKEN"), ("lockkeep", "SETUP_TOKEN")),
+    (("lockkeep", "CPA_GATEWAY_TOKEN"), ("lockkeep", "GATEWAY_JWT_SECRET")),
 ]
 _BACKUP_BUCKETS: list[Key] = [("etcd-backup", "BUCKET"), ("volume-backup", "BUCKET")]
 

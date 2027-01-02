@@ -129,6 +129,10 @@ def test_disabled_feature_needs_nothing():
         ({"itsaplan_enabled": True}, "itsaplan/APP_ENCRYPTION_KEY"),
         ({"cliproxyapi_enabled": True}, "cliproxyapi/API_KEY"),
         ({"cliproxyapi": {"anthropic": True}}, "cliproxyapi/ANTHROPIC_API_KEY"),
+        (
+            {"cliproxyapi": {"ohmycpa_oidc_client_id": "fake"}},
+            "cliproxyapi/OHMYCPA_OIDC_CLIENT_SECRET",
+        ),
         ({"career_ops_enabled": True}, "career-ops/PUBLISH_ALLOWED_EMAILS"),
         ({"firecrawl_enabled": True}, "firecrawl/POSTGRES_PASSWORD"),
         ({"firecrawl_enabled": True}, "firecrawl/GATEWAY_API_KEY"),
@@ -138,6 +142,7 @@ def test_disabled_feature_needs_nothing():
         ({"assay_enabled": True}, "assay/BYOK_ENCRYPTION_KEY"),
         ({"assay": {"maps_map_id": "8e0a97af9386fef"}}, "assay/GOOGLE_MAPS_BROWSER_KEY"),
         ({"lockkeep_enabled": True}, "lockkeep/PROVIDER_PROXY_KEY"),
+        ({"lockkeep_enabled": True}, "lockkeep/CPA_GATEWAY_TOKEN"),
         ({"lockkeep_enabled": True}, "lockkeep/REGISTRY_TOKEN"),
     ],
 )
@@ -184,6 +189,7 @@ def test_pattern_rules_are_enforced():
         ("matherlynet", "SMTP_URL", "smtp.example.com"),
         ("matherlynet", "MAIL_FROM", "a$b@example.com"),
         ("cliproxyapi", "OHMYCPA_MASTER_KEY", "x" * 64),
+        ("lockkeep", "CPA_GATEWAY_TOKEN", "x" * 31),
         ("assay", "BETTER_AUTH_SECRET", "x" * 31),
         ("assay", "BYOK_ENCRYPTION_KEY", "x" * 31),
         ("assay", "SMTP_SECURE", "1"),
@@ -277,14 +283,20 @@ def test_hindsight_hook_key_is_not_the_proxy_key():
 
 
 def test_lockkeep_random_values_differ():
-    names = ("SESSION_SECRET_KEY", "CONTROL_PLANE_TOKEN", "SETUP_TOKEN", "GATEWAY_JWT_SECRET")
+    names = (
+        "SESSION_SECRET_KEY",
+        "CONTROL_PLANE_TOKEN",
+        "SETUP_TOKEN",
+        "GATEWAY_JWT_SECRET",
+        "CPA_GATEWAY_TOKEN",
+    )
     config = {"lockkeep_enabled": True}
     same = [{"label": name, "value": "x" * 32} for name in names]
     problems = check({"lockkeep": same}, config)
     for i, name in enumerate(names):
         for earlier in names[:i]:
             assert f"lockkeep/{name}: same as lockkeep/{earlier}" in problems
-    different = [{"label": name, "value": c * 32} for name, c in zip(names, "abcd", strict=True)]
+    different = [{"label": name, "value": c * 32} for name, c in zip(names, "abcde", strict=True)]
     assert not [p for p in check({"lockkeep": different}, config) if "same as" in p]
 
 

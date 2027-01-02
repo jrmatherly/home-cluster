@@ -677,6 +677,30 @@ def test_cliproxyapi_option_needs_cliproxyapi(field):
         _load_raw(raw)
 
 
+OHMYCPA_OIDC = CLIPROXYAPI | {
+    "cliproxyapi.ohmycpa": True,
+    "cliproxyapi.ohmycpa_oidc_client_id": "ohmycpa",
+}
+
+
+def test_ohmycpa_oidc_with_pocket_id():
+    raw = config_from("private.toml", **POCKET_ID, **OHMYCPA_OIDC)
+    assert _load_raw(raw).cliproxyapi.ohmycpa_oidc_client_id == "ohmycpa"
+
+
+def test_ohmycpa_oidc_needs_pocket_id():
+    with pytest.raises(
+        ConfigError, match=r"cliproxyapi\.ohmycpa_oidc_client_id requires pocket_id"
+    ):
+        _load_raw(config_from("private.toml", **OHMYCPA_OIDC))
+
+
+def test_ohmycpa_oidc_needs_the_console():
+    raw = config_from("private.toml", **POCKET_ID, **OHMYCPA_OIDC | {"cliproxyapi.ohmycpa": False})
+    with pytest.raises(ConfigError, match=r"cliproxyapi\.ohmycpa_oidc_client_id needs ohmycpa"):
+        _load_raw(raw)
+
+
 FIRECRAWL = CLIPROXYAPI | REDIS | {"firecrawl.enabled": True}
 
 
