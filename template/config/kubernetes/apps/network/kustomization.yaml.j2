@@ -12,9 +12,10 @@ resources:
   - ./cloudflare-tunnel/ks.yaml
   #% endif %#
   - ./envoy-gateway/ks.yaml
-  - ./k8s-gateway/ks.yaml
   #% if unifi_dns_enabled %#
   - ./unifi-dns/ks.yaml
+  #% else %#
+  - ./k8s-gateway/ks.yaml
   #% endif %#
   #% if github_runner_enabled %#
   - ./runner-logs-rbac.yaml
