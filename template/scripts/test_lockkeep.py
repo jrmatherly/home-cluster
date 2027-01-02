@@ -156,11 +156,22 @@ def test_coredns_pins_the_proxy_name(docs):
     assert f"{INTERNAL_GATEWAY} llms.${{SECRET_DOMAIN}}" in hosts["configBlock"]
 
 
-def test_the_proxy_seed_holds_lockkeeps_key(docs):
+def test_the_proxy_seed_knows_the_gateway_by_its_token_only(docs):
     proxy = docs["ExternalSecret", "cliproxyapi"]["spec"]
-    entry = {"key": "lockkeep", "property": "PROVIDER_PROXY_KEY"}
-    assert {"secretKey": "LOCKKEEP_API_KEY", "remoteRef": entry} in proxy["data"]
-    assert '- "{{ .LOCKKEEP_API_KEY }}"' in proxy["target"]["template"]["data"]["config.yaml"]
+    # As a client key, it would count every request for itself and not for the person.
+    assert "PROVIDER_PROXY_KEY" not in yaml.dump(proxy)
+    entry = {"key": "lockkeep", "property": "CPA_GATEWAY_TOKEN"}
+    assert {"secretKey": "CPA_GATEWAY_TOKEN", "remoteRef": entry} in proxy["data"]
+    seed = yaml.safe_load(
+        re.sub(r"(?m)^\s*\{\{-.*\}\}$", "", proxy["target"]["template"]["data"]["config.yaml"])
+    )
+    plugins = seed["plugins"]
+    assert plugins["configs"]["gateway-identity"] == {
+        "enabled": True,
+        "secret": "{{ .CPA_GATEWAY_TOKEN }}",
+    }
+    assert any("cpa-gateway-identity" in source for source in plugins["store-sources"])
+    assert not [key for key in seed["access"]["api-keys"] if "GATEWAY" in key or "LOCKKEEP" in key]
 
 
 def test_the_gateways_certificate_is_on_the_shared_listener(public_docs):

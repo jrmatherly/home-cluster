@@ -17,6 +17,7 @@ This guide takes Lockkeep from the templates in Git to a first answer in Claude 
 | Publish during a long answer | Passed outside the cluster, with a stand-in model: the answer is cut after 25 seconds, and Claude Code starts it again by itself |
 | Repair with the setup opened again | Passed on 2026-12-26 with 0.1.0rc4, with both gateways on the new version 69 seconds after the start |
 | Database switchover and restore | Passed on 2026-12-29: the gateway was not ready for about 5 seconds, and the newest backup restored into a second cluster in two and a half minutes, with the same number of rows in every table |
+| Requests count for the person in Oh-My-CPA | Passed on 2027-01-01, from the console and from Claude Code, through both gateway pods |
 | A session open across a renewal | Not tested yet |
 
 This is a trial for one person. The console runs 0.2.0 and the gateway 0.1.1, because nothing in the gateway has changed since.
@@ -24,7 +25,7 @@ This is a trial for one person. The console runs 0.2.0 and the gateway 0.1.1, be
 ## What it is
 
 - The console is at `https://lockkeep.${SECRET_DOMAIN}`, behind two sign-ins: Envoy's Pocket ID login, then its own. One pod runs it.
-- The gateway is at `https://claude-gateway.${SECRET_DOMAIN}`. Two pods run it, on different nodes when possible. Claude Code signs in there with Pocket ID, and the gateway sends model calls to [CLIProxyAPI](/apps/cliproxyapi/).
+- The gateway is at `https://claude-gateway.${SECRET_DOMAIN}`. Two pods run it, on different nodes when possible. Claude Code signs in there with Pocket ID, and the gateway sends model calls to [CLIProxyAPI](/apps/cliproxyapi/). It names the person with each call, so Oh-My-CPA counts the call for them. The proxy lets the gateway in by a token, which its `gateway-identity` plugin checks.
 - A two-instance CloudNativePG cluster, `lockkeep-db`, holds the configuration and the recorded use.
 - Both hosts are on the internal gateway only. Neither pod can reach the internet: Pocket ID and the proxy are both behind the internal gateway.
 
@@ -49,13 +50,22 @@ Create the item `lockkeep` before you turn the section on ([External Secrets and
 | Field | Value |
 | --- | --- |
 | `SESSION_SECRET_KEY`, `CONTROL_PLANE_TOKEN`, `SETUP_TOKEN`, `GATEWAY_JWT_SECRET` | Run `openssl rand -hex 32` once for each |
-| `PROVIDER_PROXY_KEY` | A client key for the proxy, made in Oh-My-CPA under the name `lockkeep` |
-| `CPA_GATEWAY_TOKEN` | Run `openssl rand -hex 32`. The gateway can send it to the proxy, where the `gateway-identity` plugin checks it |
+| `PROVIDER_PROXY_KEY` | Run `openssl rand -hex 32`. The gateway needs a value here, and the proxy must not know it as a client key, or every call counts for that key and not for the person |
+| `CPA_GATEWAY_TOKEN` | Run `openssl rand -hex 32`. The gateway sends it to the proxy, where the `gateway-identity` plugin checks it |
 | `CONSOLE_OIDC_CLIENT_SECRET` | The secret of the client "Lockkeep console" |
 | `OIDC_CLIENT_SECRET` | The secret of the client "Lockkeep gateway" |
 | `REGISTRY_TOKEN` | A classic GitHub token that has only `read:packages` |
 
-Make that key in Oh-My-CPA first, and copy it from there. The key in Git only reaches a proxy that starts with an empty volume.
+## Let the gateway into the proxy
+
+The proxy refuses the gateway until this plugin runs. In Oh-My-CPA, which must be newer than 1.14.0 and needs its [Pocket ID sign-in](/apps/cliproxyapi/):
+
+1. On **Plugin Management**, **Settings**, add the source that ends in `cpa-gateway-identity/main/registry.json`, and save. Its full address is under `store-sources` in `template/config/kubernetes/apps/llms/cliproxyapi/app/externalsecret.yaml.j2`. A proxy that started with `[lockkeep]` on has it already.
+2. In the **Plugin Store**, install **Gateway identity**.
+3. Open the plugin's settings, enter the value of `CPA_GATEWAY_TOKEN` as `secret`, and save. Git fills it in only on a proxy that starts with an empty volume.
+4. Restart the proxy with `kubectl rollout restart deployment/cliproxyapi -n llms`.
+
+Each call then carries the person's email and sign-in ID to the proxy. The proxy doesn't pass them on to Anthropic, but its error logs show the email, and every plugin in the proxy can read both and the token.
 
 ## Turn it on
 
@@ -97,6 +107,14 @@ Then:
      label: Haiku 4.5
      upstream_model:
        proxy: claude-haiku-4-5-20251001
+   ```
+
+   Add these lines to the upstream `proxy` too, beside its `auth`. Without them the proxy answers every call with 401:
+
+   ```yaml
+   forward_user_identity: true
+   headers:
+     x-gateway-token: ${CPA_GATEWAY_TOKEN}
    ```
 
    The models, in this order: `claude-opus-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-sonnet-5-6`, `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-haiku-5-5`, `claude-haiku-4-5-20251001`, `claude-fable-5-2`, `claude-fable-5-1`, `claude-fable-5`. Claude Code asks for some of the older ones by itself, so leave none out. Each one needs a price in the proxy's `cpa-key-billing` plugin. Save the draft, and publish it. **Served models** then lists exactly these.
@@ -147,13 +165,13 @@ kubectl get certificate claude-gateway -n network -o jsonpath='{.status.renewalT
 
 ## Change a key
 
-Change the field in the vault item. For `PROVIDER_PROXY_KEY`, make the new key in Oh-My-CPA first, or every model call fails. The Secret follows within an hour. The console restarts by itself, and the gateway doesn't:
+Change the field in the vault item. The Secret follows within an hour. The console restarts by itself, and the gateway doesn't:
 
 ```sh
 kubectl rollout restart deployment/gateway -n lockkeep
 ```
 
-Once the proxy's `gateway-identity` plugin checks `CPA_GATEWAY_TOKEN`, a new value goes into the plugin's settings too. Wait until the Secret has it, change the plugin, and restart the gateway right after. The proxy doesn't accept the token of a gateway pod that still has the other value.
+A new `CPA_GATEWAY_TOKEN` goes into the settings of the proxy's `gateway-identity` plugin too. Wait until the Secret has it, change the plugin, and restart the gateway right after. The proxy doesn't accept the token of a gateway pod that still has the other value.
 
 One pod restarts after the other, so the gateway keeps answering. An answer that is still running about 30 seconds after its pod was told to stop is cut.
 
@@ -216,9 +234,11 @@ To go back from 0.2.0, 0.2.0rc2, 0.2.0rc1 or 0.1.2, pin the older console image.
 
 After a release that did change it, restore the database as it was before the update, and pin both older images. Use [these steps](/operations/disaster-recovery/#lost-a-database), and add a `recoveryTarget` with a `targetTime` between the backup and the update under `bootstrap.recovery`. Without it, the restore also replays what the new release changed. This has not been rehearsed: the restore test on 2026-12-29 used the newest backup, without a `targetTime`.
 
+A version of the gateway's config without `forward_user_identity` and the `x-gateway-token` header gets 401 from the proxy. Before you go back to such a version, add the value of `PROVIDER_PROXY_KEY` as a client key in Oh-My-CPA. Calls then count for that key.
+
 ## Turn it off
 
-Clear `console_oidc_client_id`, run `just configure`, and delete the rendered folder with `git rm -r kubernetes/apps/lockkeep`, because rendering never removes files. Commit, and merge the pull request. Flux removes the workloads and the database with its volumes, but keeps the namespace. Take a backup first if you want to keep the recorded use. Then remove the client key in Oh-My-CPA, both Pocket ID clients and the vault item.
+Clear `console_oidc_client_id`, run `just configure`, and delete the rendered folder with `git rm -r kubernetes/apps/lockkeep`, because rendering never removes files. Commit, and merge the pull request. Flux removes the workloads and the database with its volumes, but keeps the namespace. Take a backup first if you want to keep the recorded use. Then remove the plugin `gateway-identity` in Oh-My-CPA, both Pocket ID clients and the vault item.
 
 ## Sources
 
