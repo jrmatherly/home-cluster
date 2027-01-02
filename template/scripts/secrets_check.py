@@ -44,6 +44,8 @@ _DISTINCT: list[tuple[Key, Key]] = [
     (("lockkeep", "CPA_GATEWAY_TOKEN"), ("lockkeep", "CONTROL_PLANE_TOKEN")),
     (("lockkeep", "CPA_GATEWAY_TOKEN"), ("lockkeep", "SETUP_TOKEN")),
     (("lockkeep", "CPA_GATEWAY_TOKEN"), ("lockkeep", "GATEWAY_JWT_SECRET")),
+    # As a client key of the proxy, it would count every person's requests for itself.
+    (("lockkeep", "PROVIDER_PROXY_KEY"), ("cliproxyapi", "API_KEY")),
 ]
 _BACKUP_BUCKETS: list[Key] = [("etcd-backup", "BUCKET"), ("volume-backup", "BUCKET")]
 
