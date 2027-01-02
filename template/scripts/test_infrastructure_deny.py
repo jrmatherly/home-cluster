@@ -1,8 +1,8 @@
-"""Pods can't reach the hypervisors or the router, except the few that must."""
+"""Pods can't reach the Proxmox hosts or the router's admin ports, except the few that must."""
 
 import pytest
 
-# The `network` namespace also holds the tunnel and the gateways, so the router exempts apps.
+# The `network` namespace also holds the tunnel and the gateways, so deny-router exempts apps.
 EXEMPT = {
     "deny-proxmox-hosts": ("k8s:io.kubernetes.pod.namespace", {"observability"}),
     "deny-router": ("k8s:app.kubernetes.io/instance", {"unifi-dns", "network-optimizer"}),
@@ -24,6 +24,16 @@ def test_only_the_named_workloads_are_exempt(policies, name):
     [rule] = policies[name]["endpointSelector"]["matchExpressions"]
     assert (rule["key"], rule["operator"]) == (key, "NotIn")
     assert set(rule["values"]) == exempt
+
+
+def test_router_exemptions_are_release_names(public_docs):
+    # Helm puts the release name in app.kubernetes.io/instance, so a renamed release loses its access.
+    releases = {
+        doc["spec"].get("releaseName", doc["metadata"]["name"])
+        for doc in public_docs
+        if doc["kind"] == "HelmRelease"
+    }
+    assert EXEMPT["deny-router"][1] <= releases
 
 
 @pytest.mark.parametrize("name", sorted(EXEMPT))

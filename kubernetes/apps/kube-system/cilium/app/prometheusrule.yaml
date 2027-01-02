@@ -13,14 +13,14 @@ spec:
         - alert: HubblePolicyDrops
           expr: >-
             sum by (source_namespace, source_workload) (
-              increase(hubble_drop_total{reason="POLICY_DENIED", source_namespace=~"_none_"}[15m])
+              increase(hubble_drop_total{reason=~"POLICY_DENIED|POLICY_DENY", source_namespace=~"_none_"}[15m])
             ) > 0
             or
             sum by (source_namespace, source_workload) (
-              hubble_drop_total{reason="POLICY_DENIED", source_namespace=~"_none_"}
+              hubble_drop_total{reason=~"POLICY_DENIED|POLICY_DENY", source_namespace=~"_none_"}
               unless
               last_over_time(
-                hubble_drop_total{reason="POLICY_DENIED", source_namespace=~"_none_"}[1h] offset 15m
+                hubble_drop_total{reason=~"POLICY_DENIED|POLICY_DENY", source_namespace=~"_none_"}[1h] offset 15m
               )
             ) > 0
           labels:
