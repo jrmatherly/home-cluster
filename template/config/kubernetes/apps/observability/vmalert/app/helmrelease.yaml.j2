@@ -73,4 +73,21 @@ spec:
                       Lockkeep's gateway got {{ $value }} errors for {{ $labels.model }} and no
                       answer. Check that CLIProxyAPI still offers the model and that it is on
                       Lockkeep's model list.
+                # evt:inference has no line for these. The event names the person only by sign-in ID.
+                - alert: LockkeepSpendBlocked
+                  expr: >-
+                    _time:1h {kubernetes.pod_namespace="lockkeep",kubernetes.container_name="gateway"}
+                    evt:spend.blocked
+                    | stats by (sub, cause, period, source) count() blocked
+                  labels:
+                    severity: warning
+                  annotations:
+                    summary: Lockkeep's gateway refused requests because of a spend limit
+                    description: >-
+                      {{ $value }} requests in the last hour from the sign-in ID {{ $labels.sub }}
+                      (cause {{ $labels.cause }}, period {{ $labels.period }}, limit set for
+                      {{ $labels.source }}). With the cause over_limit, the limit is used up: raise it
+                      on Lockkeep's Spend limits page or wait for the reset at 00:00 UTC (daily), on
+                      Monday or on the 1st. With any other cause, check lockkeep-db and the gateway's
+                      log, because the gateway also refuses when it can't read the spend.
 #% endif %#
