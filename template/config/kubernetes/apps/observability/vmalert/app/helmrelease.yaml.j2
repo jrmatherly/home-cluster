@@ -86,8 +86,10 @@ spec:
                     description: >-
                       {{ $value }} requests in the last hour from the sign-in ID {{ $labels.sub }}
                       (cause {{ $labels.cause }}, period {{ $labels.period }}, limit set for
-                      {{ $labels.source }}). With the cause over_limit, the limit is used up: raise it
-                      on Lockkeep's Spend limits page or wait for the reset at 00:00 UTC (daily), on
-                      Monday or on the 1st. With any other cause, check lockkeep-db and the gateway's
-                      log, because the gateway also refuses when it can't read the spend.
+                      {{ $labels.source }}). Lockkeep's Effective spend page shows whose ID it is.
+                      With the cause over_limit, raise the limit on the Spend limits page, or wait for
+                      its reset at 00:00 UTC (daily), on Monday or on the 1st. A $0 limit never
+                      resets. With any other cause, read the gateway's log: it also refuses when a
+                      group's shared budget is used up or when it can't read the spend from
+                      lockkeep-db.
 #% endif %#
