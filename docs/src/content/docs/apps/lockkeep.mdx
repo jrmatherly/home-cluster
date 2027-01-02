@@ -20,7 +20,7 @@ This guide takes Lockkeep from the templates in Git to a first answer in Claude 
 | Requests count for the person in Oh-My-CPA | Passed on 2027-01-01, from the console and from Claude Code, through both gateway pods |
 | A session open across a renewal | Not tested yet |
 
-This is a trial for one person. The console runs 0.2.0 and the gateway 0.1.1, because nothing in the gateway has changed since.
+This is a trial for one person. The console runs the release candidate 0.3.0rc1 and the gateway 0.1.1, because nothing in the gateway has changed since.
 
 ## What it is
 
@@ -230,7 +230,9 @@ kubectl get backups -n lockkeep
 
 Then move both images to the same release in one pull request. If only comments and guides changed under `gateway/` in Lockkeep, the gateway image can stay. A new console or gateway can change the database, so never start an older console on a changed one.
 
-To go back from 0.2.0, 0.2.0rc2, 0.2.0rc1 or 0.1.2, pin the older console image. To go back from 0.1.1, pin both older images. None of these releases changed the database.
+To go back from 0.3.0rc1, 0.2.0, 0.2.0rc2, 0.2.0rc1 or 0.1.2, pin the older console image. To go back from 0.1.1, pin both older images. None of these releases changed the database.
+
+0.3.0rc1 adds tiers and settings for a group. 0.2.0 refuses a config with a tier, and ignores a group's settings and the servers for everybody without a word. Once you save one of these, you need a backup from before the update to go back. Scheduled backups are deleted after seven days, so keep a separate `pg_dump`.
 
 0.2.0 accepts `allowedOrganizationUuids` in `claudeAiImport`, and 0.2.0rc2 refuses it. If you used it, publish a version without it before you go back.
 
