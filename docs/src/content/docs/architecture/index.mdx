@@ -80,8 +80,8 @@ have PodDisruptionBudgets, so a drain cannot take all of them at once.
 Every namespace enforces a pod security level except `kube-system`, `kube-public`, `kube-node-lease`
 and `cilium-secrets`. Most enforce `restricted`, and `observability` and `storage` enforce `privileged`.
 
-DNS has three parts. `k8s_gateway` answers for cluster hostnames at `gateways.dns`, for a
-conditional forwarder on the home DNS server. `cloudflare-dns` (ExternalDNS) publishes the
+DNS has three parts. Without `[unifi]`, `k8s_gateway` answers for cluster hostnames at `gateways.dns`,
+for a conditional forwarder on the home DNS server; with it, the UniFi console answers instead. `cloudflare-dns` (ExternalDNS) publishes the
 `envoy-external` routes to Cloudflare, and cert-manager issues a Let's Encrypt wildcard through
 DNS-01; with `dns.provider = "none"` an in-cluster self-signed CA issues it instead. `unifi-dns`,
 gated by `[unifi]`, is a second ExternalDNS that writes the `envoy-internal` names and the
@@ -233,7 +233,7 @@ section or field that renders it; "always" means it renders for every config.
 | `network`           | `cloudflare-dns`         | `dns.provider` is `cloudflare`, `ingress.mode` not `none` | none                                                     | ExternalDNS for the external gateway's routes                          |
 | `network`           | `cloudflare-tunnel`      | `ingress.mode` is `cloudflare-tunnel`                  | none                                                        | `cloudflared`, the outbound tunnel to the external gateway             |
 | `network`           | `envoy-gateway`          | always                                                 | both                                                        | The `envoy-internal` and `envoy-external` gateways                     |
-| `network`           | `k8s-gateway`            | always                                                 | none                                                        | DNS for cluster hostnames at `gateways.dns`                            |
+| `network`           | `k8s-gateway`            | no `[unifi]`                                           | none                                                        | DNS for cluster hostnames at `gateways.dns`                            |
 | `network`           | `unifi-dns`              | `[unifi]`                                              | none                                                        | ExternalDNS writing internal names to the UniFi console                |
 | `network-optimizer` | `network-optimizer`      | `[network_optimizer]`                                  | internal                                                    | Audits and monitors the UniFi network, writes to InfluxDB              |
 | `observability`     | `kube-prometheus-stack`  | `[observability]`                                      | internal                                                    | Prometheus, Alertmanager and Grafana                                   |
