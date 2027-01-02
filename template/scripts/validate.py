@@ -514,6 +514,8 @@ class CliProxyApi(Model):
     enabled: bool = False
     # Deploys Oh-My-CPA, the proxy's console, with its master key from the vault.
     ohmycpa: bool = False
+    # Pocket ID sign-in for the console, beside the management key.
+    ohmycpa_oidc_client_id: str = Field(default="", pattern=r"^[A-Za-z0-9._~-]*$")
     # The seed config carries the GitHub token in the vault, for the plugin store's
     # release lookups.
     github: bool = False
@@ -525,6 +527,8 @@ class CliProxyApi(Model):
         for name in ("ohmycpa", "github", "anthropic"):
             if getattr(self, name) and not self.enabled:
                 raise ValueError(f"cliproxyapi.{name} needs enabled")
+        if self.ohmycpa_oidc_client_id and not self.ohmycpa:
+            raise ValueError("cliproxyapi.ohmycpa_oidc_client_id needs ohmycpa")
         return self
 
 
@@ -1168,6 +1172,11 @@ class Config(Model):
             raise ValueError(
                 "observability.grafana_oidc_client_id requires pocket_id: "
                 "Pocket ID is the OIDC provider Grafana signs in with"
+            )
+        if self.cliproxyapi.ohmycpa_oidc_client_id and not self.pocket_id_enabled:
+            raise ValueError(
+                "cliproxyapi.ohmycpa_oidc_client_id requires pocket_id: "
+                "Pocket ID is the OIDC provider Oh-My-CPA signs in with"
             )
         if self.matherlynet_enabled and not self.postgres_backup_enabled:
             raise ValueError(

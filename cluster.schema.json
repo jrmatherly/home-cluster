@@ -277,6 +277,12 @@
           "title": "Ohmycpa",
           "type": "boolean"
         },
+        "ohmycpa_oidc_client_id": {
+          "default": "",
+          "pattern": "^[A-Za-z0-9._~-]*$",
+          "title": "Ohmycpa Oidc Client Id",
+          "type": "string"
+        },
         "github": {
           "default": false,
           "title": "Github",
@@ -1463,6 +1469,7 @@
       "default": {
         "enabled": false,
         "ohmycpa": false,
+        "ohmycpa_oidc_client_id": "",
         "github": false,
         "anthropic": false
       }

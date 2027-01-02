@@ -1100,6 +1100,17 @@ schematic_id = ""
 
 # ohmycpa = false
 
+# Client ID of Oh-My-CPA's OIDC client in Pocket ID. Setting it adds a Pocket ID
+# sign-in to the console, beside MANAGEMENT_KEY, which keeps working. In Pocket
+# ID, create the group ohmycpa_admins and a confidential client restricted to
+# it, with the callback URL
+# https://llms-mgmt.<domain.name>/api/auth/oidc/callback. Members sign in as
+# Admin. Put the client's secret in the vault field OHMYCPA_OIDC_CLIENT_SECRET
+# before setting this. Needs ohmycpa and [pocket_id].
+# OPTIONAL.
+
+# ohmycpa_oidc_client_id = ""
+
 # Writes the GitHub token in the vault field GITHUB_TOKEN, a fine-grained
 # token with no permissions, to the seed config for the proxy's plugin store:
 # release lookups on the public plugin repositories run unauthenticated at 60
@@ -1345,8 +1356,10 @@ schematic_id = ""
 #    random values of at least 32 characters, CONSOLE_OIDC_CLIENT_SECRET and
 #    OIDC_CLIENT_SECRET, the secrets of the console's and the gateway's client,
 #    PROVIDER_PROXY_KEY, a [cliproxyapi] client key of its own, made in
-#    Oh-My-CPA, and REGISTRY_TOKEN, a GitHub token that may only read packages,
-#    which pulls the private gateway image.
+#    Oh-My-CPA, CPA_GATEWAY_TOKEN, another random value of at least 32 letters
+#    and digits, which the proxy's gateway-identity plugin checks, and
+#    REGISTRY_TOKEN, a GitHub token that may only read packages, which pulls the
+#    private gateway image.
 # =============================================================================
 [lockkeep]
 

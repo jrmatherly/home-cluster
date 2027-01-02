@@ -155,6 +155,7 @@ git_webhooks = true
 [cliproxyapi]
 enabled = true
 ohmycpa = true
+ohmycpa_oidc_client_id = "fake-ohmycpa"
 github = true
 anthropic = true
 

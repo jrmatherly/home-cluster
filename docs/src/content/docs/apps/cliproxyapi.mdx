@@ -14,7 +14,7 @@ Using a subscription login through a proxy may breach the provider's terms of se
 Both apps run in the `llms` namespace, which enforces the `restricted` pod security level, and both are on the internal gateway only, with no gateway `SecurityPolicy`:
 
 - The proxy, `cliproxyapi`, at `https://llms.${SECRET_DOMAIN}` on port 8317. Clients send `API_KEY` as a bearer token.
-- The console, `oh-my-cpa`, at `https://llms-mgmt.${SECRET_DOMAIN}`, with `ohmycpa = true`. The proxy's management key is its only login.
+- The console, `oh-my-cpa`, at `https://llms-mgmt.${SECRET_DOMAIN}`, with `ohmycpa = true`. The proxy's management key signs in, and so does Pocket ID with `ohmycpa_oidc_client_id` set.
 
 The proxy's image sets no `USER`, so its pod sets uid 1000. Both run on a read-only root (measured). Each has a 1Gi `local-path` volume at `/data`, kept when the claim is deleted, and each volume is the only copy of what it holds:
 
@@ -38,6 +38,13 @@ The first two are at least 32 characters. `OHMYCPA_MASTER_KEY` is exactly 64 hex
 ## cluster.toml
 
 Section `[cliproxyapi]`: `enabled = true` and `ohmycpa = true`. It needs no other section. `ohmycpa` is optional, but without it nothing here adds a provider login. The values above go in the vault item `cliproxyapi`, under the labels in the comments ([External Secrets and 1Password](/apps/external-secrets/)). `just template scaffold cliproxyapi` adds the block in the sample's position with its keys commented.
+
+To sign in to the console with Pocket ID as well, which needs `[pocket_id]`, in this order:
+
+1. In Pocket ID, create the group `ohmycpa_admins`. Everyone in it is an Admin in the console.
+2. Create a confidential OIDC client restricted to that group, with the callback URL `https://llms-mgmt.${SECRET_DOMAIN}/api/auth/oidc/callback`.
+3. Put its secret in the vault field `OHMYCPA_OIDC_CLIENT_SECRET`. A missing field stops the console's whole Secret from syncing.
+4. Set `ohmycpa_oidc_client_id` to the client ID.
 
 Then run `just configure`.
 
